@@ -81,3 +81,14 @@ describe('bags', () => {
     expect(bagProgress(bag)).toEqual({ packed: 1, total: 3 });
   });
 });
+
+describe('condition', () => {
+  it('defaults to good and keeps what needs fixing', () => {
+    expect(normalizeItem({ id: 'a' })).toMatchObject({ condition: 'good', damage: '' });
+    expect(normalizeItem({ id: 'b', condition: 'needs-repair', damage: 'Missing button' })).toMatchObject({
+      condition: 'needs-repair',
+      damage: 'Missing button',
+    });
+    expect(normalizeItem({ id: 'c', condition: 'shredded' })?.condition).toBe('good');
+  });
+});

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { allPhotos, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
+import { CONDITION_LABELS, allPhotos, needsFixing, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
 import { app } from '../state/app';
 import { ItemForm } from './ItemForm';
 import { back, go, useApp } from './hooks';
@@ -70,6 +70,28 @@ function ItemEditor({ stored }: { stored: Item }) {
         }}
         onMakeMain={(i) => setItem((it) => withMainPhoto(it, i))}
       />
+      {needsFixing(stored.condition) && (
+        <div className="banner warn repair-banner">
+          <Icon name="wrench" />
+          <span>
+            <b>{CONDITION_LABELS[stored.condition]}</b>
+            {stored.damage && `: ${stored.damage}`}
+          </span>
+          <span className="repair-actions">
+            {stored.condition === 'needs-repair' && (
+              <button className="chip" onClick={() => void app.saveItem({ ...stored, condition: 'at-repair' })}>
+                At the tailor
+              </button>
+            )}
+            <button
+              className="chip on"
+              onClick={() => void app.saveItem({ ...stored, condition: 'good', damage: '' })}
+            >
+              <Icon name="check" size={16} /> Fixed
+            </button>
+          </span>
+        </div>
+      )}
       {stored.needsReview && (
         <div className="banner info">
           <Icon name="sparkle" /> Details suggested by Claude. Check them and save.

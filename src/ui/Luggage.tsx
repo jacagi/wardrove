@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
   CATEGORY_LABELS,
+  CONDITION_LABELS,
   LAYER_ORDER,
+  needsFixing,
   bagProgress,
   blankBag,
   newBagId,
@@ -324,7 +326,14 @@ function BagView({ bag }: { bag: Bag }) {
                   </span>
                   <span className="bag-row-text">
                     <span className="bag-row-name">{item.name || item.category}</span>
-                    <span className="sub">{item.subcategory}</span>
+                    {needsFixing(item.condition) ? (
+                      <span className="sub text-warn">
+                        {CONDITION_LABELS[item.condition]}
+                        {item.damage ? `: ${item.damage}` : ''}
+                      </span>
+                    ) : (
+                      <span className="sub">{item.subcategory}</span>
+                    )}
                   </span>
                 </button>
                 <span className="qty">

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
+  CONDITION_LABELS,
   OCCASIONS,
   SEASONS,
+  needsFixing,
   blankOutfit,
   newOutfitId,
   sortByLayer,
@@ -312,7 +314,13 @@ function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string
               <button className="piece-open" onClick={() => go(`/item/${encodeURIComponent(i.id)}`)}>
                 <div className="tile-img">
                   <ItemImage item={i} />
-                  {i.status === 'archived' && <span className="piece-flag">archived</span>}
+                  {i.status === 'archived' ? (
+                    <span className="piece-flag">archived</span>
+                  ) : (
+                    needsFixing(i.condition) && (
+                      <span className="piece-flag warn">{CONDITION_LABELS[i.condition].toLowerCase()}</span>
+                    )
+                  )}
                 </div>
                 <span className="piece-name">{i.name || cap(i.category)}</span>
               </button>

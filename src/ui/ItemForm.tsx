@@ -5,6 +5,8 @@ import { useApp } from './hooks';
 import { Icon } from './Icon';
 import {
   CATEGORIES,
+  CONDITIONS,
+  CONDITION_LABELS,
   COLOR_NAMES,
   COLORS,
   FITS,
@@ -202,6 +204,27 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
 
       <Field label="Tags">
         <TagInput value={item.tags} known={knownTags} onChange={(v) => set('tags', v)} />
+      </Field>
+
+      <Field label="Condition">
+        <Chips
+          options={CONDITIONS}
+          value={[item.condition]}
+          single
+          label={(c) => CONDITION_LABELS[c]}
+          onChange={([c]) => onChange({ ...item, condition: c, damage: c === 'good' ? '' : item.damage }, 'condition')}
+        />
+        {item.condition !== 'good' && (
+          <input
+            className="input"
+            aria-label="What needs fixing"
+            value={item.damage}
+            placeholder={
+              item.condition === 'worn' ? 'e.g. faded, pilling, a bit stretched' : 'What needs fixing? e.g. missing button, torn seam'
+            }
+            onChange={(e) => set('damage', e.target.value)}
+          />
+        )}
       </Field>
 
       <Field label="Notes" input>

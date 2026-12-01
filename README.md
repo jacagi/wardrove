@@ -92,6 +92,17 @@ pasting. Tap a thumbnail to view it, **Make main** to use it in the grid, or the
 When you add photos during review, Claude looks at all of them, so a photo of the label can fill
 in brand, material and size.
 
+## Condition
+
+Every garment has a **condition**: *Good*, *Worn*, *Needs repair* or *At the tailor*, plus a short
+note on what's wrong (e.g. "missing button"). Set it on the garment's page under *Condition*.
+
+- Garments that need fixing get a wrench badge, and the wardrobe shows a "N items to fix" shortcut
+  (also under *Filters → Condition*).
+- The garment's page shows the problem with quick **At the tailor** and **Fixed** buttons.
+- Outfits and bags flag pieces that need repair or are at the tailor, so you don't pack them by
+  mistake.
+
 ## Outfits
 
 Switch to **Outfits** at the top of the main screen and tap **+**:
@@ -195,6 +206,8 @@ An item looks like:
   "link": "https://shop.example/oxford-shirt-navy",
   "favorite": false,
   "status": "active",
+  "condition": "good",
+  "damage": "",
   "photo": "photos/2026-12-01-1a2b3c4d.jpg",
   "thumb": "thumbs/2026-12-01-1a2b3c4d.jpg",
   "extraPhotos": [

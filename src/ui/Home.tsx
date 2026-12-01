@@ -3,10 +3,14 @@ import {
   CATEGORIES,
   CATEGORY_LABELS,
   COLOR_NAMES,
+  CONDITIONS,
+  CONDITION_LABELS,
+  needsFixing,
   OCCASIONS,
   SEASONS,
   type Category,
   type ColorName,
+  type Condition,
   type Item,
   type Occasion,
   type Season,
@@ -25,6 +29,7 @@ interface Filters {
   seasons: Season[];
   occasions: Occasion[];
   tags: string[];
+  conditions: Condition[];
   favorites: boolean;
   review: boolean;
   archived: boolean;
@@ -37,6 +42,7 @@ const NO_FILTERS: Filters = {
   seasons: [],
   occasions: [],
   tags: [],
+  conditions: [],
   favorites: false,
   review: false,
   archived: false,
@@ -57,6 +63,7 @@ function matches(i: Item, f: Filters, ignoreCategory = false) {
   if (f.seasons.length && !f.seasons.some((s) => i.seasons.includes(s))) return false;
   if (f.occasions.length && !f.occasions.some((o) => i.occasions.includes(o))) return false;
   if (f.tags.length && !f.tags.some((t) => i.tags.includes(t))) return false;
+  if (f.conditions.length && !f.conditions.includes(i.condition)) return false;
   if (f.favorites && !i.favorite) return false;
   if (f.review && !i.needsReview) return false;
   if (f.q) {
@@ -116,10 +123,16 @@ export function Home() {
     // Keep selected tags visible even if rare.
     return [...f.tags.filter((t) => !used.slice(0, 24).includes(t)), ...used];
   }, [items, f.tags]);
+  const conditionCounts = useMemo(() => {
+    const c: Partial<Record<Condition, number>> = {};
+    for (const i of items) if (i.status === 'active') c[i.condition] = (c[i.condition] ?? 0) + 1;
+    return c;
+  }, [items]);
+  const toFix = (conditionCounts['needs-repair'] ?? 0) + (conditionCounts['at-repair'] ?? 0);
   const reviewCount = items.filter((i) => i.needsReview && i.status === 'active').length;
   const activeCount = items.filter((i) => i.status === 'active').length;
   const extraFilters =
-    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
+    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
 
   return (
     <div className="page home">
@@ -135,6 +148,15 @@ export function Home() {
         <button className="banner info" onClick={() => go('/scan')}>
           <Icon name="sparkle" /> {drafts.length} scanned photo{drafts.length > 1 ? 's' : ''} waiting
           for review →
+        </button>
+      )}
+
+      {toFix > 0 && !f.conditions.length && (
+        <button
+          className="banner warn"
+          onClick={() => update({ conditions: ['needs-repair', 'at-repair'], archived: false })}
+        >
+          <Icon name="wrench" /> {toFix} item{toFix > 1 ? 's' : ''} to fix or at the tailor →
         </button>
       )}
 
@@ -195,6 +217,13 @@ export function Home() {
           <Chips options={SEASONS} value={f.seasons} onChange={(seasons) => update({ seasons })} />
           <div className="field-label">Occasions</div>
           <Chips options={OCCASIONS} value={f.occasions} onChange={(occasions) => update({ occasions })} />
+          <div className="field-label">Condition</div>
+          <Chips
+            options={CONDITIONS}
+            value={f.conditions}
+            label={(c) => `${CONDITION_LABELS[c]}${conditionCounts[c] ? ` (${conditionCounts[c]})` : ''}`}
+            onChange={(conditions) => update({ conditions })}
+          />
           {allTags.length > 0 && (
             <>
               <div className="field-label">Tags</div>
@@ -310,6 +339,11 @@ function Tile({ item, pending }: { item: Item; pending: boolean }) {
           </span>
         )}
         {item.needsReview && !pending && <span className="tile-badge review" title="Needs review">?</span>}
+        {needsFixing(item.condition) && (
+          <span className="tile-badge repair" title={CONDITION_LABELS[item.condition]}>
+            <Icon name="wrench" size={14} />
+          </span>
+        )}
       </div>
       <div className="tile-meta">
         <div className="tile-name">{item.name || 'Untitled'}</div>

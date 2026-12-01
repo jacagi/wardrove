@@ -99,6 +99,18 @@ export type Fit = (typeof FITS)[number];
 
 export type ItemStatus = 'active' | 'archived';
 
+/** Physical state of a garment. */
+export const CONDITIONS = ['good', 'worn', 'needs-repair', 'at-repair'] as const;
+export type Condition = (typeof CONDITIONS)[number];
+export const CONDITION_LABELS: Record<Condition, string> = {
+  good: 'Good',
+  worn: 'Worn',
+  'needs-repair': 'Needs repair',
+  'at-repair': 'At the tailor',
+};
+/** Conditions where the garment can't be worn right now. */
+export const needsFixing = (c: Condition) => c === 'needs-repair' || c === 'at-repair';
+
 export interface Item {
   id: string;
   name: string;
@@ -124,6 +136,9 @@ export interface Item {
   link: string;
   favorite: boolean;
   status: ItemStatus;
+  condition: Condition;
+  /** What is broken / needs fixing (when not in good condition). */
+  damage: string;
   /** Main photo + thumbnail (paths inside the data repo). */
   photo: string;
   thumb: string;
@@ -209,6 +224,8 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     link: '',
     favorite: false,
     status: 'active',
+    condition: 'good',
+    damage: '',
     photo: photoPath(id),
     thumb: thumbPath(id),
     extraPhotos: [],
@@ -255,6 +272,8 @@ export function normalizeItem(raw: unknown): Item | null {
     link: str(r.link),
     favorite: r.favorite === true,
     status: r.status === 'archived' ? 'archived' : 'active',
+    condition: oneOf(r.condition, CONDITIONS, 'good'),
+    damage: str(r.damage),
     photo: str(r.photo, base.photo),
     thumb: str(r.thumb, base.thumb),
     extraPhotos: Array.isArray(r.extraPhotos)

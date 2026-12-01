@@ -655,6 +655,36 @@ async function main() {
   assert.ok(lisbon.entries.every((e) => !e.packed) && lisbon.extras.every((x) => !x.packed));
   await page.goto(BASE);
 
+  // 20. Condition: mark something broken, find it, send it to the tailor, mark it fixed.
+  await page.getByText('Olive chinos').click();
+  await page.getByRole('group', { name: 'Condition' }).getByRole('button', { name: 'Needs repair' }).click();
+  await page.getByLabel('What needs fixing').fill('Missing button');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('1 item to fix or at the tailor').waitFor();
+  assert.equal(await page.locator('.tile-badge.repair').count(), 1);
+  await shot('24-to-fix');
+  await page.getByText('1 item to fix or at the tailor').click();
+  await page.waitForFunction(() => document.querySelectorAll('.tile').length === 1);
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  let chinos = w.items.find((i) => i.name === 'Olive chinos');
+  assert.deepEqual([chinos.condition, chinos.damage], ['needs-repair', 'Missing button']);
+  await page.getByText('Olive chinos').click();
+  await page.getByText('Needs repair').first().waitFor();
+  await shot('25-repair-banner');
+  await page.getByRole('button', { name: 'At the tailor' }).first().click();
+  await page.locator('.repair-banner').getByText('At the tailor').waitFor();
+  await page.getByRole('button', { name: 'Fixed' }).click();
+  await page.locator('.repair-banner').waitFor({ state: 'detached' });
+  await page.goto(BASE);
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  chinos = w.items.find((i) => i.name === 'Olive chinos');
+  assert.deepEqual([chinos.condition, chinos.damage], ['good', '']);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {
