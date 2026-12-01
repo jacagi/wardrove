@@ -24,6 +24,7 @@ import {
   withMainPhoto,
   withoutPhoto,
   type Item,
+  type Bag,
   type Outfit,
   type PhotoRef,
 } from '../lib/types';
@@ -38,6 +39,7 @@ export interface AppState {
   /** Remote wardrobe with pending local changes applied. */
   items: Item[];
   outfits: Outfit[];
+  bags: Bag[];
   pendingIds: ReadonlySet<string>;
   outboxSize: number;
   syncing: boolean;
@@ -57,6 +59,8 @@ export class App {
   private outbox: PendingOp[] = [];
   private syncTimer: ReturnType<typeof setTimeout> | undefined;
   private syncBackoff = 0;
+  /** Number of outbox ops being committed right now. */
+  private inFlight = 0;
   private tagging = new Set<string>();
   private objectUrls = new Map<string, string>();
 
@@ -67,6 +71,7 @@ export class App {
       status: isConfigured(config) ? 'loading' : 'unconfigured',
       items: [],
       outfits: [],
+      bags: [],
       pendingIds: new Set(),
       outboxSize: 0,
       syncing: false,
@@ -90,13 +95,20 @@ export class App {
     const data = base ? applyOps(base, this.outbox) : undefined;
     const pendingIds = new Set(
       this.outbox.map((o) =>
-        o.kind === 'upsert' ? o.item.id : o.kind === 'outfit-upsert' ? o.outfit.id : o.id,
+        o.kind === 'upsert'
+          ? o.item.id
+          : o.kind === 'outfit-upsert'
+            ? o.outfit.id
+            : o.kind === 'bag-upsert'
+              ? o.bag.id
+              : o.id,
       ),
     );
     this.set({
       ...extra,
       items: data?.wardrobe.items ?? [],
       outfits: data?.outfits.outfits ?? [],
+      bags: data?.luggage.bags ?? [],
       pendingIds,
       outboxSize: this.outbox.length,
     });
@@ -200,9 +212,17 @@ export class App {
 
   // ---- edits --------------------------------------------------------------
   private async enqueue(op: PendingOp) {
-    this.outbox = [...this.outbox, op];
-    await saveOutbox(this.outbox);
+    let outbox = this.outbox;
+    if (op.kind === 'bag-upsert') {
+      // Packing taps on the same bag: keep only the latest version, except in
+      // the batch that is being committed right now.
+      const id = op.bag.id;
+      outbox = outbox.filter((o, i) => i < this.inFlight || !(o.kind === 'bag-upsert' && o.bag.id === id));
+    }
+    this.outbox = [...outbox, op];
+    // Update the screen first, so a quick second tap builds on this change.
     this.recompute();
+    await saveOutbox(this.outbox);
     this.scheduleSync(1500);
   }
 
@@ -219,6 +239,14 @@ export class App {
       paths: allPhotos(item).flatMap((p) => [p.photo, p.thumb]),
       at: Date.now(),
     });
+  }
+
+  async saveBag(bag: Bag) {
+    await this.enqueue({ kind: 'bag-upsert', bag: { ...bag, updatedAt: new Date().toISOString() }, at: Date.now() });
+  }
+
+  async deleteBag(bag: Bag) {
+    await this.enqueue({ kind: 'bag-delete', id: bag.id, at: Date.now() });
   }
 
   async saveOutfit(outfit: Outfit, files?: Record<string, Blob>, removed?: string[]) {
@@ -259,6 +287,7 @@ export class App {
     if (this.state.syncing || !this.outbox.length || !this.store) return;
     if (!this.state.snapshot) return; // wait for the initial load
     const batch = this.outbox.slice(0, MAX_OPS_PER_COMMIT);
+    this.inFlight = batch.length;
     this.set({ syncing: true });
     try {
       const before = this.state.snapshot;
@@ -267,7 +296,9 @@ export class App {
         (d) => applyOps(d, batch),
         filesForOps(batch),
       );
-      // Only appends happen while syncing, so the batch is still at the front.
+      // Ops in the batch are never removed or reordered while syncing (see
+      // enqueue), so the batch is still at the front.
+      this.inFlight = 0;
       this.outbox = this.outbox.slice(batch.length);
       await saveOutbox(this.outbox);
       this.syncBackoff = 0;
@@ -277,6 +308,7 @@ export class App {
       this.syncBackoff = Math.min(300, this.syncBackoff ? this.syncBackoff * 2 : 15);
       const wait =
         e instanceof GitHubError && e.retryAfterSeconds ? e.retryAfterSeconds : this.syncBackoff;
+      this.inFlight = 0;
       this.set({ syncing: false, syncError: describeGitHubError(e) });
       if (!(e instanceof GitHubError && e.status === 401)) this.scheduleSync(wait * 1000);
     }

@@ -1085,10 +1085,10 @@ fieldset.analysing {
   font-size: 13px;
 }
 
-/* ---- sections (Clothes | Outfits) -------------------------------------- */
+/* ---- sections (Clothes | Outfits | Luggage) ---------------------------- */
 .sections {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 4px;
   padding: 4px;
   margin: 2px 0 12px;
@@ -1447,4 +1447,256 @@ fieldset.analysing {
 .photo-hint .btn {
   text-decoration: none;
   color: var(--accent);
+}
+
+/* ---- luggage ----------------------------------------------------------- */
+.bag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.bag-card.skeleton {
+  min-height: 140px;
+}
+.bag-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--warn);
+}
+.bag-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.bag-thumbs {
+  display: flex;
+  gap: 6px;
+}
+.bag-thumb {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 55px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+.bag-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.bag-thumb.more {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.progress-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width 0.25s;
+}
+.progress-text {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bag-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bag-head .btn-row {
+  margin: 0;
+}
+.bag-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bag-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.bag-group h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.bag-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bag-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.bag-row.extra {
+  padding: 4px 4px 4px 8px;
+}
+.bag-row.packed {
+  opacity: 0.6;
+}
+.bag-row.packed .bag-row-name {
+  text-decoration: line-through;
+}
+.pack-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--accent-ink);
+}
+.pack-check[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.bag-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.bag-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bag-row-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bag-row-text .sub {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qty {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.qty button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+}
+.qty span {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+.add-row {
+  margin-top: 12px;
+}
+.add-row .btn {
+  flex: 1;
+}
+.extra-entry {
+  margin-top: 8px;
+}
+.bag-notes {
+  margin-top: 20px;
+}
+.outfit-pick-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.outfit-pick {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.outfit-pick:disabled {
+  opacity: 0.5;
+}
+.outfit-pick-visual {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 80px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pagebar-right {
+  align-items: center;
+  gap: 2px;
 }

@@ -4,6 +4,7 @@ import { GitHubStore, GitHubError } from './github';
 import { applyOps, commitMessage, filesForOps } from './ops';
 import {
   blankItem,
+  blankBag,
   blankOutfit,
   emptyOutfits,
   parseOutfits,
@@ -111,6 +112,18 @@ describe('GitHubStore', () => {
     expect(emptyOutfits().outfits).toEqual([]);
   });
 
+  it('stores bags in luggage.json', async () => {
+    const { gh, store } = setup();
+    await store.load();
+    await store.commit('Add bag', (d) => ({
+      ...d,
+      luggage: { version: 1, bags: [{ ...blankBag('bag-a'), name: 'Lisbon', entries: [{ itemId: 'x', qty: 3, packed: true }] }] },
+    }));
+    const other = new GitHubStore({ owner: 'me', repo: 'wardrove-data', token: 'tok', fetch: gh.fetch });
+    const snap = await other.load();
+    expect(snap.luggage.bags[0]).toMatchObject({ name: 'Lisbon', entries: [{ itemId: 'x', qty: 3, packed: true }] });
+  });
+
   it('reports bad tokens as 401', async () => {
     const gh = new FakeGitHub();
     const store = new GitHubStore({ owner: 'me', repo: 'wardrove-data', token: 'wrong', fetch: gh.fetch });
@@ -141,7 +154,34 @@ describe('outbox ops', () => {
   const before: Data = {
     wardrobe: { version: 1, items: [{ ...blankItem('old'), name: 'Old' }] },
     outfits: { version: 1, outfits: [{ ...blankOutfit('fit-1'), name: 'Look', itemIds: ['old', 's1'] }] },
+    luggage: {
+      version: 1,
+      bags: [
+        {
+          ...blankBag('bag-1'),
+          name: 'Trip',
+          entries: [
+            { itemId: 'old', qty: 1, packed: false },
+            { itemId: 's1', qty: 2, packed: true },
+          ],
+        },
+      ],
+    },
   };
+
+  it('removes a deleted item from the bags that held it', () => {
+    expect(applyOps(before, ops).luggage.bags[0].entries.map((e) => e.itemId)).toEqual(['s1']);
+  });
+
+  it('adds and deletes bags', () => {
+    const bag = { ...blankBag('bag-2'), name: 'Ski' };
+    const after = applyOps(before, [
+      { kind: 'bag-upsert', bag, at: 1 },
+      { kind: 'bag-delete', id: 'bag-1', at: 2 },
+    ]);
+    expect(after.luggage.bags.map((b) => b.name)).toEqual(['Ski']);
+    expect(commitMessage([{ kind: 'bag-upsert', bag, at: 1 }], before)).toBe('Update luggage "Ski"');
+  });
 
   it('applies upserts and deletes in order', () => {
     expect(applyOps(before, ops).wardrobe.items.map((i) => i.name)).toEqual(['Blue shirt']);

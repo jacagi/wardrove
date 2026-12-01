@@ -55,6 +55,20 @@ haven't visited for a while.
 > Tokens and keys are stored only in that phone's browser storage. They are never committed and
 > are sent only to `api.github.com` and `api.anthropic.com`.
 
+## Luggage
+
+The **Luggage** tab holds your packing lists. Tap **+** to make a bag (name, optional dates, or
+start from a copy of an earlier bag). Inside a bag:
+
+- **Add clothes** searches your wardrobe; **Add an outfit** adds an outfit's pieces.
+- Clothes are grouped head to toe. Use − / + for quantities (− on 1 removes the piece).
+- Tap the box to mark something packed; the bar shows your progress. *Hide packed* shows what's
+  left; *Unpack all* resets the bag for the trip home.
+- **Other things** is a free list for the rest (charger, passport, toiletries…).
+
+Changes save as you go, with no Save button. Bags are stored in `luggage.json`. Deleting a garment
+also removes it from your bags.
+
 ## Paste from Claude (no API key)
 
 Don't want to pay for the API? Let Claude fill in the details in the **Claude app**, which is
@@ -152,6 +166,7 @@ product being sold.
 ```
 wardrobe.json        # { "version": 1, "items": [ … ] }
 outfits.json         # { "version": 1, "outfits": [ … ] } (see Outfits above)
+luggage.json         # { "version": 1, "bags": [ { name, startDate, endDate, entries: [{ itemId, qty, packed }], extras, … } ] }
 photos/<id>.jpg      # main photo, max 1600 px (extra photos: photos/<id>-<suffix>.jpg)
 thumbs/<id>.jpg      # thumbnail, max 480 px
 README.md
@@ -225,6 +240,7 @@ place to test.
 
 - [x] Scan and catalogue the wardrobe from the phone
 - [x] Save outfits
+- [x] Luggage / packing lists
 - [ ] Outfit recommender (weather, occasion, what you've worn recently)
 - [ ] Wear log ("worn today")
 - [ ] Optional on-device background removal for cleaner photos

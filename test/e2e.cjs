@@ -592,6 +592,69 @@ async function main() {
   assert.ok(gh.readFile(boots.photo) && gh.readFile(coat.photo), 'photos committed');
   await page.goto(BASE);
 
+  // 19. Luggage: a bag with clothes, an outfit, quantities and a packing checklist.
+  await page.getByRole('button', { name: 'Luggage' }).click();
+  await page.getByRole('heading', { name: 'Pack your first bag' }).waitFor();
+  await page.getByRole('button', { name: 'New bag' }).first().click();
+  await page.getByLabel('Name').fill('Lisbon weekend');
+  await page.getByLabel('From').fill('2026-12-20');
+  await page.getByLabel('To').fill('2026-12-23');
+  await page.getByRole('button', { name: 'Create bag' }).click();
+  await page.getByRole('button', { name: 'Add clothes' }).click();
+  await page.getByRole('dialog', { name: 'Add clothes' }).waitFor();
+  await page.getByRole('button', { name: 'Black chelsea boots' }).click();
+  await page.getByRole('button', { name: 'Grey wool coat' }).click();
+  await page.getByRole('button', { name: 'Done (2)' }).click();
+  await page.getByRole('button', { name: 'Add an outfit' }).click();
+  await page.getByRole('button', { name: /Weekend basics/ }).click();
+  await page.getByRole('button', { name: 'More Navy crew-neck t-shirt' }).click();
+  await page.getByRole('button', { name: 'More Navy crew-neck t-shirt' }).click();
+  await page.getByRole('button', { name: 'Packed: Black chelsea boots' }).click();
+  await page.getByLabel('Add something else').fill('Charger');
+  await page.getByLabel('Add something else').press('Enter');
+  await page.getByRole('button', { name: 'Packed: Charger' }).click();
+  await page.getByText('2 / 4 packed').waitFor();
+  await shot('22-bag');
+  await synced();
+  let luggage = JSON.parse(gh.readFile('luggage.json').toString());
+  assert.equal(luggage.bags.length, 1);
+  let lisbon = luggage.bags[0];
+  assert.deepEqual([lisbon.name, lisbon.startDate, lisbon.endDate], ['Lisbon weekend', '2026-12-20', '2026-12-23']);
+  const entryOf = (bag, name) => bag.entries.find((e) => w.items.find((i) => i.id === e.itemId)?.name === name);
+  assert.deepEqual(entryOf(lisbon, 'Black chelsea boots'), { itemId: boots.id, qty: 1, packed: true });
+  assert.equal(entryOf(lisbon, 'Navy crew-neck t-shirt').qty, 3);
+  assert.deepEqual(lisbon.extras.map((x) => [x.text, x.packed]), [['Charger', true]]);
+
+  // Hide packed, unpack all, remove a piece.
+  await page.getByRole('button', { name: 'Hide packed' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Packed: Black chelsea boots' }).count(), 0);
+  await page.getByRole('button', { name: 'Hide packed' }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Unpack all' }).click();
+  await page.getByText('0 / 4 packed').waitFor();
+  await page.getByRole('button', { name: 'Remove Grey wool coat' }).click();
+  await page.getByText('0 / 3 packed').waitFor();
+
+  // A second bag copied from the first, then deleted.
+  await page.goto(BASE + '#/luggage');
+  await page.getByText('Lisbon weekend').waitFor();
+  await shot('23-luggage');
+  await page.getByRole('button', { name: 'New bag' }).click();
+  await page.getByLabel('Name').fill('Porto');
+  await page.getByLabel('Start from').selectOption({ label: 'A copy of “Lisbon weekend”' });
+  await page.getByRole('button', { name: 'Create bag' }).click();
+  await page.getByText('0 / 3 packed').waitFor();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Delete bag' }).click();
+  await page.getByText('1 bag', { exact: true }).waitFor();
+  await synced();
+  luggage = JSON.parse(gh.readFile('luggage.json').toString());
+  assert.deepEqual(luggage.bags.map((b) => b.name), ['Lisbon weekend']);
+  lisbon = luggage.bags[0];
+  assert.equal(lisbon.entries.length, 2);
+  assert.ok(lisbon.entries.every((e) => !e.packed) && lisbon.extras.every((x) => !x.packed));
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

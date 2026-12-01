@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  CATEGORIES,
-  CATEGORY_LABELS,
-  LAYER_ORDER,
   OCCASIONS,
   SEASONS,
   blankOutfit,
   newOutfitId,
   sortByLayer,
   suggestFromItems,
-  type Category,
   type Item,
   type Occasion,
   type Outfit,
@@ -22,6 +18,7 @@ import { ItemImage } from './ItemThumb';
 import { PageBar } from './ItemPage';
 import { PhotoGallery } from './Photos';
 import { TagInput } from './TagInput';
+import { ItemPicker } from './ItemPicker';
 import { TopBar } from './TopBar';
 import { back, go, useApp, useRepoImage } from './hooks';
 import { Icon } from './Icon';
@@ -440,6 +437,7 @@ function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string
 
       {picking && (
         <ItemPicker
+          title="Choose pieces"
           selected={outfit.itemIds}
           onCancel={() => setPicking(false)}
           onDone={(ids) => {
@@ -448,100 +446,6 @@ function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string
           }}
         />
       )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Picking pieces from the wardrobe
-
-function ItemPicker(props: { selected: string[]; onDone: (ids: string[]) => void; onCancel: () => void }) {
-  const { items } = useApp();
-  const [sel, setSel] = useState(props.selected);
-  const [cat, setCat] = useState<Category | 'all'>('all');
-  const [q, setQ] = useState('');
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
-  const pool = useMemo(
-    () =>
-      items
-        .filter((i) => i.status === 'active' || props.selected.includes(i.id))
-        // head-to-toe order, newest first within a category
-        .sort(
-          (a, b) =>
-            LAYER_ORDER.indexOf(a.category) - LAYER_ORDER.indexOf(b.category) ||
-            b.createdAt.localeCompare(a.createdAt),
-        ),
-    [items, props.selected],
-  );
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const matchesQ = (i: Item) => {
-    const hay = [i.name, i.subcategory, i.brand, ...i.colors, ...i.tags].join(' ').toLowerCase();
-    return words.every((w) => hay.includes(w));
-  };
-  const counts = new Map<string, number>();
-  for (const i of pool) if (matchesQ(i)) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
-  const visible = pool.filter((i) => (cat === 'all' || i.category === cat) && matchesQ(i));
-
-  return (
-    <div className="picker" role="dialog" aria-label="Choose pieces">
-      <header className="picker-bar">
-        <button className="link" onClick={props.onCancel}>
-          Cancel
-        </button>
-        <h1>Choose pieces</h1>
-        <button className="btn primary small" onClick={() => props.onDone(sel)}>
-          Done{sel.length ? ` (${sel.length})` : ''}
-        </button>
-      </header>
-      <div className="picker-body">
-        <label className="search">
-          <Icon name="search" size={18} />
-          <input type="search" placeholder="Search your clothes…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <nav className="cats" aria-label="Categories">
-          {(['all', ...CATEGORIES] as const)
-            .filter((c) => c === 'all' || counts.get(c))
-            .map((c) => (
-              <button key={c} className={`cat ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>
-                {c === 'all' ? 'All' : CATEGORY_LABELS[c]}
-              </button>
-            ))}
-        </nav>
-        {visible.length ? (
-          <div className="grid">
-            {visible.map((i) => {
-              const on = sel.includes(i.id);
-              return (
-                <button
-                  key={i.id}
-                  className={`tile pick ${on ? 'picked' : ''}`}
-                  aria-pressed={on}
-                  aria-label={i.name}
-                  onClick={() => setSel(on ? sel.filter((x) => x !== i.id) : [...sel, i.id])}
-                >
-                  <div className="tile-img">
-                    <ItemImage item={i} />
-                    <span className="pick-check">{on && <Icon name="check" size={16} />}</span>
-                  </div>
-                  <div className="tile-meta">
-                    <div className="tile-name">{i.name || cap(i.category)}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="empty small">{items.length ? 'Nothing matches.' : 'Your wardrobe is empty.'}</div>
-        )}
-      </div>
     </div>
   );
 }

@@ -54,3 +54,30 @@ describe('tags', () => {
     expect(tagsByUse([{ tags: ['b', 'a'] }, { tags: ['a'] }, { tags: ['c'] }])).toEqual(['a', 'b', 'c']);
   });
 });
+
+describe('bags', () => {
+  it('normalises hand-edited bags and counts progress', async () => {
+    const { normalizeBag, bagProgress } = await import('./types');
+    const bag = normalizeBag({
+      id: 'b',
+      name: 'Trip',
+      startDate: '2026-12-20',
+      endDate: 'next week',
+      entries: [
+        { itemId: 'a', qty: 0, packed: true },
+        { itemId: 'a', qty: 2 },
+        { itemId: 'b', qty: 3.6 },
+        { nope: 1 },
+      ],
+      extras: [{ text: ' Charger ', packed: false }, { text: '' }],
+    })!;
+    expect(bag.startDate).toBe('2026-12-20');
+    expect(bag.endDate).toBe('');
+    expect(bag.entries).toEqual([
+      { itemId: 'a', qty: 1, packed: true },
+      { itemId: 'b', qty: 4, packed: false },
+    ]);
+    expect(bag.extras.map((e) => e.text)).toEqual(['Charger']);
+    expect(bagProgress(bag)).toEqual({ packed: 1, total: 3 });
+  });
+});

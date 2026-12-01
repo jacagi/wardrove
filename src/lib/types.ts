@@ -317,6 +317,7 @@ export const emptyOutfits = (): OutfitBook => ({ version: 1, outfits: [] });
 export interface Data {
   wardrobe: Wardrobe;
   outfits: OutfitBook;
+  luggage: Luggage;
 }
 
 export function newOutfitId(now = new Date()): string {
@@ -416,4 +417,105 @@ export function suggestFromItems(items: Item[]): { seasons: Season[]; occasions:
     seasons: common(items.map((i) => i.seasons), SEASONS),
     occasions: common(items.map((i) => i.occasions), OCCASIONS),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Luggage: packing lists, stored in `luggage.json`.
+
+export interface BagEntry {
+  itemId: string;
+  qty: number;
+  packed: boolean;
+}
+
+/** Something to pack that is not a garment (charger, passport…). */
+export interface BagExtra {
+  id: string;
+  text: string;
+  packed: boolean;
+}
+
+export interface Bag {
+  id: string;
+  name: string;
+  /** Optional trip dates, YYYY-MM-DD. */
+  startDate: string;
+  endDate: string;
+  notes: string;
+  entries: BagEntry[];
+  extras: BagExtra[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Luggage {
+  version: 1;
+  bags: Bag[];
+}
+
+export const emptyLuggage = (): Luggage => ({ version: 1, bags: [] });
+
+export function newBagId(now = new Date()): string {
+  return `bag-${newItemId(now)}`;
+}
+
+export function blankBag(id: string, now = new Date().toISOString()): Bag {
+  return { id, name: '', startDate: '', endDate: '', notes: '', entries: [], extras: [], createdAt: now, updatedAt: now };
+}
+
+const isoDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+
+export function normalizeBag(raw: unknown): Bag | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r.id);
+  if (!id) return null;
+  const base = blankBag(id, str(r.createdAt, new Date(0).toISOString()));
+  const seen = new Set<string>();
+  const entries: BagEntry[] = [];
+  for (const e of Array.isArray(r.entries) ? r.entries : []) {
+    if (!e || typeof e !== 'object') continue;
+    const x = e as Record<string, unknown>;
+    const itemId = str(x.itemId);
+    if (!itemId || seen.has(itemId)) continue;
+    seen.add(itemId);
+    entries.push({ itemId, qty: clampInt(x.qty, 1, 99, 1), packed: x.packed === true });
+  }
+  const extras: BagExtra[] = [];
+  for (const e of Array.isArray(r.extras) ? r.extras : []) {
+    if (!e || typeof e !== 'object') continue;
+    const x = e as Record<string, unknown>;
+    const text = str(x.text).trim();
+    if (text) extras.push({ id: str(x.id) || newItemId(), text, packed: x.packed === true });
+  }
+  return {
+    ...base,
+    name: str(r.name),
+    startDate: isoDate(r.startDate),
+    endDate: isoDate(r.endDate),
+    notes: str(r.notes),
+    entries,
+    extras,
+    updatedAt: str(r.updatedAt, base.createdAt),
+  };
+}
+
+export function parseLuggage(text: string): Luggage {
+  const data = JSON.parse(text) as unknown;
+  const raw =
+    data && typeof data === 'object' && Array.isArray((data as { bags?: unknown }).bags)
+      ? (data as { bags: unknown[] }).bags
+      : [];
+  return { version: 1, bags: raw.map(normalizeBag).filter((b): b is Bag => b !== null) };
+}
+
+export function serializeLuggage(l: Luggage): string {
+  const bags = [...l.bags].sort((a, z) => a.createdAt.localeCompare(z.createdAt) || a.id.localeCompare(z.id));
+  return JSON.stringify({ version: 1, bags }, null, 2) + '\n';
+}
+
+/** Packed / total counts (quantities count once per line). */
+export function bagProgress(bag: Bag): { packed: number; total: number } {
+  const lines = [...bag.entries, ...bag.extras];
+  return { packed: lines.filter((l) => l.packed).length, total: lines.length };
 }

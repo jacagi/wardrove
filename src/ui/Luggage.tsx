@@ -1,0 +1,559 @@
+import { useMemo, useState } from 'react';
+import {
+  CATEGORY_LABELS,
+  LAYER_ORDER,
+  bagProgress,
+  blankBag,
+  newBagId,
+  newItemId,
+  sortByLayer,
+  type Bag,
+  type BagEntry,
+  type Item,
+  type Outfit,
+} from '../lib/types';
+import { app } from '../state/app';
+import { ItemPicker } from './ItemPicker';
+import { ItemImage } from './ItemThumb';
+import { PageBar } from './ItemPage';
+import { Collage } from './Outfits';
+import { TopBar } from './TopBar';
+import { SyncPill } from './SyncPill';
+import { go, useApp } from './hooks';
+import { Icon } from './Icon';
+
+function useItemsById() {
+  const { items } = useApp();
+  return useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+}
+
+function parseDate(s: string): Date | undefined {
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined;
+}
+
+function formatDates(bag: Bag): string {
+  const fmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+  const a = parseDate(bag.startDate);
+  const b = parseDate(bag.endDate);
+  if (a && b) return `${fmt.format(a)} – ${fmt.format(b)}`;
+  if (a) return `From ${fmt.format(a)}`;
+  if (b) return `Until ${fmt.format(b)}`;
+  return '';
+}
+
+function Progress({ bag }: { bag: Bag }) {
+  const { packed, total } = bagProgress(bag);
+  const pct = total ? Math.round((packed / total) * 100) : 0;
+  return (
+    <div className="progress" aria-label={`${packed} of ${total} packed`}>
+      <div className="progress-bar">
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <span className="progress-text">
+        {total === 0 ? 'Empty' : packed === total ? 'All packed' : `${packed} / ${total} packed`}
+      </span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// List of bags
+
+export function LuggagePage() {
+  const { bags, status, pendingIds } = useApp();
+  const byId = useItemsById();
+  const sorted = [...bags].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const n = bags.length;
+
+  return (
+    <div className="page">
+      <TopBar section="luggage" subtitle={`${n} bag${n === 1 ? '' : 's'}`} />
+      {status === 'loading' && n === 0 ? (
+        <div className="bag-list">
+          <div className="bag-card skeleton" />
+        </div>
+      ) : n === 0 ? (
+        <div className="empty">
+          <div className="empty-art">
+            <Icon name="suitcase" size={40} />
+          </div>
+          <h2>Pack your first bag</h2>
+          <p>Make a bag for a trip, add clothes from your wardrobe, and tick them off as you pack.</p>
+          <button className="btn primary big" onClick={() => go('/bag/new')}>
+            <Icon name="plus" /> New bag
+          </button>
+        </div>
+      ) : (
+        <div className="bag-list">
+          {sorted.map((b) => {
+            const pieces = sortByLayer(b.entries.map((e) => byId.get(e.itemId)).filter((i): i is Item => !!i));
+            const dates = formatDates(b);
+            return (
+              <button key={b.id} className="bag-card" onClick={() => go(`/bag/${encodeURIComponent(b.id)}`)}>
+                <div className="bag-card-head">
+                  <div>
+                    <div className="bag-name">{b.name || 'Bag'}</div>
+                    <div className="sub">
+                      {[dates, `${b.entries.length} clothes`, b.extras.length ? `${b.extras.length} other` : '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  </div>
+                  {pendingIds.has(b.id) && <Icon name="cloud" size={16} />}
+                </div>
+                {pieces.length > 0 && (
+                  <div className="bag-thumbs">
+                    {pieces.slice(0, 6).map((i) => (
+                      <span key={i.id} className="bag-thumb">
+                        <ItemImage item={i} />
+                      </span>
+                    ))}
+                    {pieces.length > 6 && <span className="bag-thumb more">+{pieces.length - 6}</span>}
+                  </div>
+                )}
+                <Progress bag={b} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="fab-wrap">
+        <button className="fab" aria-label="New bag" onClick={() => go('/bag/new')}>
+          <Icon name="plus" size={28} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// One bag
+
+export function BagPage({ id }: { id: string }) {
+  const { bags, status } = useApp();
+  if (id === 'new') return <NewBag />;
+  const bag = bags.find((b) => b.id === id);
+  if (!bag) {
+    return (
+      <div className="page">
+        <PageBar title="" />
+        <div className="empty small">{status === 'loading' ? 'Loading…' : 'This bag no longer exists.'}</div>
+      </div>
+    );
+  }
+  return <BagView bag={bag} />;
+}
+
+function NewBag() {
+  const { bags } = useApp();
+  const [name, setName] = useState('');
+  const [startDate, setStart] = useState('');
+  const [endDate, setEnd] = useState('');
+  const [copyFrom, setCopyFrom] = useState('');
+
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const source = bags.find((b) => b.id === copyFrom);
+    const bag: Bag = {
+      ...blankBag(newBagId()),
+      name: name.trim() || 'Trip',
+      startDate,
+      endDate,
+      // Re-use a previous bag's list, everything unpacked.
+      entries: source ? source.entries.map((x) => ({ ...x, packed: false })) : [],
+      extras: source ? source.extras.map((x) => ({ ...x, id: newItemId(), packed: false })) : [],
+    };
+    await app.saveBag(bag);
+    go(`/bag/${encodeURIComponent(bag.id)}`, true);
+  };
+
+  return (
+    <div className="page">
+      <PageBar title="New bag" />
+      <form className="form card" onSubmit={create}>
+        <label className="field">
+          <span className="field-label">Name</span>
+          <input
+            className="input"
+            autoFocus
+            value={name}
+            placeholder="e.g. Lisbon weekend, Ski trip"
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <div className="row2">
+          <label className="field">
+            <span className="field-label">From</span>
+            <input className="input" type="date" value={startDate} onChange={(e) => setStart(e.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-label">To</span>
+            <input
+              className="input"
+              type="date"
+              value={endDate}
+              min={startDate}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </label>
+        </div>
+        {bags.length > 0 && (
+          <label className="field">
+            <span className="field-label">Start from</span>
+            <select className="input" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)}>
+              <option value="">An empty bag</option>
+              {bags.map((b) => (
+                <option key={b.id} value={b.id}>
+                  A copy of “{b.name || 'Bag'}”
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button className="btn primary big">
+          <Icon name="suitcase" /> Create bag
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function BagView({ bag }: { bag: Bag }) {
+  const byId = useItemsById();
+  const { outfits } = useApp();
+  const [picking, setPicking] = useState<'items' | 'outfit' | null>(null);
+  const [hidePacked, setHidePacked] = useState(false);
+  const [extra, setExtra] = useState('');
+
+  // Always build on the latest version (several quick taps in a row).
+  const update = (fn: (b: Bag) => Bag) => {
+    const cur = app.getState().bags.find((b) => b.id === bag.id);
+    if (cur) void app.saveBag(fn(cur));
+  };
+  const setEntry = (itemId: string, patch: Partial<BagEntry> | null) =>
+    update((b) => ({
+      ...b,
+      entries:
+        patch === null
+          ? b.entries.filter((e) => e.itemId !== itemId)
+          : b.entries.map((e) => (e.itemId === itemId ? { ...e, ...patch } : e)),
+    }));
+
+  const rows = bag.entries
+    .map((e) => ({ e, item: byId.get(e.itemId) }))
+    .filter((r): r is { e: BagEntry; item: Item } => !!r.item);
+  const missing = bag.entries.length - rows.length;
+  const groups = LAYER_ORDER.map((cat) => ({
+    cat,
+    rows: rows.filter((r) => r.item.category === cat && !(hidePacked && r.e.packed)),
+  })).filter((g) => g.rows.length);
+  const extras = bag.extras.filter((x) => !(hidePacked && x.packed));
+  const { packed, total } = bagProgress(bag);
+
+  return (
+    <div className="page bag-page">
+      <PageBar
+        title={bag.name || 'Bag'}
+        right={
+          <>
+            <SyncPill />
+            <button
+              className="icon-btn"
+              aria-label="Delete bag"
+              onClick={async () => {
+                if (!confirm(`Delete the bag "${bag.name}"? Your clothes stay in your wardrobe.`)) return;
+                await app.deleteBag(bag);
+                go('/luggage', true);
+              }}
+            >
+              <Icon name="trash" />
+            </button>
+          </>
+        }
+      />
+
+      <section className="card bag-head">
+        <BagDetails bag={bag} onChange={(patch) => update((b) => ({ ...b, ...patch }))} />
+        <Progress bag={bag} />
+        {total > 0 && (
+          <div className="btn-row">
+            <button className={`chip ${hidePacked ? 'on' : ''}`} onClick={() => setHidePacked(!hidePacked)}>
+              Hide packed
+            </button>
+            {packed > 0 && (
+              <button
+                className="chip"
+                onClick={() => {
+                  if (!confirm('Mark everything as not packed?')) return;
+                  update((b) => ({
+                    ...b,
+                    entries: b.entries.map((e) => ({ ...e, packed: false })),
+                    extras: b.extras.map((x) => ({ ...x, packed: false })),
+                  }));
+                }}
+              >
+                Unpack all
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <h2 className="section">
+        Clothes <span className="count">({bag.entries.length})</span>
+      </h2>
+      {groups.map((g) => (
+        <div key={g.cat} className="bag-group">
+          <h3>{CATEGORY_LABELS[g.cat]}</h3>
+          <ul className="bag-rows">
+            {g.rows.map(({ e, item }) => (
+              <li key={item.id} className={`bag-row ${e.packed ? 'packed' : ''}`}>
+                <button
+                  className="pack-check"
+                  aria-pressed={e.packed}
+                  aria-label={`Packed: ${item.name}`}
+                  onClick={() => setEntry(item.id, { packed: !e.packed })}
+                >
+                  {e.packed && <Icon name="check" size={18} />}
+                </button>
+                <button className="bag-row-main" onClick={() => go(`/item/${encodeURIComponent(item.id)}`)}>
+                  <span className="bag-thumb">
+                    <ItemImage item={item} />
+                  </span>
+                  <span className="bag-row-text">
+                    <span className="bag-row-name">{item.name || item.category}</span>
+                    <span className="sub">{item.subcategory}</span>
+                  </span>
+                </button>
+                <span className="qty">
+                  <button
+                    aria-label={e.qty > 1 ? `Fewer ${item.name}` : `Remove ${item.name}`}
+                    onClick={() => setEntry(item.id, e.qty > 1 ? { qty: e.qty - 1 } : null)}
+                  >
+                    <Icon name={e.qty > 1 ? 'minus' : 'x'} size={16} />
+                  </button>
+                  <span aria-label="Quantity">{e.qty}</span>
+                  <button
+                    aria-label={`More ${item.name}`}
+                    onClick={() => setEntry(item.id, { qty: Math.min(99, e.qty + 1) })}
+                  >
+                    <Icon name="plus" size={16} />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {hidePacked && rows.length > 0 && groups.length === 0 && <p className="hint-block">All clothes are packed.</p>}
+      {missing > 0 && (
+        <p className="hint-block">
+          {missing} piece{missing > 1 ? 's are' : ' is'} no longer in your wardrobe.
+        </p>
+      )}
+      <div className="btn-row add-row">
+        <button className="btn primary" onClick={() => setPicking('items')}>
+          <Icon name="search" /> Add clothes
+        </button>
+        <button className="btn" onClick={() => setPicking('outfit')} disabled={!outfits.length}>
+          <Icon name="layers" /> Add an outfit
+        </button>
+      </div>
+
+      <h2 className="section">
+        Other things <span className="count">({bag.extras.length})</span>
+      </h2>
+      <ul className="bag-rows">
+        {extras.map((x) => (
+          <li key={x.id} className={`bag-row extra ${x.packed ? 'packed' : ''}`}>
+            <button
+              className="pack-check"
+              aria-pressed={x.packed}
+              aria-label={`Packed: ${x.text}`}
+              onClick={() =>
+                update((b) => ({
+                  ...b,
+                  extras: b.extras.map((y) => (y.id === x.id ? { ...y, packed: !y.packed } : y)),
+                }))
+              }
+            >
+              {x.packed && <Icon name="check" size={18} />}
+            </button>
+            <span className="bag-row-name">{x.text}</span>
+            <button
+              className="icon-btn"
+              aria-label={`Remove ${x.text}`}
+              onClick={() => update((b) => ({ ...b, extras: b.extras.filter((y) => y.id !== x.id) }))}
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="tag-entry extra-entry"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const text = extra.trim();
+          if (!text) return;
+          update((b) => ({ ...b, extras: [...b.extras, { id: newItemId(), text, packed: false }] }));
+          setExtra('');
+        }}
+      >
+        <input
+          className="input"
+          aria-label="Add something else"
+          placeholder="Charger, passport, toiletries…"
+          enterKeyHint="done"
+          value={extra}
+          onChange={(e) => setExtra(e.target.value)}
+        />
+        <button className="btn" disabled={!extra.trim()}>
+          Add
+        </button>
+      </form>
+
+      <BagNotes bag={bag} onSave={(notes) => update((b) => ({ ...b, notes }))} />
+
+      {picking === 'items' && (
+        <ItemPicker
+          title="Add clothes"
+          selected={bag.entries.map((e) => e.itemId)}
+          onCancel={() => setPicking(null)}
+          onDone={(ids) => {
+            update((b) => {
+              const keep = b.entries.filter((e) => ids.includes(e.itemId));
+              const known = new Set(keep.map((e) => e.itemId));
+              const added = ids.filter((i) => !known.has(i)).map((itemId) => ({ itemId, qty: 1, packed: false }));
+              return { ...b, entries: [...keep, ...added] };
+            });
+            setPicking(null);
+          }}
+        />
+      )}
+      {picking === 'outfit' && (
+        <OutfitPicker
+          bag={bag}
+          byId={byId}
+          onCancel={() => setPicking(null)}
+          onPick={(o) => {
+            update((b) => {
+              const have = new Set(b.entries.map((e) => e.itemId));
+              const added = o.itemIds
+                .filter((i) => !have.has(i) && byId.has(i))
+                .map((itemId) => ({ itemId, qty: 1, packed: false }));
+              return { ...b, entries: [...b.entries, ...added] };
+            });
+            setPicking(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Name and dates, saved when you leave the field. */
+function BagDetails({ bag, onChange }: { bag: Bag; onChange: (patch: Partial<Bag>) => void }) {
+  const [name, setName] = useState(bag.name);
+  const dates = formatDates(bag);
+  return (
+    <div className="bag-details">
+      <input
+        className="input bag-title"
+        aria-label="Bag name"
+        value={name}
+        placeholder="Name this bag"
+        onChange={(e) => setName(e.target.value)}
+        onBlur={() => name.trim() !== bag.name && onChange({ name: name.trim() || 'Trip' })}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      />
+      <div className="row2">
+        <label className="field">
+          <span className="field-label">From</span>
+          <input
+            className="input"
+            type="date"
+            value={bag.startDate}
+            onChange={(e) => onChange({ startDate: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          <span className="field-label">To</span>
+          <input
+            className="input"
+            type="date"
+            value={bag.endDate}
+            min={bag.startDate}
+            onChange={(e) => onChange({ endDate: e.target.value })}
+          />
+        </label>
+      </div>
+      {dates && <span className="sr-only">{dates}</span>}
+    </div>
+  );
+}
+
+function BagNotes({ bag, onSave }: { bag: Bag; onSave: (notes: string) => void }) {
+  const [notes, setNotes] = useState(bag.notes);
+  const [saved, setSaved] = useState(bag.notes);
+  if (saved !== bag.notes) {
+    // Changed elsewhere (another device): show the new notes.
+    setSaved(bag.notes);
+    setNotes(bag.notes);
+  }
+  return (
+    <label className="field bag-notes">
+      <span className="field-label">Notes</span>
+      <textarea
+        className="input"
+        rows={2}
+        value={notes}
+        placeholder="Check the weather, dress code for the dinner…"
+        onChange={(e) => setNotes(e.target.value)}
+        onBlur={() => notes !== bag.notes && onSave(notes)}
+      />
+    </label>
+  );
+}
+
+function OutfitPicker(props: { bag: Bag; byId: Map<string, Item>; onPick: (o: Outfit) => void; onCancel: () => void }) {
+  const { outfits } = useApp();
+  const inBag = new Set(props.bag.entries.map((e) => e.itemId));
+  return (
+    <div className="picker" role="dialog" aria-label="Add an outfit">
+      <header className="picker-bar">
+        <button className="link" onClick={props.onCancel}>
+          Cancel
+        </button>
+        <h1>Add an outfit</h1>
+        <span />
+      </header>
+      <div className="picker-body">
+        <p className="hint-block">Adds the outfit&rsquo;s pieces that are not in the bag yet.</p>
+        <ul className="outfit-pick-list">
+          {outfits.map((o) => {
+            const pieces = sortByLayer(o.itemIds.map((i) => props.byId.get(i)).filter((i): i is Item => !!i));
+            const newOnes = pieces.filter((p) => !inBag.has(p.id)).length;
+            return (
+              <li key={o.id}>
+                <button className="outfit-pick" onClick={() => props.onPick(o)} disabled={newOnes === 0}>
+                  <span className="outfit-pick-visual">
+                    <Collage pieces={pieces} />
+                  </span>
+                  <span className="bag-row-text">
+                    <span className="bag-row-name">{o.name || 'Outfit'}</span>
+                    <span className="sub">
+                      {newOnes === 0 ? 'Already in the bag' : `Adds ${newOnes} piece${newOnes > 1 ? 's' : ''}`}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}

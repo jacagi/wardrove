@@ -4,6 +4,7 @@ import { DraftPage, ScanPage } from './ui/ScanPages';
 import { AddFromWebPage } from './ui/AddFromWeb';
 import { OutfitEditorPage, OutfitsPage } from './ui/Outfits';
 import { ImportPage } from './ui/ImportPage';
+import { BagPage, LuggagePage } from './ui/Luggage';
 import { SettingsPage, SetupPage } from './ui/SettingsPage';
 import { useApp, useRoute } from './ui/hooks';
 
@@ -22,6 +23,10 @@ export default function App() {
       return <DraftPage key={route.id} id={route.id} />;
     case 'add':
       return <AddFromWebPage key={String(route.shared)} shared={route.shared} />;
+    case 'luggage':
+      return <LuggagePage />;
+    case 'bag':
+      return <BagPage key={route.id} id={route.id} />;
     case 'import':
       return <ImportPage />;
     case 'outfits':
