@@ -92,3 +92,11 @@ describe('condition', () => {
     expect(normalizeItem({ id: 'c', condition: 'shredded' })?.condition).toBe('good');
   });
 });
+
+describe('let go', () => {
+  it('defaults to keep and accepts only known plans', () => {
+    expect(normalizeItem({ id: 'a' })?.letGo).toBe('');
+    expect(normalizeItem({ id: 'b', letGo: 'sell' })?.letGo).toBe('sell');
+    expect(normalizeItem({ id: 'c', letGo: 'burn' })?.letGo).toBe('');
+  });
+});

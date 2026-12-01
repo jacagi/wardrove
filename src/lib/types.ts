@@ -108,6 +108,16 @@ export const CONDITION_LABELS: Record<Condition, string> = {
   'needs-repair': 'Needs repair',
   'at-repair': 'At the tailor',
 };
+/** Plans to get rid of a garment ('' = keep it). */
+export const LET_GO = ['', 'sell', 'donate', 'discard'] as const;
+export type LetGo = (typeof LET_GO)[number];
+export const LET_GO_LABELS: Record<LetGo, string> = {
+  '': 'Keep',
+  sell: 'To sell',
+  donate: 'To donate',
+  discard: 'To throw away',
+};
+
 /** Conditions where the garment can't be worn right now. */
 export const needsFixing = (c: Condition) => c === 'needs-repair' || c === 'at-repair';
 
@@ -139,6 +149,8 @@ export interface Item {
   condition: Condition;
   /** What is broken / needs fixing (when not in good condition). */
   damage: string;
+  /** Planning to sell / donate / throw it away. Archive it once it's gone. */
+  letGo: LetGo;
   /** Main photo + thumbnail (paths inside the data repo). */
   photo: string;
   thumb: string;
@@ -226,6 +238,7 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     status: 'active',
     condition: 'good',
     damage: '',
+    letGo: '',
     photo: photoPath(id),
     thumb: thumbPath(id),
     extraPhotos: [],
@@ -274,6 +287,7 @@ export function normalizeItem(raw: unknown): Item | null {
     status: r.status === 'archived' ? 'archived' : 'active',
     condition: oneOf(r.condition, CONDITIONS, 'good'),
     damage: str(r.damage),
+    letGo: oneOf(r.letGo, LET_GO, ''),
     photo: str(r.photo, base.photo),
     thumb: str(r.thumb, base.thumb),
     extraPhotos: Array.isArray(r.extraPhotos)

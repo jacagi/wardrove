@@ -685,6 +685,30 @@ async function main() {
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
 
+  // 21. Let go: mark a garment to sell, find it, then archive it once it's gone.
+  await page.getByText('Red merino jumper').click();
+  await page.getByRole('group', { name: 'Keep or let go?' }).getByRole('button', { name: 'To sell' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('1 item to sell, donate or throw away').waitFor();
+  assert.equal(await page.locator('.tile-letgo').count(), 1);
+  await shot('26-let-go');
+  await page.getByText('1 item to sell, donate or throw away').click();
+  await page.waitForFunction(() => document.querySelectorAll('.tile').length === 1);
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  assert.equal(w.items.find((i) => i.name === 'Red merino jumper').letGo, 'sell');
+  await page.getByText('Red merino jumper').click();
+  await page.locator('.letgo-banner').getByText('To sell').waitFor();
+  await page.getByRole('button', { name: 'Gone' }).click();
+  await page.getByText('5 items').waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  const jumper2 = w.items.find((i) => i.name === 'Red merino jumper');
+  assert.deepEqual([jumper2.status, jumper2.letGo], ['archived', 'sell']);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {
@@ -699,7 +723,7 @@ async function main() {
   await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
   await page.getByLabel('Name').fill('Rotated test');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('7 items').waitFor();
+  await page.getByText('6 items').waitFor();
   await synced();
   w = JSON.parse(gh.readFile('wardrobe.json').toString());
   const rotated = w.items.find((i) => i.name === 'Rotated test');

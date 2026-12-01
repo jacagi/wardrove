@@ -103,6 +103,14 @@ note on what's wrong (e.g. "missing button"). Set it on the garment's page under
 - Outfits and bags flag pieces that need repair or are at the tailor, so you don't pack them by
   mistake.
 
+## Keep or let go
+
+Mark garments you want to get rid of as **To sell**, **To donate** or **To throw away**
+(*Keep or let go?* on the garment's page). They get a red strip in the grid, and the wardrobe
+shows a "N items to sell, donate or throw away" shortcut (also *Filters → To let go*). Once it's
+gone, tap **Gone** on the garment's page: it's archived, so it disappears from your wardrobe but
+stays in the history. **Keep it** clears the plan.
+
 ## Outfits
 
 Switch to **Outfits** at the top of the main screen and tap **+**:
@@ -208,6 +216,7 @@ An item looks like:
   "status": "active",
   "condition": "good",
   "damage": "",
+  "letGo": "",
   "photo": "photos/2026-12-01-1a2b3c4d.jpg",
   "thumb": "thumbs/2026-12-01-1a2b3c4d.jpg",
   "extraPhotos": [

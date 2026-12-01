@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   CONDITION_LABELS,
+  LET_GO_LABELS,
   OCCASIONS,
   SEASONS,
   needsFixing,
@@ -317,8 +318,10 @@ function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string
                   {i.status === 'archived' ? (
                     <span className="piece-flag">archived</span>
                   ) : (
-                    needsFixing(i.condition) && (
-                      <span className="piece-flag warn">{CONDITION_LABELS[i.condition].toLowerCase()}</span>
+                    (needsFixing(i.condition) || i.letGo) && (
+                      <span className="piece-flag warn">
+                        {(needsFixing(i.condition) ? CONDITION_LABELS[i.condition] : LET_GO_LABELS[i.letGo]).toLowerCase()}
+                      </span>
                     )
                   )}
                 </div>

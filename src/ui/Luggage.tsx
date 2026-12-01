@@ -3,6 +3,7 @@ import {
   CATEGORY_LABELS,
   CONDITION_LABELS,
   LAYER_ORDER,
+  LET_GO_LABELS,
   needsFixing,
   bagProgress,
   blankBag,
@@ -331,6 +332,8 @@ function BagView({ bag }: { bag: Bag }) {
                         {CONDITION_LABELS[item.condition]}
                         {item.damage ? `: ${item.damage}` : ''}
                       </span>
+                    ) : item.letGo ? (
+                      <span className="sub text-warn">{LET_GO_LABELS[item.letGo]}</span>
                     ) : (
                       <span className="sub">{item.subcategory}</span>
                     )}

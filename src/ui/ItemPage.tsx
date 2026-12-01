@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { CONDITION_LABELS, allPhotos, needsFixing, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
+import { CONDITION_LABELS, LET_GO_LABELS, allPhotos, needsFixing, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
 import { app } from '../state/app';
 import { ItemForm } from './ItemForm';
 import { back, go, useApp } from './hooks';
@@ -88,6 +88,28 @@ function ItemEditor({ stored }: { stored: Item }) {
               onClick={() => void app.saveItem({ ...stored, condition: 'good', damage: '' })}
             >
               <Icon name="check" size={16} /> Fixed
+            </button>
+          </span>
+        </div>
+      )}
+      {stored.letGo && stored.status === 'active' && (
+        <div className="banner letgo-banner">
+          <Icon name="tag" />
+          <span>
+            <b>{LET_GO_LABELS[stored.letGo]}</b>
+          </span>
+          <span className="repair-actions">
+            <button className="chip" onClick={() => void app.saveItem({ ...stored, letGo: '' })}>
+              Keep it
+            </button>
+            <button
+              className="chip on"
+              onClick={async () => {
+                await app.saveItem({ ...stored, status: 'archived' });
+                back();
+              }}
+            >
+              <Icon name="check" size={16} /> Gone
             </button>
           </span>
         </div>

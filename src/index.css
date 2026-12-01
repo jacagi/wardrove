@@ -1731,3 +1731,30 @@ fieldset.analysing {
 .text-warn {
   color: var(--warn);
 }
+.letgo-banner {
+  flex-wrap: wrap;
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+.letgo-banner > span:first-of-type {
+  flex: 1;
+  min-width: 120px;
+  color: var(--text);
+}
+.tile-letgo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--danger) 85%, black);
+  color: #fff;
+}
+.tile-img:has(.tile-letgo) .tile-fav,
+.tile-img:has(.tile-letgo) .tile-badge:not(.repair) {
+  top: 28px;
+}

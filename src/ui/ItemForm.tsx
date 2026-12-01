@@ -7,6 +7,8 @@ import {
   CATEGORIES,
   CONDITIONS,
   CONDITION_LABELS,
+  LET_GO,
+  LET_GO_LABELS,
   COLOR_NAMES,
   COLORS,
   FITS,
@@ -225,6 +227,16 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
             onChange={(e) => set('damage', e.target.value)}
           />
         )}
+      </Field>
+
+      <Field label="Keep or let go?">
+        <Chips
+          options={LET_GO}
+          value={[item.letGo]}
+          single
+          label={(v) => LET_GO_LABELS[v]}
+          onChange={([v]) => set('letGo', v)}
+        />
       </Field>
 
       <Field label="Notes" input>

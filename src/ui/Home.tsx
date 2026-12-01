@@ -5,6 +5,7 @@ import {
   COLOR_NAMES,
   CONDITIONS,
   CONDITION_LABELS,
+  LET_GO_LABELS,
   needsFixing,
   OCCASIONS,
   SEASONS,
@@ -30,6 +31,7 @@ interface Filters {
   occasions: Occasion[];
   tags: string[];
   conditions: Condition[];
+  letGo: boolean;
   favorites: boolean;
   review: boolean;
   archived: boolean;
@@ -43,6 +45,7 @@ const NO_FILTERS: Filters = {
   occasions: [],
   tags: [],
   conditions: [],
+  letGo: false,
   favorites: false,
   review: false,
   archived: false,
@@ -64,6 +67,7 @@ function matches(i: Item, f: Filters, ignoreCategory = false) {
   if (f.occasions.length && !f.occasions.some((o) => i.occasions.includes(o))) return false;
   if (f.tags.length && !f.tags.some((t) => i.tags.includes(t))) return false;
   if (f.conditions.length && !f.conditions.includes(i.condition)) return false;
+  if (f.letGo && !i.letGo) return false;
   if (f.favorites && !i.favorite) return false;
   if (f.review && !i.needsReview) return false;
   if (f.q) {
@@ -129,10 +133,11 @@ export function Home() {
     return c;
   }, [items]);
   const toFix = (conditionCounts['needs-repair'] ?? 0) + (conditionCounts['at-repair'] ?? 0);
+  const letGoCount = items.filter((i) => i.letGo && i.status === 'active').length;
   const reviewCount = items.filter((i) => i.needsReview && i.status === 'active').length;
   const activeCount = items.filter((i) => i.status === 'active').length;
   const extraFilters =
-    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
+    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.letGo ? 1 : 0) + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
 
   return (
     <div className="page home">
@@ -157,6 +162,12 @@ export function Home() {
           onClick={() => update({ conditions: ['needs-repair', 'at-repair'], archived: false })}
         >
           <Icon name="wrench" /> {toFix} item{toFix > 1 ? 's' : ''} to fix or at the tailor →
+        </button>
+      )}
+
+      {letGoCount > 0 && !f.letGo && !f.archived && (
+        <button className="banner letgo-banner" onClick={() => update({ letGo: true, archived: false })}>
+          <Icon name="tag" /> {letGoCount} item{letGoCount > 1 ? 's' : ''} to sell, donate or throw away →
         </button>
       )}
 
@@ -241,6 +252,9 @@ export function Home() {
             </button>
             <button className={`chip ${f.review ? 'on' : ''}`} onClick={() => update({ review: !f.review })}>
               Needs review{reviewCount ? ` (${reviewCount})` : ''}
+            </button>
+            <button className={`chip ${f.letGo ? 'on' : ''}`} onClick={() => update({ letGo: !f.letGo })}>
+              To let go{letGoCount ? ` (${letGoCount})` : ''}
             </button>
             <button className={`chip ${f.archived ? 'on' : ''}`} onClick={() => update({ archived: !f.archived })}>
               Archived
@@ -339,6 +353,9 @@ function Tile({ item, pending }: { item: Item; pending: boolean }) {
           </span>
         )}
         {item.needsReview && !pending && <span className="tile-badge review" title="Needs review">?</span>}
+        {item.letGo && item.status === 'active' && (
+          <span className="tile-letgo">{LET_GO_LABELS[item.letGo]}</span>
+        )}
         {needsFixing(item.condition) && (
           <span className="tile-badge repair" title={CONDITION_LABELS[item.condition]}>
             <Icon name="wrench" size={14} />
