@@ -92,6 +92,13 @@ pasting. Tap a thumbnail to view it, **Make main** to use it in the grid, or the
 When you add photos during review, Claude looks at all of them, so a photo of the label can fill
 in brand, material and size.
 
+## Several of the same
+
+If you own identical units of something (a pack of socks, three plain white t-shirts), keep them as
+one item and set **How many?** on its page. The grid shows ×3, and the header counts both items and
+pieces. Bags warn when you pack more than you own ("You have 1"). A Claude answer for a "5-pack"
+comes in with quantity 5.
+
 ## Condition
 
 Every garment has a **condition**: *Good*, *Worn*, *Needs repair* or *At the tailor*, plus a short
@@ -205,6 +212,7 @@ An item looks like:
   "brand": "",
   "size": "M",
   "fit": "regular",
+  "quantity": 1,
   "seasons": ["spring", "autumn"],
   "occasions": ["work", "smart", "casual"],
   "formality": 3,

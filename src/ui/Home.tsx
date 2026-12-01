@@ -135,13 +135,20 @@ export function Home() {
   const toFix = (conditionCounts['needs-repair'] ?? 0) + (conditionCounts['at-repair'] ?? 0);
   const letGoCount = items.filter((i) => i.letGo && i.status === 'active').length;
   const reviewCount = items.filter((i) => i.needsReview && i.status === 'active').length;
-  const activeCount = items.filter((i) => i.status === 'active').length;
+  const active = items.filter((i) => i.status === 'active');
+  const activeCount = active.length;
+  const pieceCount = active.reduce((n, i) => n + i.quantity, 0);
   const extraFilters =
     f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.letGo ? 1 : 0) + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
 
   return (
     <div className="page home">
-      <TopBar section="clothes" subtitle={`${activeCount} item${activeCount === 1 ? '' : 's'}`} />
+      <TopBar
+        section="clothes"
+        subtitle={`${activeCount} item${activeCount === 1 ? '' : 's'}${
+          pieceCount > activeCount ? ` · ${pieceCount} pieces` : ''
+        }`}
+      />
 
       {loadError && (
         <div className="banner error">
@@ -363,7 +370,10 @@ function Tile({ item, pending }: { item: Item; pending: boolean }) {
         )}
       </div>
       <div className="tile-meta">
-        <div className="tile-name">{item.name || 'Untitled'}</div>
+        <div className="tile-name">
+          {item.name || 'Untitled'}
+          {item.quantity > 1 && <span className="tile-qty"> ×{item.quantity}</span>}
+        </div>
         <div className="tile-colors">
           {item.colors.slice(0, 3).map((c) => (
             <Swatch key={c} color={c} size={10} />

@@ -709,6 +709,23 @@ async function main() {
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
 
+  // 22. Quantity: several identical units of one garment.
+  await page.getByText('Teal linen shirt').click();
+  await page.getByRole('button', { name: 'One more' }).click();
+  await page.getByRole('button', { name: 'One more' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.getByText('5 items · 7 pieces').waitFor();
+  await page.locator('.tile-qty', { hasText: '×3' }).waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  assert.equal(w.items.find((i) => i.name === 'Teal linen shirt').quantity, 3);
+  // The Lisbon bag asks for 3 of the navy t-shirt, but there is only 1.
+  await page.goto(BASE + '#/luggage');
+  await page.getByText('Lisbon weekend').click();
+  await page.getByText('You have 1').waitFor();
+  await shot('27-bag-qty');
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

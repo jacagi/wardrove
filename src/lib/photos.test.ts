@@ -100,3 +100,14 @@ describe('let go', () => {
     expect(normalizeItem({ id: 'c', letGo: 'burn' })?.letGo).toBe('');
   });
 });
+
+describe('quantity', () => {
+  it('defaults to 1 and stays between 1 and 99', async () => {
+    const { parseImport } = await import('./importText');
+    expect(normalizeItem({ id: 'a' })?.quantity).toBe(1);
+    expect(normalizeItem({ id: 'b', quantity: 5 })?.quantity).toBe(5);
+    expect(normalizeItem({ id: 'c', quantity: 0 })?.quantity).toBe(1);
+    expect(normalizeItem({ id: 'd', quantity: 500 })?.quantity).toBe(99);
+    expect(parseImport('{"name": "Black socks", "category": "accessory", "quantity": 5}')[0].fields.quantity).toBe(5);
+  });
+});

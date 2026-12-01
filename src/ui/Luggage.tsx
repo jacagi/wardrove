@@ -332,6 +332,8 @@ function BagView({ bag }: { bag: Bag }) {
                         {CONDITION_LABELS[item.condition]}
                         {item.damage ? `: ${item.damage}` : ''}
                       </span>
+                    ) : e.qty > item.quantity ? (
+                      <span className="sub text-warn">You have {item.quantity}</span>
                     ) : item.letGo ? (
                       <span className="sub text-warn">{LET_GO_LABELS[item.letGo]}</span>
                     ) : (

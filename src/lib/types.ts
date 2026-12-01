@@ -134,6 +134,8 @@ export interface Item {
   brand: string;
   size: string;
   fit: Fit;
+  /** How many identical units you own (a 5-pack of socks = 5). */
+  quantity: number;
   seasons: Season[];
   occasions: Occasion[];
   /** 1 = very casual … 5 = black tie. */
@@ -227,6 +229,7 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     brand: '',
     size: '',
     fit: '',
+    quantity: 1,
     seasons: [],
     occasions: [],
     formality: 2,
@@ -276,6 +279,7 @@ export function normalizeItem(raw: unknown): Item | null {
     brand: str(r.brand),
     size: str(r.size),
     fit: oneOf(r.fit, FITS, ''),
+    quantity: clampInt(r.quantity, 1, 99, 1),
     seasons: manyOf(r.seasons, SEASONS),
     occasions: manyOf(r.occasions, OCCASIONS),
     formality: clampInt(r.formality, 1, 5, base.formality),

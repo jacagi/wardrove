@@ -143,6 +143,30 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
         />
       </Field>
 
+      <div className="field" role="group" aria-label="How many">
+        <span className="field-label">
+          How many? <span className="hint">· identical ones you own, e.g. a pack of socks</span>
+        </span>
+        <span className="qty qty-lg">
+          <button
+            type="button"
+            aria-label="One fewer"
+            disabled={item.quantity <= 1}
+            onClick={() => set('quantity', Math.max(1, item.quantity - 1))}
+          >
+            <Icon name="minus" size={18} />
+          </button>
+          <span aria-label="Quantity">{item.quantity}</span>
+          <button
+            type="button"
+            aria-label="One more"
+            onClick={() => set('quantity', Math.min(99, item.quantity + 1))}
+          >
+            <Icon name="plus" size={18} />
+          </button>
+        </span>
+      </div>
+
       <Field label="Colours" hint="tap in order, main colour first">
         <div className="chips">
           {COLOR_NAMES.map((c) => {

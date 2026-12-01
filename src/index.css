@@ -1758,3 +1758,21 @@ fieldset.analysing {
 .tile-img:has(.tile-letgo) .tile-badge:not(.repair) {
   top: 28px;
 }
+.tile-qty {
+  color: var(--muted);
+  font-weight: 600;
+}
+.qty-lg {
+  align-self: flex-start;
+}
+.qty-lg button {
+  width: 44px;
+  height: 40px;
+}
+.qty-lg button:disabled {
+  opacity: 0.35;
+}
+.qty-lg span {
+  min-width: 32px;
+  font-size: 17px;
+}
