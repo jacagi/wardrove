@@ -1,1 +1,129 @@
-# wardrove
+# Wardrove
+
+Scan your clothes with your phone and keep an organised wardrobe. Each photo gets its details
+(category, colours, material, seasons, occasions, formality, warmth…) filled in by Claude, and
+everything is stored as plain files in **your own private GitHub repository**.
+
+- **Installable phone app** (PWA). Open it in the phone browser and use *Add to Home Screen*.
+- **Scan fast**: tap the camera button, snap, check the suggested details, and use *Save & scan next*.
+  You can also pick a batch of photos from the gallery, let Claude tag them all, then use *Save all*.
+- **Works offline**: saves are queued on the phone and pushed to GitHub when you're back online.
+  Several saves are grouped into one commit.
+- **Your data, plain files**: `wardrobe.json` + JPEGs in a private repo, with full git history.
+  Ready for the upcoming outfit recommender.
+
+## One-time setup
+
+### 1. Turn on GitHub Pages (hosts the app)
+
+In **this** repo (`wardrove`): *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
+Every push to `master` then builds and deploys the app to
+`https://<your-user>.github.io/wardrove/` (see `.github/workflows/deploy.yml`).
+
+### 2. Create a token for the data repo
+
+Your clothes live in a separate **private** repo (default name `wardrove-data`; it can be empty,
+and the app initialises it on first run).
+
+Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
+
+- **Repository access**: *Only select repositories* → `wardrove-data`
+- **Permissions → Repository permissions → Contents**: *Read and write*
+- Pick an expiration you're comfortable with (you can paste a new token in Settings later).
+
+### 3. (Optional) Anthropic API key for auto-tagging
+
+Create a key at <https://console.anthropic.com/settings/keys>. Without it you can still fill in
+details by hand. Tagging uses Claude Opus 5.5 by default at low effort, roughly 1–2 cents per photo;
+you can switch to Sonnet or Haiku in Settings to make it cheaper.
+
+### 4. Open the app on your phone
+
+Go to `https://<your-user>.github.io/wardrove/`, enter the owner, the repo and the token (plus the
+Anthropic key if you have one), then tap **Connect**. Add it to your home screen so it opens
+full-screen like a native app.
+
+> Tokens and keys are stored only in that phone's browser storage. They are never committed and
+> are sent only to `api.github.com` and `api.anthropic.com`.
+
+## Scanning tips
+
+- One garment per photo, on a plain background: hanging on a door, or laid flat on a bed or the floor.
+- Good, even light gives better colours.
+- Claude's suggestions are checked by you when you save one by one. Items saved with *Save all*
+  are marked **?** ("needs review") so you can go through them later (*Filters → Needs review*).
+
+## Data format (`wardrove-data` repo)
+
+```
+wardrobe.json        # { "version": 1, "items": [ … ] }
+photos/<id>.jpg      # full photo, max 1600 px
+thumbs/<id>.jpg      # thumbnail, max 480 px
+README.md
+```
+
+An item looks like:
+
+```json
+{
+  "id": "2026-12-01-1a2b3c4d",
+  "name": "Navy oxford shirt",
+  "category": "top",
+  "subcategory": "oxford shirt",
+  "colors": ["navy", "white"],
+  "pattern": "solid",
+  "material": "cotton",
+  "brand": "",
+  "size": "M",
+  "fit": "regular",
+  "seasons": ["spring", "autumn"],
+  "occasions": ["work", "smart", "casual"],
+  "formality": 3,
+  "warmth": 2,
+  "tags": ["preppy", "classic"],
+  "notes": "",
+  "favorite": false,
+  "status": "active",
+  "photo": "photos/2026-12-01-1a2b3c4d.jpg",
+  "thumb": "thumbs/2026-12-01-1a2b3c4d.jpg",
+  "needsReview": false,
+  "createdAt": "2026-12-01T10:00:00.000Z",
+  "updatedAt": "2026-12-01T10:00:00.000Z"
+}
+```
+
+The vocabularies (categories, colours, patterns, seasons, occasions) are defined in
+[`src/lib/types.ts`](src/lib/types.ts). `wardrobe.json` can be edited by hand. The app ignores
+unknown values and fills in missing fields.
+
+## Development
+
+```bash
+npm install
+npm run dev        # http://localhost:5173/wardrove/
+npm test           # unit tests (GitHub storage engine against an in-memory fake GitHub)
+npm run build
+npm run e2e        # full phone-sized browser test of the built app (needs Playwright + Chromium)
+```
+
+To try the camera flow on a real phone during development, run `npm run dev -- --host` and open
+the network URL. Camera capture needs HTTPS or localhost, so the deployed Pages URL is the easiest
+place to test.
+
+### Architecture
+
+| File | Role |
+| --- | --- |
+| `src/lib/github.ts` | Git Data API storage: load the repo tree, one atomic commit per save, retry on top of concurrent commits |
+| `src/lib/tagger.ts` | Claude vision call with a JSON-schema structured output for the item fields |
+| `src/lib/images.ts` | Resize/compress photos on the phone (photo, thumbnail, AI copy) |
+| `src/lib/local.ts` | IndexedDB: image cache, offline outbox, scan drafts |
+| `src/state/app.ts` | App state, background sync loop, tagging queue |
+| `src/ui/*` | Screens: wardrobe grid, scan/review, item editor, settings |
+
+## Roadmap
+
+- [x] Scan and catalogue the wardrobe from the phone
+- [ ] Outfit recommender (weather, occasion, what you've worn recently)
+- [ ] Wear log ("worn today")
+- [ ] Optional on-device background removal for cleaner photos

@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import { MODELS, type Config } from '../lib/config';
+import { describeGitHubError } from '../lib/github';
+import { clearBlobCache } from '../lib/local';
+import { serializeWardrobe } from '../lib/types';
+import { app } from '../state/app';
+import { PageBar } from './ItemPage';
+import { go, useApp } from './hooks';
+import { Icon } from './Icon';
+
+function ConfigForm({ initial, onSaved, firstRun }: { initial: Config; onSaved: () => void; firstRun?: boolean }) {
+  const [c, setC] = useState(initial);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>();
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<Config>) => setC({ ...c, ...patch });
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(undefined);
+    try {
+      const text = await app.testConfig(c);
+      setMsg({ ok: true, text });
+      await app.updateConfig(c);
+      onSaved();
+    } catch (err) {
+      setMsg({ ok: false, text: describeGitHubError(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tokenUrl = 'https://github.com/settings/personal-access-tokens/new';
+
+  return (
+    <form className="form card" onSubmit={submit}>
+      <h2>GitHub storage</h2>
+      <p className="hint-block">
+        Your clothes are saved as photos + <code>wardrobe.json</code> in a <b>private</b> repository. Create a{' '}
+        <a href={tokenUrl} target="_blank" rel="noreferrer">
+          fine-grained token
+        </a>{' '}
+        with <i>Only select repositories → {c.repo || 'wardrove-data'}</i> and{' '}
+        <i>Repository permissions → Contents: Read and write</i>. It is stored only on this device.
+      </p>
+      <div className="row2">
+        <label className="field">
+          <span className="field-label">Owner</span>
+          <input className="input" required value={c.owner} autoCapitalize="off" onChange={(e) => set({ owner: e.target.value })} />
+        </label>
+        <label className="field">
+          <span className="field-label">Repository</span>
+          <input className="input" required value={c.repo} autoCapitalize="off" onChange={(e) => set({ repo: e.target.value })} />
+        </label>
+      </div>
+      <label className="field">
+        <span className="field-label">GitHub token</span>
+        <input
+          className="input"
+          required
+          type="password"
+          autoComplete="off"
+          placeholder="github_pat_…"
+          value={c.token}
+          onChange={(e) => set({ token: e.target.value })}
+        />
+      </label>
+      {!firstRun && (
+        <label className="field">
+          <span className="field-label">Branch <span className="hint">· empty = default branch</span></span>
+          <input className="input" value={c.branch} autoCapitalize="off" onChange={(e) => set({ branch: e.target.value })} />
+        </label>
+      )}
+
+      <h2>AI tagging (optional)</h2>
+      <p className="hint-block">
+        With an{' '}
+        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
+          Anthropic API key
+        </a>
+        , Claude reads each photo and fills in category, colours, material, seasons and more. The photo is
+        sent from this phone straight to Anthropic. The key stays on this device.
+      </p>
+      <label className="field">
+        <span className="field-label">Anthropic API key</span>
+        <input
+          className="input"
+          type="password"
+          autoComplete="off"
+          placeholder="sk-ant-…"
+          value={c.anthropicKey}
+          onChange={(e) => set({ anthropicKey: e.target.value })}
+        />
+      </label>
+      <label className="field">
+        <span className="field-label">Model</span>
+        <select className="input" value={c.model} onChange={(e) => set({ model: e.target.value })}>
+          {MODELS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {msg && <div className={`banner ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
+      <button className="btn primary big" disabled={busy}>
+        {busy ? <span className="spinner" /> : <Icon name="check" />} {firstRun ? 'Connect' : 'Save settings'}
+      </button>
+    </form>
+  );
+}
+
+export function SetupPage() {
+  const { config } = useApp();
+  return (
+    <div className="page setup">
+      <div className="hero">
+        <div className="logo">
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={64} height={64} />
+        </div>
+        <h1>Wardrove</h1>
+        <p>Scan your clothes with your phone and keep an organised wardrobe, stored in your own GitHub repo.</p>
+      </div>
+      <ConfigForm initial={config} firstRun onSaved={() => go('/', true)} />
+    </div>
+  );
+}
+
+export function SettingsPage() {
+  const { config, snapshot, outboxSize, syncError, syncing, items } = useApp();
+  const [cleared, setCleared] = useState(false);
+
+  const exportJson = () => {
+    const text = serializeWardrobe({ version: 1, items });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = 'wardrobe.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const repoUrl = `https://github.com/${config.owner}/${config.repo}`;
+
+  return (
+    <div className="page">
+      <PageBar title="Settings" />
+
+      <section className="card status-card">
+        <h2>Sync</h2>
+        <p>
+          {syncError ? (
+            <span className="text-error">{syncError}</span>
+          ) : outboxSize ? (
+            `${outboxSize} change${outboxSize > 1 ? 's' : ''} waiting to be saved${syncing ? ' (saving…)' : ''}.`
+          ) : (
+            'Everything is saved to GitHub.'
+          )}
+        </p>
+        <div className="btn-row">
+          <button className="btn" onClick={() => app.scheduleSync(0)} disabled={!outboxSize}>
+            <Icon name="refresh" /> Sync now
+          </button>
+          <button className="btn" onClick={() => void app.reload()}>
+            <Icon name="cloud" /> Reload from GitHub
+          </button>
+        </div>
+        {snapshot && (
+          <p className="hint-block">
+            <a href={repoUrl} target="_blank" rel="noreferrer">
+              {config.owner}/{config.repo}
+            </a>{' '}
+            @ {snapshot.branch} · {snapshot.headSha.slice(0, 7)} · {snapshot.wardrobe.items.length} items
+          </p>
+        )}
+      </section>
+
+      <ConfigForm initial={config} onSaved={() => undefined} />
+
+      <section className="card">
+        <h2>Data</h2>
+        <div className="btn-row">
+          <button className="btn" onClick={exportJson}>
+            Export wardrobe.json
+          </button>
+          <button
+            className="btn"
+            onClick={async () => {
+              await clearBlobCache();
+              setCleared(true);
+            }}
+          >
+            {cleared ? 'Image cache cleared' : 'Clear image cache'}
+          </button>
+        </div>
+        <button
+          className="btn danger"
+          onClick={async () => {
+            if (
+              !confirm(
+                `Disconnect this device? ${outboxSize ? `${outboxSize} unsynced change(s) will be LOST. ` : ''}Your data on GitHub is not touched.`,
+              )
+            )
+              return;
+            await app.resetLocal();
+            await app.updateConfig({ ...config, token: '', anthropicKey: '' });
+            go('/', true);
+          }}
+        >
+          Disconnect this device
+        </button>
+      </section>
+    </div>
+  );
+}

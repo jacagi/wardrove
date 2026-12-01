@@ -1,0 +1,232 @@
+// Auto-tag a garment photo with Claude (vision + structured output).
+// Runs directly from the phone with the user's own API key.
+
+import Anthropic from '@anthropic-ai/sdk';
+import { blobToBase64 } from './bytes';
+import {
+  CATEGORIES,
+  COLOR_NAMES,
+  FITS,
+  OCCASIONS,
+  PATTERNS,
+  SEASONS,
+  type Item,
+} from './types';
+
+export type TagResult = Pick<
+  Item,
+  | 'name'
+  | 'category'
+  | 'subcategory'
+  | 'colors'
+  | 'pattern'
+  | 'material'
+  | 'brand'
+  | 'fit'
+  | 'seasons'
+  | 'occasions'
+  | 'formality'
+  | 'warmth'
+  | 'tags'
+> & { isGarment: boolean };
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'is_garment',
+    'name',
+    'category',
+    'subcategory',
+    'colors',
+    'pattern',
+    'material',
+    'brand',
+    'fit',
+    'seasons',
+    'occasions',
+    'formality',
+    'warmth',
+    'tags',
+  ],
+  properties: {
+    is_garment: {
+      type: 'boolean',
+      description: 'False if the photo shows no clothing, shoes, bag or accessory.',
+    },
+    name: {
+      type: 'string',
+      description: 'Short catalogue name, 2-5 words, e.g. "Navy oxford shirt".',
+    },
+    category: { type: 'string', enum: [...CATEGORIES] },
+    subcategory: {
+      type: 'string',
+      description: 'Specific garment type in lowercase, e.g. "oxford shirt", "chelsea boots".',
+    },
+    colors: {
+      type: 'array',
+      items: { type: 'string', enum: COLOR_NAMES },
+      description: '1-3 colours, dominant first.',
+    },
+    pattern: { type: 'string', enum: [...PATTERNS] },
+    material: {
+      type: 'string',
+      description: 'Likely main material (e.g. "cotton", "wool", "denim", "leather"); "" if unclear.',
+    },
+    brand: {
+      type: 'string',
+      description: 'Brand only if a logo or label is clearly readable, else "".',
+    },
+    fit: { type: 'string', enum: [...FITS], description: '"" if not applicable or unclear.' },
+    seasons: {
+      type: 'array',
+      items: { type: 'string', enum: [...SEASONS] },
+      description: 'Seasons this item is comfortable to wear in.',
+    },
+    occasions: {
+      type: 'array',
+      items: { type: 'string', enum: [...OCCASIONS] },
+      description: 'Occasions it suits.',
+    },
+    formality: {
+      type: 'integer',
+      enum: [1, 2, 3, 4, 5],
+      description: '1 very casual (gym, lounge) … 3 smart casual … 5 black tie.',
+    },
+    warmth: {
+      type: 'integer',
+      enum: [1, 2, 3, 4, 5],
+      description: '1 very light/summer … 3 mid-weight … 5 heavy winter.',
+    },
+    tags: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Up to 5 short lowercase style descriptors, e.g. "minimal", "preppy", "vintage".',
+    },
+  },
+} as const;
+
+const PROMPT = `You are cataloguing a personal wardrobe. The photo shows ONE garment, pair of shoes, bag or accessory (it may be on a hanger, laid flat, or worn).
+Describe that single main item for the catalogue. Be accurate about colour despite lighting; pick the closest colours from the allowed list.
+Category guide: top = shirts, t-shirts, knitwear, sweatshirts, hoodies; outerwear = coats, jackets, blazers worn as jackets, gilets; bottom = trousers, jeans, shorts, skirts; suit = matching suit pieces photographed together; accessory = belts, ties, scarves, hats, jewellery, watches, sunglasses, socks.`;
+
+export function describeTagError(e: unknown): string {
+  if (e instanceof Anthropic.AuthenticationError) return 'Invalid Anthropic API key (check Settings).';
+  if (e instanceof Anthropic.PermissionDeniedError)
+    return 'This Anthropic API key is not allowed to use the selected model.';
+  if (e instanceof Anthropic.RateLimitError) return 'Anthropic rate limit hit. Try again in a minute.';
+  if (e instanceof Anthropic.BadRequestError) return `Claude rejected the request: ${e.message}`;
+  if (e instanceof Anthropic.APIConnectionError) return 'Could not reach Claude (offline?).';
+  if (e instanceof Anthropic.APIError) return `Claude error ${e.status ?? ''}: ${e.message}`;
+  return (e as Error)?.message ?? String(e);
+}
+
+export async function tagPhoto(
+  image: Blob,
+  opts: { apiKey: string; model: string; signal?: AbortSignal },
+): Promise<TagResult> {
+  const client = new Anthropic({
+    apiKey: opts.apiKey,
+    // The key belongs to the person using this app on their own device.
+    dangerouslyAllowBrowser: true,
+    maxRetries: 2,
+  });
+
+  // Server-side refusal fallback is available for Opus/Sonnet, not Haiku.
+  const fallback = opts.model.startsWith('claude-haiku')
+    ? {}
+    : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const };
+
+  const response = await client.beta.messages.create(
+    {
+      model: opts.model,
+      max_tokens: 8000,
+      ...fallback,
+      output_config: {
+        effort: 'low',
+        format: { type: 'json_schema', schema: SCHEMA as unknown as Record<string, unknown> },
+      },
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: 'image/jpeg',
+                data: await blobToBase64(image),
+              },
+            },
+            { type: 'text', text: PROMPT },
+          ],
+        },
+      ],
+    },
+    { signal: opts.signal },
+  );
+
+  if (response.stop_reason === 'refusal') {
+    throw new Error('Claude declined to describe this photo. Fill the details in manually.');
+  }
+  if (response.stop_reason === 'max_tokens') {
+    throw new Error('Claude response was cut off. Try again.');
+  }
+  const text = response.content
+    .map((b) => (b.type === 'text' ? b.text : ''))
+    .join('')
+    .trim();
+  const raw = JSON.parse(text) as Record<string, unknown>;
+
+  const pick = <T extends string>(v: unknown, allowed: readonly T[]) =>
+    (Array.isArray(v) ? v : []).filter((x): x is T => (allowed as readonly unknown[]).includes(x));
+
+  return {
+    isGarment: raw.is_garment !== false,
+    name: String(raw.name ?? '').trim(),
+    category: (CATEGORIES as readonly unknown[]).includes(raw.category)
+      ? (raw.category as Item['category'])
+      : 'top',
+    subcategory: String(raw.subcategory ?? '').trim(),
+    colors: [...new Set(pick(raw.colors, COLOR_NAMES))].slice(0, 3),
+    pattern: (PATTERNS as readonly unknown[]).includes(raw.pattern)
+      ? (raw.pattern as Item['pattern'])
+      : 'solid',
+    material: String(raw.material ?? '').trim(),
+    brand: String(raw.brand ?? '').trim(),
+    fit: (FITS as readonly unknown[]).includes(raw.fit) ? (raw.fit as Item['fit']) : '',
+    seasons: [...new Set(pick(raw.seasons, SEASONS))],
+    occasions: [...new Set(pick(raw.occasions, OCCASIONS))],
+    formality: Math.min(5, Math.max(1, Number(raw.formality) || 2)),
+    warmth: Math.min(5, Math.max(1, Number(raw.warmth) || 3)),
+    tags: (Array.isArray(raw.tags) ? raw.tags : [])
+      .filter((t): t is string => typeof t === 'string')
+      .map((t) => t.toLowerCase().trim())
+      .filter(Boolean)
+      .slice(0, 5),
+  };
+}
+
+/** Fill in AI suggestions, except for fields the user already edited. */
+export function applyTags(item: Item, t: TagResult, touched: readonly string[] = []): Item {
+  const out: Item = { ...item, needsReview: true };
+  const fields = [
+    'name',
+    'category',
+    'subcategory',
+    'colors',
+    'pattern',
+    'material',
+    'brand',
+    'fit',
+    'seasons',
+    'occasions',
+    'formality',
+    'warmth',
+    'tags',
+  ] as const;
+  for (const f of fields) {
+    if (!touched.includes(f)) (out as unknown as Record<string, unknown>)[f] = t[f];
+  }
+  return out;
+}

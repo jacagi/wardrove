@@ -1,0 +1,238 @@
+import { useState } from 'react';
+import {
+  CATEGORIES,
+  COLOR_NAMES,
+  COLORS,
+  FITS,
+  OCCASIONS,
+  PATTERNS,
+  SEASONS,
+  type Item,
+} from '../lib/types';
+
+type Change = (item: Item, field: keyof Item) => void;
+
+function toggle<T>(list: T[], v: T): T[] {
+  return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function Chips<T extends string>(props: {
+  options: readonly T[];
+  value: T[];
+  onChange: (v: T[]) => void;
+  label?: (v: T) => string;
+  single?: boolean;
+}) {
+  const { options, value, onChange, label = cap, single } = props;
+  return (
+    <div className="chips">
+      {options.map((o) => (
+        <button
+          type="button"
+          key={o}
+          className={`chip ${value.includes(o) ? 'on' : ''}`}
+          aria-pressed={value.includes(o)}
+          onClick={() => onChange(single ? [o] : toggle(value, o))}
+        >
+          {label(o)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Swatch({ color, size = 18 }: { color: keyof typeof COLORS; size?: number }) {
+  return (
+    <span
+      className="swatch"
+      style={{ background: COLORS[color], width: size, height: size }}
+      title={color}
+    />
+  );
+}
+
+function Scale(props: {
+  value: number;
+  onChange: (v: number) => void;
+  low: string;
+  high: string;
+}) {
+  return (
+    <div className="scale">
+      <span className="scale-end">{props.low}</span>
+      <div className="seg">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            type="button"
+            key={n}
+            className={props.value === n ? 'on' : ''}
+            aria-pressed={props.value === n}
+            onClick={() => props.onChange(n)}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <span className="scale-end">{props.high}</span>
+    </div>
+  );
+}
+
+function Field(props: { label: string; children: React.ReactNode; hint?: string; input?: boolean }) {
+  // Text inputs get a real <label>; chip groups get a labelled group.
+  const head = (
+    <span className="field-label">
+      {props.label}
+      {props.hint && <span className="hint"> · {props.hint}</span>}
+    </span>
+  );
+  return props.input ? (
+    <label className="field">
+      {head}
+      {props.children}
+    </label>
+  ) : (
+    <div className="field" role="group" aria-label={props.label}>
+      {head}
+      {props.children}
+    </div>
+  );
+}
+
+export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
+  const set = <K extends keyof Item>(k: K, v: Item[K]) => onChange({ ...item, [k]: v }, k);
+  const [tagsText, setTagsText] = useState(item.tags.join(', '));
+  const [prevTags, setPrevTags] = useState(item.tags);
+  if (prevTags !== item.tags) {
+    setPrevTags(item.tags);
+    if (tagsText.split(',').map((t) => t.trim()).filter(Boolean).join(',') !== item.tags.join(','))
+      setTagsText(item.tags.join(', '));
+  }
+
+  return (
+    <div className="form">
+      <Field label="Name" input>
+        <input
+          className="input"
+          value={item.name}
+          placeholder="e.g. Navy oxford shirt"
+          onChange={(e) => set('name', e.target.value)}
+        />
+      </Field>
+
+      <Field label="Category">
+        <Chips
+          options={CATEGORIES}
+          value={[item.category]}
+          single
+          onChange={([c]) => set('category', c)}
+        />
+      </Field>
+
+      <Field label="Type" input>
+        <input
+          className="input"
+          value={item.subcategory}
+          placeholder="e.g. oxford shirt, chinos, sneakers"
+          onChange={(e) => set('subcategory', e.target.value)}
+        />
+      </Field>
+
+      <Field label="Colours" hint="tap in order, main colour first">
+        <div className="chips">
+          {COLOR_NAMES.map((c) => {
+            const idx = item.colors.indexOf(c);
+            return (
+              <button
+                type="button"
+                key={c}
+                className={`chip color-chip ${idx >= 0 ? 'on' : ''}`}
+                aria-pressed={idx >= 0}
+                onClick={() => set('colors', toggle(item.colors, c))}
+              >
+                <Swatch color={c} size={14} />
+                {c}
+                {idx >= 0 && item.colors.length > 1 && <sup>{idx + 1}</sup>}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
+      <Field label="Pattern">
+        <Chips options={PATTERNS} value={[item.pattern]} single onChange={([p]) => set('pattern', p)} />
+      </Field>
+
+      <Field label="Seasons">
+        <Chips options={SEASONS} value={item.seasons} onChange={(v) => set('seasons', v)} />
+      </Field>
+
+      <Field label="Occasions">
+        <Chips options={OCCASIONS} value={item.occasions} onChange={(v) => set('occasions', v)} />
+      </Field>
+
+      <Field label="Formality">
+        <Scale value={item.formality} low="Casual" high="Formal" onChange={(v) => set('formality', v)} />
+      </Field>
+
+      <Field label="Warmth">
+        <Scale value={item.warmth} low="Light" high="Warm" onChange={(v) => set('warmth', v)} />
+      </Field>
+
+      <Field label="Fit">
+        <Chips
+          options={FITS.filter(Boolean)}
+          value={item.fit ? [item.fit] : []}
+          onChange={(v) => set('fit', v.filter((f) => f !== item.fit)[0] ?? '')}
+        />
+      </Field>
+
+      <div className="row3">
+        <Field label="Material" input>
+          <input className="input" value={item.material} onChange={(e) => set('material', e.target.value)} />
+        </Field>
+        <Field label="Brand" input>
+          <input className="input" value={item.brand} onChange={(e) => set('brand', e.target.value)} />
+        </Field>
+        <Field label="Size" input>
+          <input className="input" value={item.size} onChange={(e) => set('size', e.target.value)} />
+        </Field>
+      </div>
+
+      <Field label="Tags" hint="comma separated" input>
+        <input
+          className="input"
+          value={tagsText}
+          placeholder="minimal, vintage, gift"
+          onChange={(e) => {
+            setTagsText(e.target.value);
+            set(
+              'tags',
+              e.target.value
+                .split(',')
+                .map((t) => t.trim().toLowerCase())
+                .filter(Boolean),
+            );
+          }}
+        />
+      </Field>
+
+      <Field label="Notes" input>
+        <textarea
+          className="input"
+          rows={2}
+          value={item.notes}
+          placeholder="Fits a bit small, needs ironing…"
+          onChange={(e) => set('notes', e.target.value)}
+        />
+      </Field>
+
+      <label className="toggle">
+        <input type="checkbox" checked={item.favorite} onChange={(e) => set('favorite', e.target.checked)} />
+        <span>Favourite</span>
+      </label>
+    </div>
+  );
+}

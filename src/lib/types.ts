@@ -1,0 +1,243 @@
+// Wardrobe data model. This is the schema of `wardrobe.json` in the data repo,
+// so keep changes backwards compatible (normalizeItem fills in anything missing).
+
+export const CATEGORIES = [
+  'top',
+  'bottom',
+  'outerwear',
+  'dress',
+  'suit',
+  'shoes',
+  'bag',
+  'accessory',
+  'activewear',
+  'sleepwear',
+  'swimwear',
+  'underwear',
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  top: 'Tops',
+  bottom: 'Bottoms',
+  outerwear: 'Outerwear',
+  dress: 'Dresses',
+  suit: 'Suits',
+  shoes: 'Shoes',
+  bag: 'Bags',
+  accessory: 'Accessories',
+  activewear: 'Activewear',
+  sleepwear: 'Sleepwear',
+  swimwear: 'Swimwear',
+  underwear: 'Underwear',
+};
+
+/** Fixed colour vocabulary so filtering and outfit matching stay consistent. */
+export const COLORS = {
+  black: '#111111',
+  white: '#f7f7f5',
+  grey: '#8f8f8f',
+  charcoal: '#3a3a3c',
+  navy: '#1f2a4d',
+  blue: '#2f6fd6',
+  'light blue': '#9cc3ee',
+  teal: '#1f8a8a',
+  green: '#3d8b4f',
+  olive: '#6b6b2e',
+  khaki: '#b9a77a',
+  beige: '#ddcfb4',
+  cream: '#f2ead3',
+  brown: '#6e4b2f',
+  tan: '#c19a6b',
+  red: '#c8312f',
+  burgundy: '#6d1f2e',
+  pink: '#ee9cb8',
+  purple: '#6f4a9e',
+  yellow: '#f0cc3f',
+  orange: '#e9792f',
+  gold: '#c9a227',
+  silver: '#c0c4c8',
+  multicolor: 'conic-gradient(#e44 0 25%, #fc3 0 50%, #3b5 0 75%, #36d 0)',
+} as const;
+export type ColorName = keyof typeof COLORS;
+export const COLOR_NAMES = Object.keys(COLORS) as ColorName[];
+
+export const PATTERNS = [
+  'solid',
+  'striped',
+  'checked',
+  'plaid',
+  'dotted',
+  'floral',
+  'graphic',
+  'logo',
+  'camo',
+  'animal',
+  'textured',
+  'other',
+] as const;
+export type Pattern = (typeof PATTERNS)[number];
+
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
+
+export const OCCASIONS = [
+  'casual',
+  'work',
+  'smart',
+  'formal',
+  'sport',
+  'outdoor',
+  'party',
+  'lounge',
+  'travel',
+] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+
+export const FITS = ['', 'slim', 'regular', 'relaxed', 'oversized'] as const;
+export type Fit = (typeof FITS)[number];
+
+export type ItemStatus = 'active' | 'archived';
+
+export interface Item {
+  id: string;
+  name: string;
+  category: Category;
+  /** Free text, e.g. "oxford shirt", "chelsea boots". */
+  subcategory: string;
+  /** Dominant colour first. */
+  colors: ColorName[];
+  pattern: Pattern;
+  material: string;
+  brand: string;
+  size: string;
+  fit: Fit;
+  seasons: Season[];
+  occasions: Occasion[];
+  /** 1 = very casual … 5 = black tie. */
+  formality: number;
+  /** 1 = very light (summer) … 5 = very warm (heavy winter). */
+  warmth: number;
+  tags: string[];
+  notes: string;
+  favorite: boolean;
+  status: ItemStatus;
+  /** Paths inside the data repo. */
+  photo: string;
+  thumb: string;
+  /** True when the details came from AI and nobody has reviewed them yet. */
+  needsReview: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Wardrobe {
+  version: 1;
+  items: Item[];
+}
+
+export const emptyWardrobe = (): Wardrobe => ({ version: 1, items: [] });
+
+export function newItemId(now = new Date()): string {
+  const date = now.toISOString().slice(0, 10);
+  const rand = crypto.getRandomValues(new Uint8Array(4));
+  return `${date}-${Array.from(rand, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
+export function photoPath(id: string) {
+  return `photos/${id}.jpg`;
+}
+export function thumbPath(id: string) {
+  return `thumbs/${id}.jpg`;
+}
+
+export function blankItem(id: string, now = new Date().toISOString()): Item {
+  return {
+    id,
+    name: '',
+    category: 'top',
+    subcategory: '',
+    colors: [],
+    pattern: 'solid',
+    material: '',
+    brand: '',
+    size: '',
+    fit: '',
+    seasons: [],
+    occasions: [],
+    formality: 2,
+    warmth: 3,
+    tags: [],
+    notes: '',
+    favorite: false,
+    status: 'active',
+    photo: photoPath(id),
+    thumb: thumbPath(id),
+    needsReview: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
+  typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+const manyOf = <T extends string>(v: unknown, allowed: readonly T[]): T[] =>
+  Array.isArray(v)
+    ? [...new Set(v.filter((x): x is T => (allowed as readonly string[]).includes(x as string)))]
+    : [];
+const clampInt = (v: unknown, lo: number, hi: number, fallback: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fallback;
+
+/** Coerce anything (e.g. a hand-edited JSON entry) into a valid Item. */
+export function normalizeItem(raw: unknown): Item | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r.id);
+  if (!id) return null;
+  const base = blankItem(id, str(r.createdAt, new Date(0).toISOString()));
+  return {
+    ...base,
+    name: str(r.name),
+    category: oneOf(r.category, CATEGORIES, 'top'),
+    subcategory: str(r.subcategory),
+    colors: manyOf(r.colors, COLOR_NAMES),
+    pattern: oneOf(r.pattern, PATTERNS, 'solid'),
+    material: str(r.material),
+    brand: str(r.brand),
+    size: str(r.size),
+    fit: oneOf(r.fit, FITS, ''),
+    seasons: manyOf(r.seasons, SEASONS),
+    occasions: manyOf(r.occasions, OCCASIONS),
+    formality: clampInt(r.formality, 1, 5, base.formality),
+    warmth: clampInt(r.warmth, 1, 5, base.warmth),
+    tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string') : [],
+    notes: str(r.notes),
+    favorite: r.favorite === true,
+    status: r.status === 'archived' ? 'archived' : 'active',
+    photo: str(r.photo, base.photo),
+    thumb: str(r.thumb, base.thumb),
+    needsReview: r.needsReview === true,
+    updatedAt: str(r.updatedAt, base.createdAt),
+  };
+}
+
+export function parseWardrobe(text: string): Wardrobe {
+  const data = JSON.parse(text) as unknown;
+  const rawItems =
+    data && typeof data === 'object' && Array.isArray((data as { items?: unknown }).items)
+      ? (data as { items: unknown[] }).items
+      : [];
+  return {
+    version: 1,
+    items: rawItems.map(normalizeItem).filter((i): i is Item => i !== null),
+  };
+}
+
+/** Stable, diff-friendly serialisation (sorted by creation date). */
+export function serializeWardrobe(w: Wardrobe): string {
+  const items = [...w.items].sort(
+    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+  );
+  return JSON.stringify({ version: 1, items }, null, 2) + '\n';
+}

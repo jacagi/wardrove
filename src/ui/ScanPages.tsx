@@ -1,0 +1,223 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Draft } from '../lib/local';
+import { app } from '../state/app';
+import { CaptureBar, CaptureInputs, type CaptureHandle } from './Capture';
+import { ItemForm, Swatch } from './ItemForm';
+import { PageBar } from './ItemPage';
+import { go, useApp, useBlobUrl } from './hooks';
+import { Icon } from './Icon';
+
+function TagStatus({ d }: { d: Draft }) {
+  switch (d.tagStatus) {
+    case 'pending':
+    case 'running':
+      return (
+        <span className="status running">
+          <span className="spinner" /> Analysing…
+        </span>
+      );
+    case 'done':
+      return d.tagError ? (
+        <span className="status warn">
+          <Icon name="alert" size={14} /> {d.tagError}
+        </span>
+      ) : (
+        <span className="status ok">
+          <Icon name="sparkle" size={14} /> Tagged by Claude
+        </span>
+      );
+    case 'error':
+      return (
+        <span className="status warn">
+          <Icon name="alert" size={14} /> {d.tagError}
+        </span>
+      );
+    default:
+      return <span className="status">Fill in manually</span>;
+  }
+}
+
+export function ScanPage() {
+  const { drafts, processing, config } = useApp();
+  const busy = drafts.some((d) => d.tagStatus === 'pending' || d.tagStatus === 'running');
+
+  return (
+    <div className="page with-actions">
+      <PageBar title="Scan" />
+      <p className="lead">
+        Photograph one item at a time on a plain background (hanging or laid flat).
+        {config.anthropicKey
+          ? ' Claude fills in the details; review and save.'
+          : ' Add an Anthropic API key in Settings to fill details automatically.'}
+      </p>
+      <CaptureBar />
+
+      {processing > 0 && (
+        <div className="banner info">
+          <span className="spinner" /> Preparing {processing} photo{processing > 1 ? 's' : ''}…
+        </div>
+      )}
+
+      {drafts.length > 0 && (
+        <>
+          <h2 className="section">To review ({drafts.length})</h2>
+          <ul className="drafts">
+            {drafts.map((d) => (
+              <DraftRow key={d.id} d={d} />
+            ))}
+          </ul>
+          <div className="actions">
+            <button
+              className="btn primary"
+              disabled={busy && drafts.every((d) => d.tagStatus === 'pending' || d.tagStatus === 'running')}
+              onClick={async () => {
+                const n = await app.saveAllDrafts();
+                if (n && !app.getState().drafts.length) go('/', true);
+              }}
+            >
+              <Icon name="check" /> Save all{busy ? ' ready' : ''} ({drafts.filter((d) => d.tagStatus !== 'pending' && d.tagStatus !== 'running').length})
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DraftRow({ d }: { d: Draft }) {
+  const url = useBlobUrl(d.thumb);
+  return (
+    <li>
+      <button className="draft-row" onClick={() => go(`/scan/${d.id}`)}>
+        {url ? <img src={url} alt="" /> : <span className="skeleton" />}
+        <span className="draft-meta">
+          <span className="draft-name">{d.item.name || 'New item'}</span>
+          <span className="tile-colors">
+            {d.item.colors.slice(0, 3).map((c) => (
+              <Swatch key={c} color={c} size={10} />
+            ))}
+            <span>{d.item.subcategory}</span>
+          </span>
+          <TagStatus d={d} />
+        </span>
+        <Icon name="back" size={16} />
+      </button>
+    </li>
+  );
+}
+
+export function DraftPage({ id }: { id: string }) {
+  const { drafts } = useApp();
+  const d = drafts.find((x) => x.id === id);
+  const photo = useBlobUrl(d?.photo);
+  const capture = useRef<CaptureHandle>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!d && !saving) go('/scan', true);
+  }, [d, saving]);
+
+  const captureInputs = (
+    <CaptureInputs ref={capture} onAdded={(ids) => ids[0] && go(`/scan/${ids[0]}`, true)} />
+  );
+
+  if (!d) {
+    // Just saved via "Save & scan next"; the camera is open on top of this.
+    return (
+      <div className="page">
+        {captureInputs}
+        <div className="empty">
+          <div className="empty-art ok">
+            <Icon name="check" size={40} />
+          </div>
+          <h2>Saved</h2>
+          <p>It will sync to GitHub in the background.</p>
+          <button className="btn primary big" onClick={() => capture.current?.openCamera()}>
+            <Icon name="camera" /> Take next photo
+          </button>
+          <button className="btn big" onClick={() => go('/', true)}>
+            Back to wardrobe
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const others = drafts.filter((x) => x.id !== id);
+  const analysing = d.tagStatus === 'pending' || d.tagStatus === 'running';
+
+  const save = async () => {
+    setSaving(true);
+    await app.saveDraft(id);
+  };
+
+  return (
+    <div className="page with-actions">
+      {captureInputs}
+      <PageBar
+        title="Review"
+        right={
+          <button
+            className="icon-btn"
+            aria-label="Discard"
+            onClick={() => {
+              if (confirm('Discard this photo?')) {
+                app.discardDraft(id);
+                go(others[0] ? `/scan/${others[0].id}` : '/scan', true);
+              }
+            }}
+          >
+            <Icon name="trash" />
+          </button>
+        }
+      />
+      <div className="photo">{photo && <img src={photo} alt="" />}</div>
+      <div className="tagbar">
+        <TagStatus d={d} />
+        {(d.tagStatus === 'error' || d.tagStatus === 'done') && app.getState().config.anthropicKey && (
+          <button className="link" onClick={() => app.retag(id)}>
+            <Icon name="refresh" size={14} /> Re-analyse
+          </button>
+        )}
+      </div>
+
+      <fieldset className={analysing ? 'analysing' : ''}>
+        <ItemForm item={d.item} onChange={(item, field) => app.updateDraft(id, item, field)} />
+      </fieldset>
+
+      <div className="actions">
+        <button
+          className="btn"
+          onClick={async () => {
+            await save();
+            go(others[0] ? `/scan/${others[0].id}` : '/', true);
+          }}
+        >
+          Save
+        </button>
+        {others.length ? (
+          <button
+            className="btn primary"
+            onClick={async () => {
+              await save();
+              go(`/scan/${others[0].id}`, true);
+            }}
+          >
+            Save &amp; next ({others.length})
+          </button>
+        ) : (
+          <button
+            className="btn primary"
+            onClick={() => {
+              // Open the camera first: it must happen inside the click.
+              capture.current?.openCamera();
+              void save();
+            }}
+          >
+            <Icon name="camera" /> Save &amp; scan next
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
