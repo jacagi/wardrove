@@ -26,13 +26,15 @@ export function isHttpUrl(s: string): boolean {
 }
 
 /**
- * Download an image from its address. Only works when the shop's server allows
- * it (CORS); many do for their image CDN, some don't.
+ * Public image proxy used when a shop does not allow downloads from other
+ * sites (CORS) or blocks hotlinking. Only the image address is sent to it.
  */
-export async function downloadImage(url: string, f: typeof fetch = fetch): Promise<Blob> {
+export const IMAGE_PROXY = 'https://wsrv.nl/?url=';
+
+async function fetchImage(url: string, f: typeof fetch): Promise<Blob> {
   let res: Response;
   try {
-    res = await f(url.trim(), { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    res = await f(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
   } catch {
     throw new WebImageError(
       'blocked',
@@ -49,6 +51,24 @@ export async function downloadImage(url: string, f: typeof fetch = fetch): Promi
     );
   }
   return blob;
+}
+
+/**
+ * Download an image from its address. Tries directly first; if the shop
+ * blocks it, tries once more through the image proxy.
+ */
+export async function downloadImage(url: string, f: typeof fetch = fetch): Promise<Blob> {
+  const target = url.trim();
+  try {
+    return await fetchImage(target, f);
+  } catch (e) {
+    if (!(e instanceof WebImageError) || (e.kind !== 'blocked' && e.kind !== 'http')) throw e;
+    try {
+      return await fetchImage(IMAGE_PROXY + encodeURIComponent(target), f);
+    } catch {
+      throw e; // report the original problem
+    }
+  }
 }
 
 export interface ClipboardContent {

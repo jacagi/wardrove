@@ -1372,3 +1372,68 @@ fieldset.analysing {
   background: var(--accent);
   color: var(--accent-ink);
 }
+.draft-nophoto {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 80px;
+  flex: none;
+  border-radius: 10px;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+}
+
+/* ---- paste from Claude ------------------------------------------------- */
+.steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+.steps li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.steps li > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.steps .step {
+  flex: none;
+  margin-top: 1px;
+}
+.steps details summary {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.prompt {
+  max-height: 220px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+.banner.as-link {
+  cursor: pointer;
+  align-items: flex-start;
+}
+.import .form .btn {
+  align-self: flex-start;
+}
+.steps p {
+  margin: 0;
+}

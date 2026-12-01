@@ -276,6 +276,9 @@ export function Home() {
             <button role="menuitem" onClick={() => go('/add')}>
               <Icon name="globe" /> From a shop website
             </button>
+            <button role="menuitem" onClick={() => go('/import')}>
+              <Icon name="clipboard" /> Paste from Claude chat
+            </button>
           </div>
         )}
         <button

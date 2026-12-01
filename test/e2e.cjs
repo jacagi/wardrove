@@ -80,6 +80,7 @@ async function main() {
 
   const gh = new FakeGitHub({ owner: 'me', repo: 'wardrove-data', token: 'github_pat_test', empty: true });
   const claudeCalls = [];
+  const proxied = [];
   const browser = await chromium.launch();
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -160,6 +161,18 @@ async function main() {
     // Playwright-fulfilled responses skip the browser's CORS check, so simulate the
     // block the way the page experiences it: the request fails.
     await c.route('https://locked.shop.example/**', (route) => route.abort('accessdenied'));
+    await c.route('https://dead.shop.example/**', (route) => route.abort('accessdenied'));
+    // The public image proxy used as a fallback (dead.shop.example fails there too).
+    await c.route('https://wsrv.nl/**', (route) => {
+      const target = new URL(route.request().url()).searchParams.get('url') || '';
+      proxied.push(target);
+      if (target.includes('dead.shop.example')) return route.abort('failed');
+      return route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*', 'content-type': 'image/jpeg' },
+        body: images.teal,
+      });
+    });
   }
   await installRoutes(ctx);
 
@@ -364,12 +377,19 @@ async function main() {
   w = JSON.parse(gh.readFile('wardrobe.json').toString());
   assert.equal(w.items.find((i) => i.name === 'Teal linen shirt').link, shopLink);
 
-  // 10. Image address: a shop that blocks downloads gets guidance; an open CDN works.
+  // 10. Image address: blocked everywhere -> guidance; blocked shop -> image proxy; open CDN works.
   await page.goto(BASE + '#/add');
-  await page.getByLabel('Or paste the image address').fill('https://locked.shop.example/img/1.jpg');
+  await page.getByLabel('Or paste the image address').fill('https://dead.shop.example/img/1.jpg');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByText(/does not let apps download/).waitFor();
   await shot('13-add-web-blocked');
+  await page.getByLabel('Or paste the image address').fill('https://locked.shop.example/img/1.jpg');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  assert.ok(proxied.includes('https://locked.shop.example/img/1.jpg'), 'downloaded through the image proxy');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Discard' }).click();
+  await page.goto(BASE + '#/add');
   await page.getByLabel('Or paste the image address').fill('https://cdn.shop.example/img/2.jpg');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
@@ -532,6 +552,66 @@ async function main() {
   assert.equal(gh.readFile(second.photos[0].photo), undefined, 'outfit photo deleted');
   await page.goto(BASE);
 
+  // 18. "Paste from Claude": details written by Claude in the chat app, no API call.
+  await page.getByRole('button', { name: 'More ways to add' }).click();
+  await page.getByRole('menuitem', { name: /Paste from Claude/ }).click();
+  await page.getByRole('heading', { name: 'Paste from Claude' }).waitFor();
+  await page.getByRole('button', { name: 'Copy instructions for Claude' }).click();
+  await page.getByRole('button', { name: 'Copied' }).waitFor();
+  const prompt2 = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(prompt2, /"wardrove": 1/);
+  await shot('19-import');
+  const answer = `Sure! Here are both:\n\n\`\`\`json\n${JSON.stringify({
+    wardrove: 1,
+    items: [
+      {
+        name: 'Black chelsea boots', category: 'shoes', subcategory: 'chelsea boots', colors: ['black'],
+        pattern: 'solid', material: 'leather', brand: 'Bootmaker', fit: '', seasons: ['autumn', 'winter', 'spring'],
+        occasions: ['casual', 'smart'], formality: 3, warmth: 3, tags: ['classic'], notes: '',
+        link: 'https://shop.example/p/chelsea', images: ['https://cdn.shop.example/chelsea.jpg'],
+      },
+      {
+        name: 'Grey wool coat', category: 'outerwear', subcategory: 'overcoat', colors: ['gray'],
+        pattern: 'solid', material: 'wool', brand: 'Coatco', seasons: ['fall', 'winter'], occasions: ['work'],
+        formality: 4, warmth: 5, tags: [], link: 'https://dead.shop.example/p/coat',
+        images: ['https://dead.shop.example/coat.jpg'],
+      },
+    ],
+  }, null, 2)}\n\`\`\`\nAnything else?`;
+  await page.evaluate((t) => navigator.clipboard.writeText(t), answer);
+  const callsBefore = claudeCalls.length;
+  await page.getByRole('button', { name: 'Paste answer' }).click();
+  await page.getByRole('heading', { name: /To review \(2\)/ }).waitFor();
+  await page.getByText('Needs a photo').waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => document.querySelectorAll('.draft-row img').length === 1);
+  await shot('20-imported');
+  assert.equal(claudeCalls.length, callsBefore, 'imported drafts are not sent to the Claude API');
+  await page.getByRole('button', { name: /Save all( ready)? \(1\)/ }).click();
+  await page.getByRole('heading', { name: /To review \(1\)/ }).waitFor();
+  // The coat's photo could not be downloaded: add it by hand.
+  await page.getByText('Grey wool coat').click();
+  await page.getByText(/Couldn.t download the product photo/).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).isDisabled(), true);
+  await page.getByTestId('add-photo-library').setInputFiles({ name: 'coat.jpg', mimeType: 'image/jpeg', buffer: images.red });
+  await page.getByRole('button', { name: 'Save', exact: true }).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('.actions .btn:not(.primary)')?.hasAttribute('disabled'));
+  await shot('21-import-review');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('6 items').waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  const boots = w.items.find((i) => i.name === 'Black chelsea boots');
+  const coat = w.items.find((i) => i.name === 'Grey wool coat');
+  assert.ok(boots && coat, 'both imported items saved');
+  assert.deepEqual(
+    { cat: boots.category, brand: boots.brand, review: boots.needsReview, link: boots.link },
+    { cat: 'shoes', brand: 'Bootmaker', review: false, link: 'https://shop.example/p/chelsea' },
+  );
+  assert.deepEqual(coat.colors, ['grey']);
+  assert.deepEqual(coat.seasons, ['autumn', 'winter']);
+  assert.ok(gh.readFile(boots.photo) && gh.readFile(coat.photo), 'photos committed');
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {
@@ -546,7 +626,7 @@ async function main() {
   await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
   await page.getByLabel('Name').fill('Rotated test');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('5 items').waitFor();
+  await page.getByText('7 items').waitFor();
   await synced();
   w = JSON.parse(gh.readFile('wardrobe.json').toString());
   const rotated = w.items.find((i) => i.name === 'Rotated test');

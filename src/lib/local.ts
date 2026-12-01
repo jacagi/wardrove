@@ -63,6 +63,11 @@ export interface Draft {
   aiImages: Record<string, Blob>;
   tagStatus: TagStatus;
   tagError?: string;
+  /** Details came from a "Paste from Claude" block (no AI tagging needed). */
+  imported?: boolean;
+  /** Imported drafts: product photo download state. */
+  photoStatus?: 'loading' | 'failed' | 'missing';
+  photoError?: string;
   /** Photos were added while tagging was running: tag again afterwards. */
   retagQueued?: boolean;
   /** Image came from a shop website rather than the camera. */
@@ -82,6 +87,8 @@ export async function loadDrafts(): Promise<Draft[]> {
     item: { ...d.item, extraPhotos: d.item.extraPhotos ?? [] },
     files: d.files ?? (photo && thumb ? { [d.item.photo]: photo, [d.item.thumb]: thumb } : {}),
     aiImages: d.aiImages ?? (aiImage ? { [d.item.photo]: aiImage } : {}),
+    // A photo download cut short by closing the app.
+    ...(d.photoStatus === 'loading' ? { photoStatus: 'failed' as const, photoError: 'The download was interrupted.' } : {}),
   }));
 }
 export async function saveDrafts(drafts: Draft[]) {

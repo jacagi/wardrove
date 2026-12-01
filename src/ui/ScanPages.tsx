@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Draft } from '../lib/local';
-import { app } from '../state/app';
+import { app, hasMainPhoto, isDraftReady } from '../state/app';
 import { CaptureBar, CaptureInputs, type CaptureHandle } from './Capture';
 import { ItemForm, Swatch } from './ItemForm';
 import { PhotoGallery } from './Photos';
@@ -10,6 +10,12 @@ import { go, useApp, useBlobUrl } from './hooks';
 import { Icon } from './Icon';
 
 function TagStatus({ d }: { d: Draft }) {
+  if (d.imported)
+    return (
+      <span className="status ok">
+        <Icon name="clipboard" size={14} /> Details from Claude chat
+      </span>
+    );
   switch (d.tagStatus) {
     case 'pending':
     case 'running':
@@ -41,7 +47,7 @@ function TagStatus({ d }: { d: Draft }) {
 
 export function ScanPage() {
   const { drafts, processing, config } = useApp();
-  const busy = drafts.some((d) => d.tagStatus === 'pending' || d.tagStatus === 'running');
+  const ready = drafts.filter(isDraftReady).length;
 
   return (
     <div className="page with-actions">
@@ -71,13 +77,13 @@ export function ScanPage() {
           <div className="actions">
             <button
               className="btn primary"
-              disabled={busy && drafts.every((d) => d.tagStatus === 'pending' || d.tagStatus === 'running')}
+              disabled={ready === 0}
               onClick={async () => {
                 const n = await app.saveAllDrafts();
                 if (n && !app.getState().drafts.length) go('/', true);
               }}
             >
-              <Icon name="check" /> Save all{busy ? ' ready' : ''} ({drafts.filter((d) => d.tagStatus !== 'pending' && d.tagStatus !== 'running').length})
+              <Icon name="check" /> Save all{ready < drafts.length ? ' ready' : ''} ({ready})
             </button>
           </div>
         </>
@@ -92,7 +98,15 @@ function DraftRow({ d }: { d: Draft }) {
   return (
     <li>
       <button className="draft-row" onClick={() => go(`/scan/${d.id}`)}>
-        {url ? <img src={url} alt="" /> : <span className="skeleton" />}
+        {url ? (
+          <img src={url} alt="" />
+        ) : d.photoStatus === 'loading' ? (
+          <span className="skeleton" />
+        ) : (
+          <span className="draft-nophoto">
+            <Icon name="camera" />
+          </span>
+        )}
         <span className="draft-meta">
           <span className="draft-name">
             {d.item.name || 'New item'}
@@ -104,7 +118,13 @@ function DraftRow({ d }: { d: Draft }) {
             ))}
             <span>{d.item.subcategory}</span>
           </span>
-          <TagStatus d={d} />
+          {!url && d.photoStatus !== 'loading' ? (
+            <span className="status warn">
+              <Icon name="alert" size={14} /> Needs a photo
+            </span>
+          ) : (
+            <TagStatus d={d} />
+          )}
         </span>
         <Icon name="back" size={16} />
       </button>
@@ -149,6 +169,7 @@ export function DraftPage({ id }: { id: string }) {
   }
 
   const others = drafts.filter((x) => x.id !== id);
+  const hasPhoto = hasMainPhoto(d);
   const analysing = d.tagStatus === 'pending' || d.tagStatus === 'running';
 
   const save = async () => {
@@ -176,8 +197,19 @@ export function DraftPage({ id }: { id: string }) {
           </button>
         }
       />
+      {d.photoStatus === 'failed' && (
+        <div className="banner error">
+          <Icon name="alert" />
+          <span>
+            Couldn&rsquo;t download the product photo. On the shop page, press and hold the photo → Copy, then tap
+            below → Paste image.
+          </span>
+        </div>
+      )}
       <PhotoGallery
-        photos={allPhotos(d.item)}
+        photos={hasPhoto ? allPhotos(d.item) : []}
+        optional={!hasPhoto}
+        emptyText={d.photoStatus === 'loading' ? 'Downloading the product photo…' : 'Add the product photo'}
         local={d.files}
         onAdd={(blobs) => app.addDraftPhotos(id, blobs)}
         onRemove={(i) => app.removeDraftPhoto(id, i)}
@@ -199,6 +231,7 @@ export function DraftPage({ id }: { id: string }) {
       <div className="actions">
         <button
           className="btn"
+          disabled={!hasPhoto}
           onClick={async () => {
             await save();
             go(others[0] ? `/scan/${others[0].id}` : '/', true);
@@ -209,6 +242,7 @@ export function DraftPage({ id }: { id: string }) {
         {others.length ? (
           <button
             className="btn primary"
+            disabled={!hasPhoto}
             onClick={async () => {
               await save();
               go(`/scan/${others[0].id}`, true);
@@ -219,6 +253,7 @@ export function DraftPage({ id }: { id: string }) {
         ) : (
           <button
             className="btn primary"
+            disabled={!hasPhoto}
             onClick={() => {
               // Open the camera first: it must happen inside the click.
               capture.current?.openCamera();

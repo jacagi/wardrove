@@ -15,6 +15,8 @@ import {
 } from '../lib/local';
 import { applyOps, commitMessage, filesForOps } from '../lib/ops';
 import { processPhoto } from '../lib/images';
+import { itemFromImport, type ImportedItem } from '../lib/importText';
+import { downloadImage } from '../lib/webimage';
 import {
   allPhotos,
   blankItem,
@@ -352,28 +354,80 @@ export class App {
       }
     }
     if (!processed.length) throw new Error('That image could not be read. Try another one.');
-    const hasKey = Boolean(this.state.config.anthropicKey);
     this.patchDraft(id, (d) => {
       const files = { ...d.files };
       const aiImages = { ...d.aiImages };
-      for (const p of processed) {
-        files[p.ref.photo] = p.photo;
-        files[p.ref.thumb] = p.thumb;
-        aiImages[p.ref.photo] = p.aiImage;
-      }
+      const extra: PhotoRef[] = [];
+      processed.forEach((p, i) => {
+        // An imported draft may have no photo yet: the first one becomes the main photo.
+        const ref = i === 0 && !hasMainPhoto(d) ? { photo: d.item.photo, thumb: d.item.thumb } : p.ref;
+        if (ref === p.ref) extra.push(ref);
+        files[ref.photo] = p.photo;
+        files[ref.thumb] = p.thumb;
+        aiImages[ref.photo] = p.aiImage;
+      });
       const busy = d.tagStatus === 'pending' || d.tagStatus === 'running';
+      // New angles (e.g. the care label) can fill in brand, material and size.
+      // Imported drafts already have their details, so they are not re-analysed.
+      const retag = Boolean(this.state.config.anthropicKey) && !d.imported;
       return {
         ...d,
         files,
         aiImages,
-        item: { ...d.item, extraPhotos: [...d.item.extraPhotos, ...processed.map((p) => p.ref)] },
-        // New angles (e.g. the care label) can fill in brand, material and size.
-        tagStatus: hasKey && !busy ? 'pending' : d.tagStatus,
-        tagError: hasKey && !busy ? undefined : d.tagError,
-        retagQueued: hasKey && busy,
+        photoStatus: undefined,
+        item: { ...d.item, extraPhotos: [...d.item.extraPhotos, ...extra] },
+        tagStatus: retag && !busy ? 'pending' : d.tagStatus,
+        tagError: retag && !busy ? undefined : d.tagError,
+        retagQueued: retag && busy,
       };
     });
     this.pumpTagging();
+  }
+
+  /** Create drafts from a "Paste from Claude" block. Photos download in the background. */
+  importDrafts(imported: ImportedItem[]): string[] {
+    const drafts: Draft[] = imported.map((imp) => {
+      const id = newItemId();
+      return {
+        id,
+        item: itemFromImport(id, imp.fields),
+        files: {},
+        aiImages: {},
+        tagStatus: 'skipped',
+        touched: [],
+        imported: true,
+        fromWeb: true,
+        photoStatus: imp.images.length ? 'loading' : 'missing',
+        createdAt: Date.now(),
+      };
+    });
+    this.setDrafts([...this.state.drafts, ...drafts]);
+    drafts.forEach((d, i) => {
+      if (imported[i].images.length) void this.fetchDraftImages(d.id, imported[i].images);
+    });
+    return drafts.map((d) => d.id);
+  }
+
+  private async fetchDraftImages(id: string, urls: string[]) {
+    const blobs: Blob[] = [];
+    let error: string | undefined;
+    for (const url of urls) {
+      try {
+        blobs.push(await downloadImage(url));
+      } catch (e) {
+        error ??= (e as Error).message;
+      }
+    }
+    if (!this.getDraft(id)) return; // discarded meanwhile
+    if (blobs.length) {
+      try {
+        await this.addDraftPhotos(id, blobs);
+        return;
+      } catch (e) {
+        error = (e as Error).message;
+      }
+    }
+    this.patchDraft(id, (d) => (hasMainPhoto(d) ? d : { ...d, photoStatus: 'failed', photoError: error }));
   }
 
   removeDraftPhoto(id: string, index: number) {
@@ -405,6 +459,7 @@ export class App {
   async saveDraft(id: string) {
     const d = this.getDraft(id);
     if (!d) return;
+    if (!hasMainPhoto(d)) throw new Error('Add a photo first.');
     const item: Item = { ...d.item, name: d.item.name.trim() || 'Untitled item', needsReview: false };
     await this.saveItem(item, d.files);
     this.discardDraft(id);
@@ -412,9 +467,10 @@ export class App {
 
   /** Save every draft that is not still being analysed. Returns the count. */
   async saveAllDrafts(): Promise<number> {
-    const ready = this.state.drafts.filter((d) => d.tagStatus !== 'pending' && d.tagStatus !== 'running');
+    const ready = this.state.drafts.filter(isDraftReady);
     for (const d of ready) {
-      const item: Item = { ...d.item, name: d.item.name.trim() || 'Untitled item' };
+      // Imported details came from you (via Claude chat), so they are not flagged for review.
+      const item: Item = { ...d.item, name: d.item.name.trim() || 'Untitled item', needsReview: !d.imported };
       this.outbox.push({ kind: 'upsert', item, files: d.files, at: Date.now() });
     }
     await saveOutbox(this.outbox);
@@ -469,5 +525,11 @@ export class App {
     }
   }
 }
+
+export const hasMainPhoto = (d: Draft) => Boolean(d.files[d.item.photo]);
+
+/** A draft that can be saved: has a photo and is not being analysed. */
+export const isDraftReady = (d: Draft) =>
+  hasMainPhoto(d) && d.tagStatus !== 'pending' && d.tagStatus !== 'running';
 
 export const app = new App();

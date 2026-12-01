@@ -9,6 +9,8 @@ import {
   takeSharedPayload,
 } from '../lib/webimage';
 import { PageBar } from './ItemPage';
+import { importText } from './importNav';
+import { looksLikeImport } from '../lib/importText';
 import { isIOS } from '../lib/platform';
 import { go } from './hooks';
 import { Icon } from './Icon';
@@ -92,6 +94,7 @@ export function AddFromWebPage({ shared }: { shared: boolean }) {
     try {
       const { images, text } = await readClipboard();
       if (images.length) return void (await addImages(images));
+      if (looksLikeImport(text)) return importText(text!);
       const url = extractUrl(text);
       if (!url) {
         setMsg({
@@ -143,6 +146,13 @@ export function AddFromWebPage({ shared }: { shared: boolean }) {
         Bought something online? Use the shop&rsquo;s photo instead of scanning it. Shop photos on a
         clean background make the nicest catalogue.
       </p>
+
+      <button className="banner info as-link" onClick={() => go('/import')}>
+        <Icon name="sparkle" />
+        <span>
+          <b>No API key?</b> Let Claude in the Claude app fill in the details from the link. Tap to see how →
+        </span>
+      </button>
 
       <section className="card form">
         <h2>
