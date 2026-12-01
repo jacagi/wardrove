@@ -240,6 +240,21 @@ The vocabularies (categories, colours, patterns, seasons, occasions) are defined
 [`src/lib/types.ts`](src/lib/types.ts). `wardrobe.json` can be edited by hand. The app ignores
 unknown values and fills in missing fields.
 
+## Cleaning photo backgrounds (free)
+
+[`scripts/remove-backgrounds.py`](scripts/remove-backgrounds.py) cuts each garment's main photo
+out onto a white background using open-source models that run locally (rembg: ISNet + BiRefNet-lite),
+with no API costs. The clean photo becomes the main one and the original stays as the second photo.
+Photos that already have a plain background are skipped. Run it on a clone of the data repo,
+check the before/after sheet, then commit:
+
+```bash
+pip install "rembg[cpu]" pillow scipy
+python scripts/remove-backgrounds.py ../wardrove-data --sheet /tmp/before-after.jpg
+```
+
+Or just ask Claude Code to "clean the new photos".
+
 ## Development
 
 ```bash
