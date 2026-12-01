@@ -44,6 +44,8 @@ export interface Draft {
   aiImage: Blob;
   tagStatus: TagStatus;
   tagError?: string;
+  /** Image came from a shop website rather than the camera. */
+  fromWeb?: boolean;
   /** Fields the user edited by hand (AI results never overwrite these). */
   touched: string[];
   createdAt: number;

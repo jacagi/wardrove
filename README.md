@@ -7,6 +7,9 @@ everything is stored as plain files in **your own private GitHub repository**.
 - **Installable phone app** (PWA). Open it in the phone browser and use *Add to Home Screen*.
 - **Scan fast**: tap the camera button, snap, check the suggested details, and use *Save & scan next*.
   You can also pick a batch of photos from the gallery, let Claude tag them all, then use *Save all*.
+- **Add things you bought online** without scanning them: copy the product photo on the shop's
+  website and paste it into the app, or paste the image address. On Android you can also *Share*
+  a photo or page from Chrome straight to Wardrove. The product link is saved with the item.
 - **Works offline**: saves are queued on the phone and pushed to GitHub when you're back online.
   Several saves are grouped into one commit.
 - **Your data, plain files**: `wardrobe.json` + JPEGs in a private repo, with full git history.
@@ -53,6 +56,25 @@ full-screen like a native app.
 - Claude's suggestions are checked by you when you save one by one. Items saved with *Save all*
   are marked **?** ("needs review") so you can go through them later (*Filters → Needs review*).
 
+## Adding clothes from a shop website
+
+Tap **+ → From a shop website** (or *From a shop website* on the Scan screen):
+
+1. *(Optional)* paste the **product link**. It's saved with the item, and Claude uses it as a hint
+   (shop URLs usually contain the product name and brand).
+2. Add the **photo**, in one of these ways:
+   - **Paste image**: on the shop page, press and hold the product photo, tap **Copy**, then go back
+     to Wardrove and tap *Paste image*. Works on iPhone and Android.
+   - **Choose from photos**: a saved image or a screenshot of the product.
+   - **Image address**: press and hold the photo, tap *Copy image address*, and paste it. This only
+     works when the shop allows other sites to download its images. If it doesn't, the app tells
+     you to use Paste image instead.
+   - **Android only**: install Wardrove to the home screen, then in Chrome use *Share* on the
+     product photo (or the page) and pick **Wardrove**.
+
+Product photos often show a model wearing a whole outfit. Claude is told to describe only the
+product being sold.
+
 ## Data format (`wardrove-data` repo)
 
 ```
@@ -82,6 +104,7 @@ An item looks like:
   "warmth": 2,
   "tags": ["preppy", "classic"],
   "notes": "",
+  "link": "https://shop.example/oxford-shirt-navy",
   "favorite": false,
   "status": "active",
   "photo": "photos/2026-12-01-1a2b3c4d.jpg",
@@ -117,6 +140,7 @@ place to test.
 | `src/lib/github.ts` | Git Data API storage: load the repo tree, one atomic commit per save, retry on top of concurrent commits |
 | `src/lib/tagger.ts` | Claude vision call with a JSON-schema structured output for the item fields |
 | `src/lib/images.ts` | Resize/compress photos on the phone (photo, thumbnail, AI copy) |
+| `src/lib/webimage.ts`, `public/share-target.js` | Photos from shop websites: clipboard, image address, Android share target |
 | `src/lib/local.ts` | IndexedDB: image cache, offline outbox, scan drafts |
 | `src/state/app.ts` | App state, background sync loop, tagging queue |
 | `src/ui/*` | Screens: wardrobe grid, scan/review, item editor, settings |

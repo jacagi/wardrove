@@ -75,7 +75,7 @@ const SCHEMA = {
     },
     brand: {
       type: 'string',
-      description: 'Brand only if a logo or label is clearly readable, else "".',
+      description: 'Brand if a logo or label is clearly readable or the product URL makes it clear, else "".',
     },
     fit: { type: 'string', enum: [...FITS], description: '"" if not applicable or unclear.' },
     seasons: {
@@ -110,6 +110,22 @@ const PROMPT = `You are cataloguing a personal wardrobe. The photo shows ONE gar
 Describe that single main item for the catalogue. Be accurate about colour despite lighting; pick the closest colours from the allowed list.
 Category guide: top = shirts, t-shirts, knitwear, sweatshirts, hoodies; outerwear = coats, jackets, blazers worn as jackets, gilets; bottom = trousers, jeans, shorts, skirts; suit = matching suit pieces photographed together; accessory = belts, ties, scarves, hats, jewellery, watches, sunglasses, socks.`;
 
+function buildPrompt(opts: { link?: string; fromWeb?: boolean }): string {
+  let text = PROMPT;
+  if (opts.fromWeb || opts.link) {
+    text += `
+
+This is a product photo from an online shop. If a model is wearing a whole outfit, describe only the product being sold (usually the most prominent item; the product URL below can tell you which one).`;
+  }
+  if (opts.link) {
+    // Only the URL text is given (it is not fetched): shop URLs usually contain the product name and brand.
+    text += `
+Product page URL: ${opts.link.slice(0, 500)}
+Use it to help identify the product type, colour and brand (the shop's own brand counts when the URL makes it clear).`;
+  }
+  return text;
+}
+
 export function describeTagError(e: unknown): string {
   if (e instanceof Anthropic.AuthenticationError) return 'Invalid Anthropic API key (check Settings).';
   if (e instanceof Anthropic.PermissionDeniedError)
@@ -123,7 +139,7 @@ export function describeTagError(e: unknown): string {
 
 export async function tagPhoto(
   image: Blob,
-  opts: { apiKey: string; model: string; signal?: AbortSignal },
+  opts: { apiKey: string; model: string; signal?: AbortSignal; link?: string; fromWeb?: boolean },
 ): Promise<TagResult> {
   const client = new Anthropic({
     apiKey: opts.apiKey,
@@ -158,7 +174,7 @@ export async function tagPhoto(
                 data: await blobToBase64(image),
               },
             },
-            { type: 'text', text: PROMPT },
+            { type: 'text', text: buildPrompt(opts) },
           ],
         },
       ],

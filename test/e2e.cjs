@@ -21,6 +21,7 @@ const TAGS = {
   navy: { name: 'Navy crew-neck t-shirt', category: 'top', subcategory: 't-shirt', colors: ['navy'] },
   red: { name: 'Red wool jumper', category: 'top', subcategory: 'jumper', colors: ['red', 'cream'] },
   green: { name: 'Olive chinos', category: 'bottom', subcategory: 'chinos', colors: ['olive'] },
+  teal: { name: 'Teal linen shirt', category: 'top', subcategory: 'shirt', colors: ['teal'] },
 };
 
 function cors(req) {
@@ -62,55 +63,71 @@ async function main() {
       <div style="width:360px;height:420px;background:${color};clip-path:polygon(25% 0,75% 0,100% 18%,85% 30%,80% 100%,20% 100%,15% 30%,0 18%)"></div></body>`);
     return art.screenshot({ type: 'jpeg' });
   };
-  const images = { navy: await photo('#1f2a4d'), red: await photo('#c8312f'), green: await photo('#6b6b2e') };
+  const images = {
+    navy: await photo('#1f2a4d'),
+    red: await photo('#c8312f'),
+    green: await photo('#6b6b2e'),
+    teal: await photo('#1f8a8a'),
+  };
   await art.close();
 
-  await ctx.route('https://api.github.com/**', async (route) => {
-    const req = route.request();
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
-    const { status, body } = gh.handle(req.method(), req.url(), req.headers(), req.postData());
-    await route.fulfill({ status, headers: { ...cors(req), 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  });
-
-  await ctx.route('https://api.anthropic.com/**', async (route) => {
-    const req = route.request();
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
-    const body = JSON.parse(req.postData());
-    claudeCalls.push({ headers: await req.allHeaders(), body });
-    const img = body.messages[0].content.find((c) => c.type === 'image');
-    const b64 = img.source.data;
-    // Pick the fake answer by sampling the uploaded image's colour on the server side.
-    const which = await guessColor(b64);
-    const t = TAGS[which];
-    const answer = {
-      is_garment: true,
-      pattern: 'solid',
-      material: which === 'red' ? 'wool' : 'cotton',
-      brand: '',
-      fit: 'regular',
-      seasons: which === 'red' ? ['autumn', 'winter'] : ['spring', 'summer'],
-      occasions: ['casual'],
-      formality: 2,
-      warmth: which === 'red' ? 4 : 2,
-      tags: ['basic'],
-      ...t,
-    };
-    await new Promise((r) => setTimeout(r, 400));
-    await route.fulfill({
-      status: 200,
-      headers: { ...cors(req), 'content-type': 'application/json' },
-      body: JSON.stringify({
-        id: 'msg_test',
-        type: 'message',
-        role: 'assistant',
-        model: body.model,
-        content: [{ type: 'text', text: JSON.stringify(answer) }],
-        stop_reason: 'end_turn',
-        stop_sequence: null,
-        usage: { input_tokens: 1000, output_tokens: 120 },
-      }),
+  async function installRoutes(c) {
+    await c.route('https://api.github.com/**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
+      const { status, body } = gh.handle(req.method(), req.url(), req.headers(), req.postData());
+      await route.fulfill({ status, headers: { ...cors(req), 'content-type': 'application/json' }, body: JSON.stringify(body) });
     });
-  });
+
+    await c.route('https://api.anthropic.com/**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
+      const body = JSON.parse(req.postData());
+      claudeCalls.push({ headers: await req.allHeaders(), body });
+      const img = body.messages[0].content.find((c) => c.type === 'image');
+      const b64 = img.source.data;
+      // Pick the fake answer by sampling the uploaded image's colour on the server side.
+      const which = await guessColor(b64);
+      const t = TAGS[which];
+      const answer = {
+        is_garment: true,
+        pattern: 'solid',
+        material: which === 'red' ? 'wool' : 'cotton',
+        brand: '',
+        fit: 'regular',
+        seasons: which === 'red' ? ['autumn', 'winter'] : ['spring', 'summer'],
+        occasions: ['casual'],
+        formality: 2,
+        warmth: which === 'red' ? 4 : 2,
+        tags: ['basic'],
+        ...t,
+      };
+      await new Promise((r) => setTimeout(r, 400));
+      await route.fulfill({
+        status: 200,
+        headers: { ...cors(req), 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: 'msg_test',
+          type: 'message',
+          role: 'assistant',
+          model: body.model,
+          content: [{ type: 'text', text: JSON.stringify(answer) }],
+          stop_reason: 'end_turn',
+          stop_sequence: null,
+          usage: { input_tokens: 1000, output_tokens: 120 },
+        }),
+      });
+    });
+
+    // A shop image CDN that allows downloads (CORS) and one that does not.
+    await c.route('https://cdn.shop.example/**', (route) =>
+      route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'image/jpeg' }, body: images.teal }),
+    );
+    // Playwright-fulfilled responses skip the browser's CORS check, so simulate the
+    // block the way the page experiences it: the request fails.
+    await c.route('https://locked.shop.example/**', (route) => route.abort('accessdenied'));
+  }
+  await installRoutes(ctx);
 
   // Decode the JPEG in a helper page and look at the centre pixel.
   const helper = await browser.newPage();
@@ -123,6 +140,7 @@ async function main() {
       return Array.from(x.getImageData(bmp.width / 2, bmp.height / 2, 1, 1).data);
     }, b64);
     if (r > 150) return 'red';
+    if (g > 100 && b > 100) return 'teal';
     if (g > b) return 'green';
     return 'navy';
   }
@@ -249,10 +267,95 @@ async function main() {
   await page.getByText('Everything is saved to GitHub.').waitFor();
   await shot('08-settings');
 
+  // 9. Add from a shop website: product link + image pasted from the clipboard.
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` });
+  await page.goto(BASE);
+  await page.getByText('3 items').waitFor();
+  await page.getByRole('button', { name: 'More ways to add' }).click();
+  await shot('10-add-menu');
+  await page.getByRole('menuitem', { name: /shop website/ }).click();
+  await page.getByRole('heading', { name: 'Add from the web' }).waitFor();
+  const shopLink = 'https://shop.example/en/men/teal-linen-shirt-p0123.html';
+  await page.getByLabel('Product link').fill(shopLink);
+  await shot('11-add-web');
+  // Put an image on the clipboard, as "press and hold the photo → Copy" does.
+  await page.evaluate(async () => {
+    const c = new OffscreenCanvas(300, 400);
+    const x = c.getContext('2d');
+    x.fillStyle = '#eee';
+    x.fillRect(0, 0, 300, 400);
+    x.fillStyle = '#1f8a8a';
+    x.fillRect(60, 60, 180, 280);
+    const blob = await c.convertToBlob({ type: 'image/png' });
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+  });
+  await page.getByRole('button', { name: 'Paste image' }).click();
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  assert.equal(await page.getByLabel('Name').inputValue(), 'Teal linen shirt');
+  assert.equal(await page.getByLabel('Product link').inputValue(), shopLink);
+  const prompt = claudeCalls.at(-1).body.messages[0].content.find((c) => c.type === 'text').text;
+  assert.match(prompt, /product photo from an online shop/);
+  assert.ok(prompt.includes(shopLink), 'product link given to Claude as a hint');
+  await shot('12-web-review');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('4 items').waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  assert.equal(w.items.find((i) => i.name === 'Teal linen shirt').link, shopLink);
+
+  // 10. Image address: a shop that blocks downloads gets guidance; an open CDN works.
+  await page.goto(BASE + '#/add');
+  await page.getByLabel('Or paste the image address').fill('https://locked.shop.example/img/1.jpg');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByText(/does not let apps download/).waitFor();
+  await shot('13-add-web-blocked');
+  await page.getByLabel('Or paste the image address').fill('https://cdn.shop.example/img/2.jpg');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Discard' }).click();
+  await page.getByRole('heading', { name: 'Scan' }).waitFor();
+
+  // 11. Android share sheet -> Wardrove (service worker share target).
+  const swCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await installRoutes(swCtx);
+  await swCtx.addInitScript((cfg) => localStorage.setItem('wardrove.config.v1', JSON.stringify(cfg)), {
+    owner: 'me',
+    repo: 'wardrove-data',
+    token: 'github_pat_test',
+    branch: '',
+    anthropicKey: 'sk-ant-test',
+    model: 'claude-opus-5-5',
+  });
+  const sp = await swCtx.newPage();
+  sp.on('pageerror', (e) => errors.push(e.message));
+  await sp.goto(BASE);
+  await sp.getByText('4 items').waitFor({ timeout: 15000 });
+  await sp.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r));
+  });
+  const shareRes = await sp.evaluate(async (b64) => {
+    const fd = new FormData();
+    fd.append('title', 'Jeans');
+    fd.append('text', 'Look at these https://shop.example/p/teal-jeans-42');
+    const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+    fd.append('image', new File([bytes], 'shared.jpg', { type: 'image/jpeg' }));
+    const r = await fetch('share-target', { method: 'POST', body: fd });
+    // The service worker answers with a redirect to the app (served from its precache).
+    return { status: r.status, isApp: (await r.text()).includes('<div id="root">') };
+  }, images.teal.toString('base64'));
+  assert.deepEqual(shareRes, { status: 200, isApp: true });
+  await sp.goto(BASE + '#/add/shared');
+  await sp.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  assert.equal(await sp.getByLabel('Product link').inputValue(), 'https://shop.example/p/teal-jeans-42');
+  await swCtx.close();
+
   // Dark mode screenshot of the grid.
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(BASE);
-  await page.getByText('3 items').waitFor();
+  await page.getByText('4 items').waitFor();
   await page.waitForTimeout(500);
   await shot('09-grid-dark');
 

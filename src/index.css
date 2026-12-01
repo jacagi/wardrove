@@ -835,3 +835,91 @@ fieldset.analysing {
 .text-error {
   color: var(--danger);
 }
+
+/* ---- add from the web -------------------------------------------------- */
+.capture-bar .wide {
+  grid-column: 1 / -1;
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  vertical-align: 2px;
+}
+.card h2 .hint {
+  font-size: 14px;
+  color: var(--muted);
+}
+.url-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.url-row .field {
+  flex: 1;
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.link-row .icon-btn {
+  flex: none;
+  color: var(--accent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  border: 0;
+  background: rgb(0 0 0 / 18%);
+}
+.fab-menu {
+  position: absolute;
+  right: 0;
+  bottom: 76px;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 22%);
+}
+.fab-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+.fab-menu button:active {
+  background: var(--surface-2);
+}
+.fab-secondary .icon {
+  transition: transform 0.15s;
+}
+.fab-secondary.open .icon {
+  transform: rotate(45deg);
+}

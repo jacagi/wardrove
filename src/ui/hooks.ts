@@ -44,6 +44,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'item'; id: string }
   | { name: 'scan' }
+  | { name: 'add'; shared: boolean }
   | { name: 'draft'; id: string }
   | { name: 'settings' };
 
@@ -53,6 +54,7 @@ function parse(hash: string): Route {
   if (parts[0] === 'scan' && parts[1]) return { name: 'draft', id: parts[1] };
   if (parts[0] === 'scan') return { name: 'scan' };
   if (parts[0] === 'settings') return { name: 'settings' };
+  if (parts[0] === 'add') return { name: 'add', shared: parts[1] === 'shared' };
   return { name: 'home' };
 }
 

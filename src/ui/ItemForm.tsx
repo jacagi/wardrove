@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from './Icon';
 import {
   CATEGORIES,
   COLOR_NAMES,
@@ -227,6 +228,25 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
           placeholder="Fits a bit small, needs ironing…"
           onChange={(e) => set('notes', e.target.value)}
         />
+      </Field>
+
+      <Field label="Product link" input>
+        <span className="link-row">
+          <input
+            className="input"
+            type="url"
+            inputMode="url"
+            autoCapitalize="off"
+            placeholder="https://… (where you bought it)"
+            value={item.link}
+            onChange={(e) => set('link', e.target.value.trim())}
+          />
+          {/^https?:\/\//i.test(item.link) && (
+            <a className="icon-btn" href={item.link} target="_blank" rel="noreferrer" aria-label="Open product page">
+              <Icon name="external" />
+            </a>
+          )}
+        </span>
       </Field>
 
       <label className="toggle">

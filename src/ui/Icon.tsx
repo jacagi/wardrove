@@ -19,6 +19,11 @@ const PATHS: Record<string, string> = {
   archive: 'M4 5h16v4H4z M6 9v10h12V9 M10 13h4',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6',
   x: 'M6 6l12 12 M18 6L6 18',
+  globe:
+    'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M3 12h18 M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z',
+  clipboard: 'M9 4h6v3H9z M9 5H6v16h12V5h-3',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
 };
 
 export function Icon({ name, size = 20 }: { name: keyof typeof PATHS | string; size?: number }) {

@@ -120,6 +120,8 @@ export interface Item {
   warmth: number;
   tags: string[];
   notes: string;
+  /** Product page where it was bought (optional). */
+  link: string;
   favorite: boolean;
   status: ItemStatus;
   /** Paths inside the data repo. */
@@ -169,6 +171,7 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     warmth: 3,
     tags: [],
     notes: '',
+    link: '',
     favorite: false,
     status: 'active',
     photo: photoPath(id),
@@ -213,6 +216,7 @@ export function normalizeItem(raw: unknown): Item | null {
     warmth: clampInt(r.warmth, 1, 5, base.warmth),
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string') : [],
     notes: str(r.notes),
+    link: str(r.link),
     favorite: r.favorite === true,
     status: r.status === 'archived' ? 'archived' : 'active',
     photo: str(r.photo, base.photo),

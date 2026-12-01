@@ -244,8 +244,11 @@ export class App {
     return this.state.drafts.find((d) => d.id === id);
   }
 
-  /** Add photos from the camera/gallery. Returns the new draft ids. */
-  async addPhotos(files: File[]): Promise<string[]> {
+  /**
+   * Add photos from the camera, gallery or the web. Returns the new draft ids.
+   * Throws if none of the images could be read.
+   */
+  async addPhotos(files: Blob[], opts: { link?: string; fromWeb?: boolean } = {}): Promise<string[]> {
     const ids: string[] = [];
     this.set({ processing: this.state.processing + files.length });
     for (const file of files) {
@@ -254,7 +257,8 @@ export class App {
         const id = newItemId();
         const draft: Draft = {
           id,
-          item: blankItem(id),
+          item: { ...blankItem(id), link: opts.link?.trim() ?? '' },
+          fromWeb: opts.fromWeb || Boolean(opts.link),
           photo,
           thumb,
           aiImage,
@@ -271,6 +275,7 @@ export class App {
       }
     }
     this.pumpTagging();
+    if (files.length && !ids.length) throw new Error('That image could not be read. Try another one.');
     return ids;
   }
 
@@ -327,7 +332,12 @@ export class App {
       // The Anthropic SDK is loaded lazily to keep the first load small.
       import('../lib/tagger')
         .then(async ({ tagPhoto, applyTags }) => {
-          const tags = await tagPhoto(d.aiImage, { apiKey: anthropicKey, model });
+          const tags = await tagPhoto(d.aiImage, {
+            apiKey: anthropicKey,
+            model,
+            link: d.item.link,
+            fromWeb: d.fromWeb,
+          });
           this.patchDraft(d.id, (x) => ({
             ...x,
             item: applyTags(x.item, tags, x.touched),

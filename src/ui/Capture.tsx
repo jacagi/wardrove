@@ -25,7 +25,13 @@ export const CaptureInputs = forwardRef<CaptureHandle, { onAdded?: (ids: string[
       const files = Array.from(e.target.files ?? []);
       e.target.value = '';
       if (!files.length) return;
-      const ids = await app.addPhotos(files);
+      let ids: string[];
+      try {
+        ids = await app.addPhotos(files);
+      } catch (err) {
+        alert((err as Error).message);
+        return;
+      }
       if (onAdded) onAdded(ids);
       else if (ids.length === 1) go(`/scan/${ids[0]}`);
       else go('/scan');
@@ -66,6 +72,9 @@ export function CaptureBar({ compact = false }: { compact?: boolean }) {
       </button>
       <button className="btn big" onClick={() => ref.current?.openGallery()}>
         <Icon name="images" /> From gallery
+      </button>
+      <button className="btn big wide" onClick={() => go('/add')}>
+        <Icon name="globe" /> From a shop website
       </button>
     </div>
   );

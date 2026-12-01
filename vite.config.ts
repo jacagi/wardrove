@@ -22,6 +22,18 @@ export default defineConfig({
         orientation: 'portrait',
         start_url: base,
         scope: base,
+        // Android: lets you share a photo or a shop page from Chrome to Wardrove.
+        share_target: {
+          action: `${base}share-target`,
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+            files: [{ name: 'image', accept: ['image/*'] }],
+          },
+        },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -30,6 +42,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        importScripts: ['share-target.js'],
         navigateFallback: 'index.html',
         // GitHub and Anthropic API calls must never be served from the SW cache.
         navigateFallbackDenylist: [/^\/api\//],

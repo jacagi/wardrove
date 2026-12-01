@@ -68,6 +68,7 @@ export function Home() {
   const { items, status, loadError, drafts, pendingIds } = useApp();
   const [f, setF] = useState<Filters>(loadFilters);
   const [showFilters, setShowFilters] = useState(false);
+  const [menu, setMenu] = useState(false);
   const capture = useRef<CaptureHandle>(null);
 
   // Keep the grid scroll position when coming back from an item.
@@ -243,15 +244,40 @@ export function Home() {
           <button className="btn big" onClick={() => capture.current?.openGallery()}>
             <Icon name="images" /> Pick several from gallery
           </button>
+          <button className="btn big" onClick={() => go('/add')}>
+            <Icon name="globe" /> Add from a shop website
+          </button>
         </div>
       ) : (
         <div className="empty small">Nothing matches these filters.</div>
       )}
 
       <CaptureInputs ref={capture} />
+      {menu && <button className="scrim" aria-label="Close menu" onClick={() => setMenu(false)} />}
       <div className="fab-wrap">
-        <button className="fab-secondary" aria-label="Add from gallery" onClick={() => capture.current?.openGallery()}>
-          <Icon name="images" />
+        {menu && (
+          <div className="fab-menu" role="menu">
+            <button
+              role="menuitem"
+              onClick={() => {
+                setMenu(false);
+                capture.current?.openGallery();
+              }}
+            >
+              <Icon name="images" /> From gallery
+            </button>
+            <button role="menuitem" onClick={() => go('/add')}>
+              <Icon name="globe" /> From a shop website
+            </button>
+          </div>
+        )}
+        <button
+          className={`fab-secondary ${menu ? 'open' : ''}`}
+          aria-label="More ways to add"
+          aria-expanded={menu}
+          onClick={() => setMenu((m) => !m)}
+        >
+          <Icon name="plus" />
         </button>
         <button className="fab" aria-label="Scan garment" onClick={() => capture.current?.openCamera()}>
           <Icon name="camera" size={26} />
