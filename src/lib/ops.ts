@@ -17,8 +17,10 @@ export function filesForOps(ops: readonly PendingOp[]): FileChanges {
   const files: FileChanges = {};
   for (const op of ops) {
     if (op.kind === 'upsert') {
+      for (const p of op.removed ?? []) files[p] = null;
       if (op.photo) files[op.item.photo] = op.photo;
       if (op.thumb) files[op.item.thumb] = op.thumb;
+      for (const [p, blob] of Object.entries(op.files ?? {})) files[p] = blob;
     } else {
       for (const p of op.paths) files[p] = null;
     }

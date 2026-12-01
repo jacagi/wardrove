@@ -16,6 +16,7 @@ import { Chips, Swatch } from './ItemForm';
 import { go, useApp, useRepoImage } from './hooks';
 import { Icon } from './Icon';
 import { SyncPill } from './SyncPill';
+import { tagsByUse } from '../lib/tags';
 
 interface Filters {
   q: string;
@@ -23,6 +24,7 @@ interface Filters {
   colors: ColorName[];
   seasons: Season[];
   occasions: Occasion[];
+  tags: string[];
   favorites: boolean;
   review: boolean;
   archived: boolean;
@@ -34,6 +36,7 @@ const NO_FILTERS: Filters = {
   colors: [],
   seasons: [],
   occasions: [],
+  tags: [],
   favorites: false,
   review: false,
   archived: false,
@@ -53,6 +56,7 @@ function matches(i: Item, f: Filters, ignoreCategory = false) {
   if (f.colors.length && !f.colors.some((c) => i.colors.includes(c))) return false;
   if (f.seasons.length && !f.seasons.some((s) => i.seasons.includes(s))) return false;
   if (f.occasions.length && !f.occasions.some((o) => i.occasions.includes(o))) return false;
+  if (f.tags.length && !f.tags.some((t) => i.tags.includes(t))) return false;
   if (f.favorites && !i.favorite) return false;
   if (f.review && !i.needsReview) return false;
   if (f.q) {
@@ -107,10 +111,15 @@ export function Home() {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [items, f],
   );
+  const allTags = useMemo(() => {
+    const used = tagsByUse(items);
+    // Keep selected tags visible even if rare.
+    return [...f.tags.filter((t) => !used.slice(0, 24).includes(t)), ...used];
+  }, [items, f.tags]);
   const reviewCount = items.filter((i) => i.needsReview && i.status === 'active').length;
   const activeCount = items.filter((i) => i.status === 'active').length;
   const extraFilters =
-    f.colors.length + f.seasons.length + f.occasions.length + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
+    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
 
   return (
     <div className="page home">
@@ -199,6 +208,17 @@ export function Home() {
           <Chips options={SEASONS} value={f.seasons} onChange={(seasons) => update({ seasons })} />
           <div className="field-label">Occasions</div>
           <Chips options={OCCASIONS} value={f.occasions} onChange={(occasions) => update({ occasions })} />
+          {allTags.length > 0 && (
+            <>
+              <div className="field-label">Tags</div>
+              <Chips
+                options={allTags.slice(0, 24)}
+                value={f.tags}
+                label={(t) => t}
+                onChange={(tags) => update({ tags })}
+              />
+            </>
+          )}
           <div className="chips">
             <button className={`chip ${f.favorites ? 'on' : ''}`} onClick={() => update({ favorites: !f.favorites })}>
               ♥ Favourites

@@ -20,7 +20,18 @@ export async function clearBlobCache() {
 // Outbox: changes saved on the phone but not yet committed to GitHub.
 
 export type PendingOp =
-  | { kind: 'upsert'; item: Item; photo?: Blob; thumb?: Blob; at: number }
+  | {
+      kind: 'upsert';
+      item: Item;
+      /** New image files to write, by repo path. */
+      files?: Record<string, Blob>;
+      /** Image files no longer used by the item. */
+      removed?: string[];
+      /** @deprecated older outbox entries: blobs for item.photo / item.thumb. */
+      photo?: Blob;
+      thumb?: Blob;
+      at: number;
+    }
   | { kind: 'delete'; id: string; paths: string[]; at: number };
 
 export async function loadOutbox(): Promise<PendingOp[]> {
@@ -38,12 +49,14 @@ export type TagStatus = 'pending' | 'running' | 'done' | 'error' | 'skipped';
 export interface Draft {
   id: string;
   item: Item;
-  photo: Blob;
-  thumb: Blob;
-  /** Smaller JPEG sent to Claude for tagging. */
-  aiImage: Blob;
+  /** Photo and thumbnail blobs by repo path, for every photo of the draft. */
+  files: Record<string, Blob>;
+  /** Smaller JPEGs sent to Claude for tagging, by photo path. */
+  aiImages: Record<string, Blob>;
   tagStatus: TagStatus;
   tagError?: string;
+  /** Photos were added while tagging was running: tag again afterwards. */
+  retagQueued?: boolean;
   /** Image came from a shop website rather than the camera. */
   fromWeb?: boolean;
   /** Fields the user edited by hand (AI results never overwrite these). */
@@ -51,8 +64,17 @@ export interface Draft {
   createdAt: number;
 }
 
+type LegacyDraft = Draft & { photo?: Blob; thumb?: Blob; aiImage?: Blob };
+
 export async function loadDrafts(): Promise<Draft[]> {
-  return (await get<Draft[]>('drafts', state).catch(() => undefined)) ?? [];
+  const raw = (await get<LegacyDraft[]>('drafts', state).catch(() => undefined)) ?? [];
+  // Drafts saved by an older version had a single photo.
+  return raw.map(({ photo, thumb, aiImage, ...d }) => ({
+    ...d,
+    item: { ...d.item, extraPhotos: d.item.extraPhotos ?? [] },
+    files: d.files ?? (photo && thumb ? { [d.item.photo]: photo, [d.item.thumb]: thumb } : {}),
+    aiImages: d.aiImages ?? (aiImage ? { [d.item.photo]: aiImage } : {}),
+  }));
 }
 export async function saveDrafts(drafts: Draft[]) {
   await set('drafts', drafts, state);

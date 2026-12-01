@@ -55,6 +55,20 @@ haven't visited for a while.
 > Tokens and keys are stored only in that phone's browser storage. They are never committed and
 > are sent only to `api.github.com` and `api.anthropic.com`.
 
+## Several photos per item
+
+On the review screen and on every item, the strip under the photo shows all its photos.
+Tap **+ Add** to add more (back, care label, a detail) from the camera, your library, or by
+pasting. Tap a thumbnail to view it, **Make main** to use it in the grid, or the bin to remove it.
+When you add photos during review, Claude looks at all of them, so a photo of the label can fill
+in brand, material and size.
+
+## Tags
+
+Type a tag and press **Add** (or Enter) to turn it into a chip; tap × to remove it. Tags you
+already use (and a few common style words) appear as suggestions you can tap. You can filter the
+wardrobe by tag under *Filters → Tags*.
+
 ## Scanning tips
 
 - One garment per photo, on a plain background: hanging on a door, or laid flat on a bed or the floor.
@@ -87,7 +101,7 @@ product being sold.
 
 ```
 wardrobe.json        # { "version": 1, "items": [ … ] }
-photos/<id>.jpg      # full photo, max 1600 px
+photos/<id>.jpg      # main photo, max 1600 px (extra photos: photos/<id>-<suffix>.jpg)
 thumbs/<id>.jpg      # thumbnail, max 480 px
 README.md
 ```
@@ -117,6 +131,9 @@ An item looks like:
   "status": "active",
   "photo": "photos/2026-12-01-1a2b3c4d.jpg",
   "thumb": "thumbs/2026-12-01-1a2b3c4d.jpg",
+  "extraPhotos": [
+    { "photo": "photos/2026-12-01-1a2b3c4d-9f8e7d.jpg", "thumb": "thumbs/2026-12-01-1a2b3c4d-9f8e7d.jpg" }
+  ],
   "needsReview": false,
   "createdAt": "2026-12-01T10:00:00.000Z",
   "updatedAt": "2026-12-01T10:00:00.000Z"

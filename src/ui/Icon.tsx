@@ -24,6 +24,8 @@ const PATHS: Record<string, string> = {
   clipboard: 'M9 4h6v3H9z M9 5H6v16h12V5h-3',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
+  star: 'M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9Z',
+  tag: 'M3 12V4h8l9 9-8 8-9-9Z M7.5 8.5h.01',
 };
 
 export function Icon({ name, size = 20 }: { name: keyof typeof PATHS | string; size?: number }) {

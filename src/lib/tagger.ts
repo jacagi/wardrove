@@ -28,6 +28,7 @@ export type TagResult = Pick<
   | 'formality'
   | 'warmth'
   | 'tags'
+  | 'size'
 > & { isGarment: boolean };
 
 const SCHEMA = {
@@ -48,6 +49,7 @@ const SCHEMA = {
     'formality',
     'warmth',
     'tags',
+    'size',
   ],
   properties: {
     is_garment: {
@@ -98,6 +100,10 @@ const SCHEMA = {
       enum: [1, 2, 3, 4, 5],
       description: '1 very light/summer … 3 mid-weight … 5 heavy winter.',
     },
+    size: {
+      type: 'string',
+      description: 'Size only if printed on a visible label (e.g. "M", "42", "32/34"), else "".',
+    },
     tags: {
       type: 'array',
       items: { type: 'string' },
@@ -110,8 +116,13 @@ const PROMPT = `You are cataloguing a personal wardrobe. The photo shows ONE gar
 Describe that single main item for the catalogue. Be accurate about colour despite lighting; pick the closest colours from the allowed list.
 Category guide: top = shirts, t-shirts, knitwear, sweatshirts, hoodies; outerwear = coats, jackets, blazers worn as jackets, gilets; bottom = trousers, jeans, shorts, skirts; suit = matching suit pieces photographed together; accessory = belts, ties, scarves, hats, jewellery, watches, sunglasses, socks.`;
 
-function buildPrompt(opts: { link?: string; fromWeb?: boolean }): string {
+function buildPrompt(opts: { link?: string; fromWeb?: boolean; photoCount: number }): string {
   let text = PROMPT;
+  if (opts.photoCount > 1) {
+    text += `
+
+The ${opts.photoCount} photos all show the SAME single item from different angles (front, back, details, care or size label). The first photo is the main one. Read any labels for brand, material and size.`;
+  }
   if (opts.fromWeb || opts.link) {
     text += `
 
@@ -138,9 +149,10 @@ export function describeTagError(e: unknown): string {
 }
 
 export async function tagPhoto(
-  image: Blob,
+  images: Blob[],
   opts: { apiKey: string; model: string; signal?: AbortSignal; link?: string; fromWeb?: boolean },
 ): Promise<TagResult> {
+  if (!images.length) throw new Error('No photo to analyse.');
   const client = new Anthropic({
     apiKey: opts.apiKey,
     // The key belongs to the person using this app on their own device.
@@ -166,15 +178,17 @@ export async function tagPhoto(
         {
           role: 'user',
           content: [
-            {
-              type: 'image',
-              source: {
-                type: 'base64',
-                media_type: 'image/jpeg',
-                data: await blobToBase64(image),
-              },
-            },
-            { type: 'text', text: buildPrompt(opts) },
+            ...(await Promise.all(
+              images.map(async (image) => ({
+                type: 'image' as const,
+                source: {
+                  type: 'base64' as const,
+                  media_type: 'image/jpeg' as const,
+                  data: await blobToBase64(image),
+                },
+              })),
+            )),
+            { type: 'text', text: buildPrompt({ ...opts, photoCount: images.length }) },
           ],
         },
       ],
@@ -215,6 +229,7 @@ export async function tagPhoto(
     occasions: [...new Set(pick(raw.occasions, OCCASIONS))],
     formality: Math.min(5, Math.max(1, Number(raw.formality) || 2)),
     warmth: Math.min(5, Math.max(1, Number(raw.warmth) || 3)),
+    size: String(raw.size ?? '').trim().slice(0, 20),
     tags: (Array.isArray(raw.tags) ? raw.tags : [])
       .filter((t): t is string => typeof t === 'string')
       .map((t) => t.toLowerCase().trim())
@@ -240,6 +255,7 @@ export function applyTags(item: Item, t: TagResult, touched: readonly string[] =
     'formality',
     'warmth',
     'tags',
+    'size',
   ] as const;
   for (const f of fields) {
     if (!touched.includes(f)) (out as unknown as Record<string, unknown>)[f] = t[f];

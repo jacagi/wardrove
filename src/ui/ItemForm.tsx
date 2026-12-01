@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
+import { TagInput } from './TagInput';
+import { tagsByUse } from '../lib/tags';
+import { useApp } from './hooks';
 import { Icon } from './Icon';
 import {
   CATEGORIES,
@@ -104,13 +107,8 @@ function Field(props: { label: string; children: React.ReactNode; hint?: string;
 
 export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
   const set = <K extends keyof Item>(k: K, v: Item[K]) => onChange({ ...item, [k]: v }, k);
-  const [tagsText, setTagsText] = useState(item.tags.join(', '));
-  const [prevTags, setPrevTags] = useState(item.tags);
-  if (prevTags !== item.tags) {
-    setPrevTags(item.tags);
-    if (tagsText.split(',').map((t) => t.trim()).filter(Boolean).join(',') !== item.tags.join(','))
-      setTagsText(item.tags.join(', '));
-  }
+  const { items } = useApp();
+  const knownTags = useMemo(() => tagsByUse(items), [items]);
 
   return (
     <div className="form">
@@ -202,22 +200,8 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
         </Field>
       </div>
 
-      <Field label="Tags" hint="comma separated" input>
-        <input
-          className="input"
-          value={tagsText}
-          placeholder="minimal, vintage, gift"
-          onChange={(e) => {
-            setTagsText(e.target.value);
-            set(
-              'tags',
-              e.target.value
-                .split(',')
-                .map((t) => t.trim().toLowerCase())
-                .filter(Boolean),
-            );
-          }}
-        />
+      <Field label="Tags">
+        <TagInput value={item.tags} known={knownTags} onChange={(v) => set('tags', v)} />
       </Field>
 
       <Field label="Notes" input>

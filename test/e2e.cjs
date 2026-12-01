@@ -50,6 +50,14 @@ function jpegSize(buf) {
   throw new Error('no SOF');
 }
 
+async function waitFor(cond, what, ms = 15000) {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error(`Timed out waiting for ${what}`);
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
 function cors(req) {
   return {
     'access-control-allow-origin': '*',
@@ -209,6 +217,29 @@ async function main() {
   assert.equal(call.body.output_config.format.type, 'json_schema');
   assert.equal(call.body.output_config.effort, 'low');
 
+  // Add a second photo (e.g. the label): Claude re-analyses with both photos.
+  await page.getByRole('button', { name: 'Add photo' }).click();
+  await page.getByTestId('add-photo-library').setInputFiles({ name: 'label.jpg', mimeType: 'image/jpeg', buffer: images.red });
+  await page.getByRole('button', { name: 'Photo 2' }).waitFor();
+  await page.waitForFunction(() => document.body.innerText.includes('Tagged by Claude'));
+  await waitFor(() => claudeCalls.length === 2, 'second Claude call');
+  const multi = claudeCalls[1].body.messages[0].content;
+  assert.equal(multi.filter((c) => c.type === 'image').length, 2, 'both photos sent to Claude');
+  assert.match(multi.find((c) => c.type === 'text').text, /SAME single item/);
+  await page.getByText('Tagged by Claude').waitFor();
+  await page.getByRole('button', { name: 'Photo 1' }).click();
+
+  // Tags: remove the suggested one, add one by typing, one from suggestions.
+  await page.getByRole('button', { name: 'Remove tag basic' }).click();
+  await page.getByLabel('New tag').fill('Gift');
+  await page.getByLabel('New tag').press('Enter');
+  await page.getByRole('button', { name: '+ minimal' }).click();
+  await page.getByRole('button', { name: 'Remove tag gift' }).waitFor();
+  await page.getByRole('group', { name: 'Tags' }).scrollIntoViewIfNeeded();
+  await shot('03c-tags');
+  await page.getByRole('button', { name: 'Photo 1' }).scrollIntoViewIfNeeded();
+  await shot('03d-gallery');
+
   // Edit a field by hand, then save & scan next.
   await page.getByRole('button', { name: 'Autumn' }).click();
   page.once('filechooser', () => {}); // the camera opens; we cancel it
@@ -224,6 +255,10 @@ async function main() {
   assert.ok(gh.readFile(w.items[0].photo), 'photo committed');
   assert.ok(gh.readFile(w.items[0].thumb), 'thumb committed');
   assert.match(gh.log()[0], /^Add Navy crew-neck t-shirt/);
+  assert.deepEqual(w.items[0].tags, ['gift', 'minimal']);
+  assert.equal(w.items[0].extraPhotos.length, 1);
+  assert.ok(gh.readFile(w.items[0].extraPhotos[0].photo), 'second photo committed');
+  assert.ok(gh.readFile(w.items[0].extraPhotos[0].thumb), 'second thumb committed');
 
   // 3. Bulk add from the gallery and "Save all".
   await page.getByTestId('gallery-input').setInputFiles([
@@ -384,6 +419,45 @@ async function main() {
   await page.getByText('4 items').waitFor();
   await page.waitForTimeout(500);
   await shot('09-grid-dark');
+
+  // 13. Item photos: make the label photo the main one, then remove the old main.
+  await page.goto(BASE);
+  await page.getByText('Navy crew-neck t-shirt').click();
+  await page.getByRole('button', { name: 'Photo 2' }).click();
+  await page.getByRole('button', { name: 'Make main' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  let navy = w.items.find((i) => i.name === 'Navy crew-neck t-shirt');
+  const [oldMain, oldExtra] = [`photos/${navy.id}.jpg`, navy.photo];
+  assert.notEqual(navy.photo, oldMain, 'main photo swapped');
+  assert.equal(navy.extraPhotos[0].photo, oldMain);
+  await page.getByText('Navy crew-neck t-shirt').click();
+  await page.getByRole('button', { name: 'Photo 2' }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Remove this photo' }).click();
+  await page.getByRole('button', { name: 'Photo 2' }).waitFor({ state: 'detached' });
+  // Add one back in the editor (uploaded on save).
+  await page.getByRole('button', { name: 'Add photo' }).click();
+  await page.getByTestId('add-photo-library').setInputFiles({ name: 'back.jpg', mimeType: 'image/jpeg', buffer: images.green });
+  await page.getByRole('button', { name: 'Photo 2' }).waitFor();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  navy = w.items.find((i) => i.name === 'Navy crew-neck t-shirt');
+  assert.equal(navy.photo, oldExtra);
+  assert.equal(gh.readFile(oldMain), undefined, 'removed photo deleted from the repo');
+  assert.equal(navy.extraPhotos.length, 1);
+  assert.ok(gh.readFile(navy.extraPhotos[0].photo), 'photo added in the editor committed');
+
+  // 14. Filter by tag.
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: 'gift', exact: true }).click();
+  await page.getByRole('button', { name: /^All/ }).waitFor();
+  assert.equal(await page.locator('.tile').count(), 1);
+  await shot('15-tag-filter');
+  await page.getByRole('button', { name: 'gift', exact: true }).click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
 
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });

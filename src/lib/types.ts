@@ -124,13 +124,20 @@ export interface Item {
   link: string;
   favorite: boolean;
   status: ItemStatus;
-  /** Paths inside the data repo. */
+  /** Main photo + thumbnail (paths inside the data repo). */
   photo: string;
   thumb: string;
+  /** More photos of the same item: back, label, details… */
+  extraPhotos: PhotoRef[];
   /** True when the details came from AI and nobody has reviewed them yet. */
   needsReview: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PhotoRef {
+  photo: string;
+  thumb: string;
 }
 
 export interface Wardrobe {
@@ -151,6 +158,34 @@ export function photoPath(id: string) {
 }
 export function thumbPath(id: string) {
   return `thumbs/${id}.jpg`;
+}
+
+/** Paths for an additional photo of an item. */
+export function newPhotoRef(itemId: string): PhotoRef {
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, '0')).join('');
+  return { photo: `photos/${itemId}-${rand}.jpg`, thumb: `thumbs/${itemId}-${rand}.jpg` };
+}
+
+/** All photos of an item, main first. */
+export function allPhotos(item: Item): PhotoRef[] {
+  return [{ photo: item.photo, thumb: item.thumb }, ...item.extraPhotos];
+}
+
+/** Remove the photo at `index` (an item always keeps at least one photo). */
+export function withoutPhoto(item: Item, index: number): { item: Item; removed?: PhotoRef } {
+  const list = allPhotos(item);
+  if (list.length < 2 || index < 0 || index >= list.length) return { item };
+  const [removed] = list.splice(index, 1);
+  const [main, ...rest] = list;
+  return { item: { ...item, photo: main.photo, thumb: main.thumb, extraPhotos: rest }, removed };
+}
+
+/** Put the photo at `index` first (main photo). */
+export function withMainPhoto(item: Item, index: number): Item {
+  const list = allPhotos(item);
+  if (index <= 0 || index >= list.length) return item;
+  const [main] = list.splice(index, 1);
+  return { ...item, photo: main.photo, thumb: main.thumb, extraPhotos: list };
 }
 
 export function blankItem(id: string, now = new Date().toISOString()): Item {
@@ -176,6 +211,7 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     status: 'active',
     photo: photoPath(id),
     thumb: thumbPath(id),
+    extraPhotos: [],
     needsReview: false,
     createdAt: now,
     updatedAt: now,
@@ -221,6 +257,11 @@ export function normalizeItem(raw: unknown): Item | null {
     status: r.status === 'archived' ? 'archived' : 'active',
     photo: str(r.photo, base.photo),
     thumb: str(r.thumb, base.thumb),
+    extraPhotos: Array.isArray(r.extraPhotos)
+      ? r.extraPhotos
+          .filter((x): x is PhotoRef => !!x && typeof x.photo === 'string' && typeof x.thumb === 'string')
+          .map((x) => ({ photo: x.photo, thumb: x.thumb }))
+      : [],
     needsReview: r.needsReview === true,
     updatedAt: str(r.updatedAt, base.createdAt),
   };

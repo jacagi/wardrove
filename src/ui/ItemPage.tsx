@@ -1,8 +1,9 @@
 import { useLayoutEffect, useState } from 'react';
-import type { Item } from '../lib/types';
+import { allPhotos, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
 import { app } from '../state/app';
 import { ItemForm } from './ItemForm';
-import { back, useApp, useRepoImage } from './hooks';
+import { back, useApp } from './hooks';
+import { PhotoGallery } from './Photos';
 import { Icon } from './Icon';
 
 export function ItemPage({ id }: { id: string }) {
@@ -21,19 +22,51 @@ export function ItemPage({ id }: { id: string }) {
 
 function ItemEditor({ stored }: { stored: Item }) {
   const [item, setItem] = useState(stored);
-  const photo = useRepoImage(stored.photo, stored.updatedAt);
-  const dirty = JSON.stringify(item) !== JSON.stringify(stored);
+  // Photos added in this session (uploaded on save) and repo files to delete.
+  const [newFiles, setNewFiles] = useState<Record<string, Blob>>({});
+  const [removed, setRemoved] = useState<string[]>([]);
+  const dirty = JSON.stringify(item) !== JSON.stringify(stored) || removed.length > 0;
 
   const save = async (patch: Partial<Item> = {}) => {
-    await app.saveItem({ ...item, needsReview: false, ...patch });
+    await app.saveItem({ ...item, needsReview: false, ...patch }, newFiles, removed);
+  };
+
+  const undo = () => {
+    setItem(stored);
+    setNewFiles({});
+    setRemoved([]);
   };
 
   return (
     <div className="page with-actions">
       <PageBar title={stored.name || 'Item'} />
-      <div className="photo">
-        {photo ? <img src={photo} alt={stored.name} /> : <div className="skeleton fill" />}
-      </div>
+      <PhotoGallery
+        photos={allPhotos(item)}
+        local={newFiles}
+        version={stored.updatedAt}
+        alt={stored.name}
+        onAdd={async (blobs) => {
+          const { refs, files } = await app.preparePhotos(item.id, blobs);
+          setNewFiles((f) => ({ ...f, ...files }));
+          setItem((it) => ({ ...it, extraPhotos: [...it.extraPhotos, ...refs] }));
+        }}
+        onRemove={(i) => {
+          const { item: next, removed: gone } = withoutPhoto(item, i);
+          if (!gone) return;
+          setItem(next);
+          if (newFiles[gone.photo]) {
+            setNewFiles((f) => {
+              const copy = { ...f };
+              delete copy[gone.photo];
+              delete copy[gone.thumb];
+              return copy;
+            });
+          } else {
+            setRemoved((r) => [...r, gone.photo, gone.thumb]);
+          }
+        }}
+        onMakeMain={(i) => setItem((it) => withMainPhoto(it, i))}
+      />
       {stored.needsReview && (
         <div className="banner info">
           <Icon name="sparkle" /> Details suggested by Claude. Check them and save.
@@ -54,7 +87,7 @@ function ItemEditor({ stored }: { stored: Item }) {
         <button
           className="btn danger"
           onClick={async () => {
-            if (!confirm(`Delete "${stored.name}" and its photo?`)) return;
+            if (!confirm(`Delete "${stored.name}" and its photos?`)) return;
             await app.deleteItem(stored);
             back();
           }}
@@ -66,7 +99,7 @@ function ItemEditor({ stored }: { stored: Item }) {
       <div className="actions">
         {dirty || stored.needsReview ? (
           <>
-            <button className="btn" onClick={() => setItem(stored)} disabled={!dirty}>
+            <button className="btn" onClick={undo} disabled={!dirty}>
               Undo
             </button>
             <button

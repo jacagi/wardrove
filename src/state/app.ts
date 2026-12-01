@@ -15,7 +15,16 @@ import {
 } from '../lib/local';
 import { applyOps, commitMessage, filesForOps } from '../lib/ops';
 import { processPhoto } from '../lib/images';
-import { blankItem, newItemId, type Item } from '../lib/types';
+import {
+  allPhotos,
+  blankItem,
+  newItemId,
+  newPhotoRef,
+  withMainPhoto,
+  withoutPhoto,
+  type Item,
+  type PhotoRef,
+} from '../lib/types';
 
 export type LoadStatus = 'unconfigured' | 'loading' | 'ready' | 'error';
 
@@ -155,7 +164,8 @@ export class App {
     for (let i = this.outbox.length - 1; i >= 0; i--) {
       const op = this.outbox[i];
       if (op.kind !== 'upsert') continue;
-      const blob = op.item.photo === path ? op.photo : op.item.thumb === path ? op.thumb : undefined;
+      const blob =
+        op.files?.[path] ?? (op.item.photo === path ? op.photo : op.item.thumb === path ? op.thumb : undefined);
       if (blob) return this.urlFor(`local:${op.at}:${path}`, blob);
     }
     const sha = this.state.snapshot?.paths.get(path);
@@ -183,18 +193,33 @@ export class App {
     this.scheduleSync(1500);
   }
 
-  async saveItem(item: Item, images?: { photo: Blob; thumb: Blob }) {
+  /** Queue an item save, with any new image files and paths to delete. */
+  async saveItem(item: Item, files?: Record<string, Blob>, removed?: string[]) {
     const updated = { ...item, updatedAt: new Date().toISOString() };
-    await this.enqueue({ kind: 'upsert', item: updated, ...images, at: Date.now() });
+    await this.enqueue({ kind: 'upsert', item: updated, files, removed, at: Date.now() });
   }
 
   async deleteItem(item: Item) {
     await this.enqueue({
       kind: 'delete',
       id: item.id,
-      paths: [item.photo, item.thumb],
+      paths: allPhotos(item).flatMap((p) => [p.photo, p.thumb]),
       at: Date.now(),
     });
+  }
+
+  /** Resize photos for an existing item; returns the refs and the files to upload. */
+  async preparePhotos(itemId: string, blobs: Blob[]) {
+    const refs: PhotoRef[] = [];
+    const files: Record<string, Blob> = {};
+    for (const blob of blobs) {
+      const { photo, thumb } = await processPhoto(blob);
+      const ref = newPhotoRef(itemId);
+      refs.push(ref);
+      files[ref.photo] = photo;
+      files[ref.thumb] = thumb;
+    }
+    return { refs, files };
   }
 
   // ---- sync ---------------------------------------------------------------
@@ -255,13 +280,13 @@ export class App {
       try {
         const { photo, thumb, aiImage } = await processPhoto(file);
         const id = newItemId();
+        const item: Item = { ...blankItem(id), link: opts.link?.trim() ?? '' };
         const draft: Draft = {
           id,
-          item: { ...blankItem(id), link: opts.link?.trim() ?? '' },
+          item,
           fromWeb: opts.fromWeb || Boolean(opts.link),
-          photo,
-          thumb,
-          aiImage,
+          files: { [item.photo]: photo, [item.thumb]: thumb },
+          aiImages: { [item.photo]: aiImage },
           tagStatus: this.state.config.anthropicKey ? 'pending' : 'skipped',
           touched: [],
           createdAt: Date.now(),
@@ -287,6 +312,61 @@ export class App {
     }));
   }
 
+  /** Add more photos (back, label, details) to a draft, then re-analyse. */
+  async addDraftPhotos(id: string, blobs: Blob[]) {
+    const processed: { ref: PhotoRef; photo: Blob; thumb: Blob; aiImage: Blob }[] = [];
+    this.set({ processing: this.state.processing + blobs.length });
+    for (const blob of blobs) {
+      try {
+        processed.push({ ref: newPhotoRef(id), ...(await processPhoto(blob)) });
+      } catch (e) {
+        console.error('Could not process photo', e);
+      } finally {
+        this.set({ processing: this.state.processing - 1 });
+      }
+    }
+    if (!processed.length) throw new Error('That image could not be read. Try another one.');
+    const hasKey = Boolean(this.state.config.anthropicKey);
+    this.patchDraft(id, (d) => {
+      const files = { ...d.files };
+      const aiImages = { ...d.aiImages };
+      for (const p of processed) {
+        files[p.ref.photo] = p.photo;
+        files[p.ref.thumb] = p.thumb;
+        aiImages[p.ref.photo] = p.aiImage;
+      }
+      const busy = d.tagStatus === 'pending' || d.tagStatus === 'running';
+      return {
+        ...d,
+        files,
+        aiImages,
+        item: { ...d.item, extraPhotos: [...d.item.extraPhotos, ...processed.map((p) => p.ref)] },
+        // New angles (e.g. the care label) can fill in brand, material and size.
+        tagStatus: hasKey && !busy ? 'pending' : d.tagStatus,
+        tagError: hasKey && !busy ? undefined : d.tagError,
+        retagQueued: hasKey && busy,
+      };
+    });
+    this.pumpTagging();
+  }
+
+  removeDraftPhoto(id: string, index: number) {
+    this.patchDraft(id, (d) => {
+      const { item, removed } = withoutPhoto(d.item, index);
+      if (!removed) return d;
+      const files = { ...d.files };
+      const aiImages = { ...d.aiImages };
+      delete files[removed.photo];
+      delete files[removed.thumb];
+      delete aiImages[removed.photo];
+      return { ...d, item, files, aiImages };
+    });
+  }
+
+  setDraftMainPhoto(id: string, index: number) {
+    this.patchDraft(id, (d) => ({ ...d, item: withMainPhoto(d.item, index) }));
+  }
+
   discardDraft(id: string) {
     this.setDrafts(this.state.drafts.filter((d) => d.id !== id));
   }
@@ -300,7 +380,7 @@ export class App {
     const d = this.getDraft(id);
     if (!d) return;
     const item: Item = { ...d.item, name: d.item.name.trim() || 'Untitled item', needsReview: false };
-    await this.saveItem(item, { photo: d.photo, thumb: d.thumb });
+    await this.saveItem(item, d.files);
     this.discardDraft(id);
   }
 
@@ -309,7 +389,7 @@ export class App {
     const ready = this.state.drafts.filter((d) => d.tagStatus !== 'pending' && d.tagStatus !== 'running');
     for (const d of ready) {
       const item: Item = { ...d.item, name: d.item.name.trim() || 'Untitled item' };
-      this.outbox.push({ kind: 'upsert', item, photo: d.photo, thumb: d.thumb, at: Date.now() });
+      this.outbox.push({ kind: 'upsert', item, files: d.files, at: Date.now() });
     }
     await saveOutbox(this.outbox);
     const done = new Set(ready.map((d) => d.id));
@@ -332,7 +412,11 @@ export class App {
       // The Anthropic SDK is loaded lazily to keep the first load small.
       import('../lib/tagger')
         .then(async ({ tagPhoto, applyTags }) => {
-          const tags = await tagPhoto(d.aiImage, {
+          const images = allPhotos(d.item)
+            .map((r) => d.aiImages[r.photo])
+            .filter((b): b is Blob => !!b)
+            .slice(0, 5);
+          const tags = await tagPhoto(images, {
             apiKey: anthropicKey,
             model,
             link: d.item.link,
@@ -351,6 +435,9 @@ export class App {
         })
         .finally(() => {
           this.tagging.delete(d.id);
+          // Photos were added while Claude was looking: run again with all of them.
+          if (this.getDraft(d.id)?.retagQueued)
+            this.patchDraft(d.id, (x) => ({ ...x, retagQueued: false, tagStatus: 'pending', tagError: undefined }));
           this.pumpTagging();
         });
     }

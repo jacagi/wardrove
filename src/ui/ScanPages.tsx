@@ -3,6 +3,8 @@ import type { Draft } from '../lib/local';
 import { app } from '../state/app';
 import { CaptureBar, CaptureInputs, type CaptureHandle } from './Capture';
 import { ItemForm, Swatch } from './ItemForm';
+import { PhotoGallery } from './Photos';
+import { allPhotos } from '../lib/types';
 import { PageBar } from './ItemPage';
 import { go, useApp, useBlobUrl } from './hooks';
 import { Icon } from './Icon';
@@ -85,13 +87,17 @@ export function ScanPage() {
 }
 
 function DraftRow({ d }: { d: Draft }) {
-  const url = useBlobUrl(d.thumb);
+  const url = useBlobUrl(d.files[d.item.thumb]);
+  const count = 1 + d.item.extraPhotos.length;
   return (
     <li>
       <button className="draft-row" onClick={() => go(`/scan/${d.id}`)}>
         {url ? <img src={url} alt="" /> : <span className="skeleton" />}
         <span className="draft-meta">
-          <span className="draft-name">{d.item.name || 'New item'}</span>
+          <span className="draft-name">
+            {d.item.name || 'New item'}
+            {count > 1 && <span className="photo-count"> · {count} photos</span>}
+          </span>
           <span className="tile-colors">
             {d.item.colors.slice(0, 3).map((c) => (
               <Swatch key={c} color={c} size={10} />
@@ -109,7 +115,6 @@ function DraftRow({ d }: { d: Draft }) {
 export function DraftPage({ id }: { id: string }) {
   const { drafts } = useApp();
   const d = drafts.find((x) => x.id === id);
-  const photo = useBlobUrl(d?.photo);
   const capture = useRef<CaptureHandle>(null);
   const [saving, setSaving] = useState(false);
 
@@ -171,7 +176,13 @@ export function DraftPage({ id }: { id: string }) {
           </button>
         }
       />
-      <div className="photo">{photo && <img src={photo} alt="" />}</div>
+      <PhotoGallery
+        photos={allPhotos(d.item)}
+        local={d.files}
+        onAdd={(blobs) => app.addDraftPhotos(id, blobs)}
+        onRemove={(i) => app.removeDraftPhoto(id, i)}
+        onMakeMain={(i) => app.setDraftMainPhoto(id, i)}
+      />
       <div className="tagbar">
         <TagStatus d={d} />
         {(d.tagStatus === 'error' || d.tagStatus === 'done') && app.getState().config.anthropicKey && (
