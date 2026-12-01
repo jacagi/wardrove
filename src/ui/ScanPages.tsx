@@ -100,8 +100,6 @@ function DraftRow({ d }: { d: Draft }) {
       <button className="draft-row" onClick={() => go(`/scan/${d.id}`)}>
         {url ? (
           <img src={url} alt="" />
-        ) : d.photoStatus === 'loading' ? (
-          <span className="skeleton" />
         ) : (
           <span className="draft-nophoto">
             <Icon name="camera" />
@@ -118,7 +116,7 @@ function DraftRow({ d }: { d: Draft }) {
             ))}
             <span>{d.item.subcategory}</span>
           </span>
-          {!url && d.photoStatus !== 'loading' ? (
+          {!url ? (
             <span className="status warn">
               <Icon name="alert" size={14} /> Needs a photo
             </span>
@@ -197,24 +195,28 @@ export function DraftPage({ id }: { id: string }) {
           </button>
         }
       />
-      {d.photoStatus === 'failed' && (
-        <div className="banner error">
-          <Icon name="alert" />
-          <span>
-            Couldn&rsquo;t download the product photo. On the shop page, press and hold the photo → Copy, then tap
-            below → Paste image.
-          </span>
-        </div>
-      )}
       <PhotoGallery
         photos={hasPhoto ? allPhotos(d.item) : []}
         optional={!hasPhoto}
-        emptyText={d.photoStatus === 'loading' ? 'Downloading the product photo…' : 'Add the product photo'}
+        emptyText="Add the product photo"
         local={d.files}
         onAdd={(blobs) => app.addDraftPhotos(id, blobs)}
         onRemove={(i) => app.removeDraftPhoto(id, i)}
         onMakeMain={(i) => app.setDraftMainPhoto(id, i)}
       />
+      {!hasPhoto && (
+        <p className="hint-block photo-hint">
+          Take a photo, pick one from your library, or copy the one you like on the shop page and paste it.
+          {/^https?:\/\//i.test(d.item.link) && (
+            <>
+              {' '}
+              <a className="btn small" href={d.item.link} target="_blank" rel="noreferrer">
+                <Icon name="external" size={16} /> Open product page
+              </a>
+            </>
+          )}
+        </p>
+      )}
       <div className="tagbar">
         <TagStatus d={d} />
         {(d.tagStatus === 'error' || d.tagStatus === 'done') && app.getState().config.anthropicKey && (

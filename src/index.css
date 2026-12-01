@@ -1437,3 +1437,14 @@ fieldset.analysing {
 .steps p {
   margin: 0;
 }
+.photo-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 8px;
+}
+.photo-hint .btn {
+  text-decoration: none;
+  color: var(--accent);
+}

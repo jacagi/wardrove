@@ -65,9 +65,6 @@ export interface Draft {
   tagError?: string;
   /** Details came from a "Paste from Claude" block (no AI tagging needed). */
   imported?: boolean;
-  /** Imported drafts: product photo download state. */
-  photoStatus?: 'loading' | 'failed' | 'missing';
-  photoError?: string;
   /** Photos were added while tagging was running: tag again afterwards. */
   retagQueued?: boolean;
   /** Image came from a shop website rather than the camera. */
@@ -77,18 +74,17 @@ export interface Draft {
   createdAt: number;
 }
 
-type LegacyDraft = Draft & { photo?: Blob; thumb?: Blob; aiImage?: Blob };
+type LegacyDraft = Draft & { photo?: Blob; thumb?: Blob; aiImage?: Blob; photoStatus?: string; photoError?: string };
 
 export async function loadDrafts(): Promise<Draft[]> {
   const raw = (await get<LegacyDraft[]>('drafts', state).catch(() => undefined)) ?? [];
   // Drafts saved by an older version had a single photo.
-  return raw.map(({ photo, thumb, aiImage, ...d }) => ({
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  return raw.map(({ photo, thumb, aiImage, photoStatus: _s, photoError: _e, ...d }) => ({
     ...d,
     item: { ...d.item, extraPhotos: d.item.extraPhotos ?? [] },
     files: d.files ?? (photo && thumb ? { [d.item.photo]: photo, [d.item.thumb]: thumb } : {}),
     aiImages: d.aiImages ?? (aiImage ? { [d.item.photo]: aiImage } : {}),
-    // A photo download cut short by closing the app.
-    ...(d.photoStatus === 'loading' ? { photoStatus: 'failed' as const, photoError: 'The download was interrupted.' } : {}),
   }));
 }
 export async function saveDrafts(drafts: Draft[]) {

@@ -19,7 +19,7 @@ const block = `Here you go:
   "warmth": "2",
   "tags": ["Preppy", "classic"],
   "link": "https://shop.example/p/oxford",
-  "images": ["https://cdn.shop.example/oxford.jpg", "not a url", "https://cdn.shop.example/oxford-back.jpg"]
+  "images": ["https://cdn.shop.example/oxford.jpg"]
 }]}
 \`\`\`
 
@@ -41,12 +41,12 @@ describe('parseImport', () => {
       link: 'https://shop.example/p/oxford',
       needsReview: false,
     });
-    expect(it0.images).toEqual(['https://cdn.shop.example/oxford.jpg', 'https://cdn.shop.example/oxford-back.jpg']);
+    expect(it0).not.toHaveProperty('images'); // photos are added by hand
   });
 
   it('accepts a bare object or an array, and typographic quotes', () => {
     expect(parseImport('{“name”: “Scarf”, “category”: “accessory”}')[0].fields.category).toBe('accessory');
-    expect(parseImport('[{"name":"A"},{"name":"B","image":"https://x.example/b.png"}]').map((i) => i.images.length)).toEqual([0, 1]);
+    expect(parseImport('[{"name":"A"},{"name":"B"}]').map((i) => i.fields.name)).toEqual(['A', 'B']);
   });
 
   it('explains what went wrong', () => {
@@ -63,5 +63,6 @@ describe('parseImport', () => {
   it('lists the allowed values in the prompt', () => {
     expect(IMPORT_PROMPT).toContain('light blue');
     expect(IMPORT_PROMPT).toContain('outerwear');
+    expect(IMPORT_PROMPT).not.toContain('"images"');
   });
 });

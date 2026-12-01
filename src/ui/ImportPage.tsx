@@ -66,7 +66,8 @@ export function ImportPage() {
           <span className="step">3</span>
           <div>
             <p>
-              <b>Copy Claude&rsquo;s answer</b>, come back here and tap Paste answer.
+              <b>Copy Claude&rsquo;s answer</b>, come back here and tap Paste answer. Then add the photos you
+              like on the review screen.
             </p>
             <button
               className="btn primary big"

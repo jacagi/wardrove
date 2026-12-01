@@ -14,10 +14,8 @@ import {
 } from './types';
 
 export interface ImportedItem {
-  /** Item details (without id, photos, dates). */
+  /** Item details (without id, photos, dates). Photos are added by hand in the app. */
   fields: Omit<Item, 'id' | 'photo' | 'thumb' | 'extraPhotos' | 'createdAt' | 'updatedAt'>;
-  /** Product photo addresses, main first. */
-  images: string[];
 }
 
 export class ImportError extends Error {}
@@ -120,14 +118,9 @@ export function parseImport(text: string): ImportedItem[] {
       link: typeof r.link === 'string' ? r.link : typeof r.url === 'string' ? r.url : '',
     });
     if (!item) continue;
-    const imageField = r.images ?? r.image ?? r.photos ?? r.photo;
-    const images = (Array.isArray(imageField) ? imageField : [imageField])
-      .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
-      .map((u) => u.trim())
-      .slice(0, 6);
     const { id: _id, photo: _p, thumb: _t, extraPhotos: _e, createdAt: _c, updatedAt: _u, ...fields } = item;
-    if (!fields.name && !fields.subcategory && !images.length && !fields.link) continue;
-    out.push({ fields: { ...fields, needsReview: false }, images });
+    if (!fields.name && !fields.subcategory && !fields.link) continue;
+    out.push({ fields: { ...fields, needsReview: false } });
   }
   if (!out.length) throw new ImportError('No items found in the pasted text.');
   return out;
@@ -161,9 +154,8 @@ For every product link, product photo or screenshot I send you, reply with ONLY 
   "warmth": 1-5 (1 very light/summer, 3 mid-weight, 5 heavy winter),
   "tags": ["up to 5 short lowercase style words"],
   "notes": "",
-  "link": "the product page URL, or empty",
-  "images": ["direct URL of the main product photo (prefer the plain-background packshot)", "optional extra photo URLs"]
+  "link": "the product page URL, or empty"
 }]}
 \`\`\`
 
-Rules: open the product page if you can and use its title, description, composition and photos. Use only the allowed values for category, colors, pattern, fit, seasons and occasions. If a photo shows a model wearing a whole outfit, describe only the product being sold. If you cannot open a link, use what the URL and my message say and leave unknown fields empty ("" or []). If I send a photo instead of a link, describe the garment in it and leave "images" empty.`;
+Rules: open the product page if you can and use its title, description, composition and photos (I add the photos to the app myself, so don't include image links). Use only the allowed values for category, colors, pattern, fit, seasons and occasions. If a photo shows a model wearing a whole outfit, describe only the product being sold. If you cannot open a link, use what the URL and my message say and leave unknown fields empty ("" or []). If I send a photo or screenshot instead of a link, describe the garment in it.`;

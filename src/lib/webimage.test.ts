@@ -35,18 +35,6 @@ describe('downloadImage', () => {
     await expect(downloadImage('https://shop.example/a.jpg', blocked)).rejects.toMatchObject({ kind: 'blocked' });
   });
 
-  it('falls back to the image proxy when the shop blocks downloads', async () => {
-    const seen: string[] = [];
-    const f = (async (u: string) => {
-      seen.push(u);
-      if (!u.startsWith('https://wsrv.nl/')) throw new TypeError('Failed to fetch');
-      return new Response('proxied', { headers: { 'content-type': 'image/jpeg' } });
-    }) as unknown as typeof fetch;
-    const blob = await downloadImage('https://shop.example/a b.jpg', f);
-    expect(await blob.text()).toBe('proxied');
-    expect(seen[1]).toBe('https://wsrv.nl/?url=https%3A%2F%2Fshop.example%2Fa%20b.jpg');
-  });
-
   it('rejects web pages and HTTP errors', async () => {
     await expect(downloadImage('https://shop.example/p/1', respond('<html>', 'text/html'))).rejects.toMatchObject({
       kind: 'not-image',

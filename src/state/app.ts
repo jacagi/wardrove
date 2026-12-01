@@ -16,7 +16,6 @@ import {
 import { applyOps, commitMessage, filesForOps } from '../lib/ops';
 import { processPhoto } from '../lib/images';
 import { itemFromImport, type ImportedItem } from '../lib/importText';
-import { downloadImage } from '../lib/webimage';
 import {
   allPhotos,
   blankItem,
@@ -374,7 +373,6 @@ export class App {
         ...d,
         files,
         aiImages,
-        photoStatus: undefined,
         item: { ...d.item, extraPhotos: [...d.item.extraPhotos, ...extra] },
         tagStatus: retag && !busy ? 'pending' : d.tagStatus,
         tagError: retag && !busy ? undefined : d.tagError,
@@ -384,7 +382,7 @@ export class App {
     this.pumpTagging();
   }
 
-  /** Create drafts from a "Paste from Claude" block. Photos download in the background. */
+  /** Create drafts from a "Paste from Claude" block. You add the photos on the review screen. */
   importDrafts(imported: ImportedItem[]): string[] {
     const drafts: Draft[] = imported.map((imp) => {
       const id = newItemId();
@@ -397,37 +395,11 @@ export class App {
         touched: [],
         imported: true,
         fromWeb: true,
-        photoStatus: imp.images.length ? 'loading' : 'missing',
         createdAt: Date.now(),
       };
     });
     this.setDrafts([...this.state.drafts, ...drafts]);
-    drafts.forEach((d, i) => {
-      if (imported[i].images.length) void this.fetchDraftImages(d.id, imported[i].images);
-    });
     return drafts.map((d) => d.id);
-  }
-
-  private async fetchDraftImages(id: string, urls: string[]) {
-    const blobs: Blob[] = [];
-    let error: string | undefined;
-    for (const url of urls) {
-      try {
-        blobs.push(await downloadImage(url));
-      } catch (e) {
-        error ??= (e as Error).message;
-      }
-    }
-    if (!this.getDraft(id)) return; // discarded meanwhile
-    if (blobs.length) {
-      try {
-        await this.addDraftPhotos(id, blobs);
-        return;
-      } catch (e) {
-        error = (e as Error).message;
-      }
-    }
-    this.patchDraft(id, (d) => (hasMainPhoto(d) ? d : { ...d, photoStatus: 'failed', photoError: error }));
   }
 
   removeDraftPhoto(id: string, index: number) {

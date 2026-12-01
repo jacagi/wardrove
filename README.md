@@ -65,11 +65,10 @@ included in your plan:
 2. Send Claude a product link (or several, a screenshot, or a photo of the garment).
 3. Copy Claude's answer, go back to Wardrove and tap **Paste answer**.
 
-The items show up on the review screen with everything filled in. The app downloads the product
-photos from the links in the answer. If a shop blocks that, it retries once through the public
-image proxy [wsrv.nl](https://wsrv.nl), which only sees the image address. If that fails too,
-copy the photo on the shop page and use *Paste image*. The instructions and the format are in
-[`src/lib/importText.ts`](src/lib/importText.ts).
+The items show up on the review screen with everything filled in, marked *Needs a photo*. Add the
+photos you want yourself: take one, pick one from your library, or copy one on the shop page (the
+review screen has an *Open product page* button) and use *Paste image*. The instructions and the
+format are in [`src/lib/importText.ts`](src/lib/importText.ts).
 
 ## Several photos per item
 
@@ -137,9 +136,9 @@ Tap **+ → From a shop website** (or *From a shop website* on the Scan screen):
    - **Paste image**: on the shop page, press and hold the product photo, tap **Copy**, then go back
      to Wardrove and tap *Paste image*. Works on iPhone and Android.
    - **Choose from photos**: a saved image or a screenshot of the product.
-   - **Image address**: press and hold the photo, tap *Copy image address*, and paste it. If the
-     shop blocks downloads, the app retries through the wsrv.nl image proxy. If that fails too, it
-     tells you to use Paste image instead.
+   - **Image address**: press and hold the photo, tap *Copy image address*, and paste it. This only
+     works when the shop allows other sites to download its images. If it doesn't, the app tells
+     you to use Paste image instead.
    - **Android only**: install Wardrove to the home screen, then in Chrome use *Share* on the
      product photo (or the page) and pick **Wardrove**. iOS doesn't let web apps appear in the
      share sheet, so on iPhone use Copy → Paste image. After you tap *Paste image*, iOS shows a
