@@ -4,6 +4,7 @@ import { app, hasMainPhoto, isDraftReady } from '../state/app';
 import { CaptureBar, CaptureInputs, type CaptureHandle } from './Capture';
 import { ItemForm, Swatch } from './ItemForm';
 import { PhotoGallery } from './Photos';
+import { DuplicateWarning } from './Similar';
 import { allPhotos } from '../lib/types';
 import { PageBar } from './ItemPage';
 import { go, useApp, useBlobUrl } from './hooks';
@@ -195,6 +196,16 @@ export function DraftPage({ id }: { id: string }) {
           </button>
         }
       />
+      {!analysing && (
+        <DuplicateWarning
+          item={d.item}
+          onCountedExisting={() => {
+            app.discardDraft(id);
+            go(others[0] ? `/scan/${others[0].id}` : '/', true);
+          }}
+        />
+      )}
+
       <PhotoGallery
         photos={hasPhoto ? allPhotos(d.item) : []}
         optional={!hasPhoto}

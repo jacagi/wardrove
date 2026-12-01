@@ -726,6 +726,19 @@ async function main() {
   await shot('27-bag-qty');
   await page.goto(BASE);
 
+  // 23. Duplicate warning: scanning something you already own offers to count one more.
+  await page.getByTestId('camera-input').setInputFiles({ name: 'again.jpg', mimeType: 'image/jpeg', buffer: images.navy });
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  await page.getByText('Looks like you already have this').waitFor();
+  await shot('28-duplicate');
+  await page.getByRole('button', { name: /Same item: count one more \(Navy crew-neck t-shirt ×2\)/ }).click();
+  await page.getByText('5 items · 8 pieces').waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  assert.equal(w.items.filter((i) => i.name === 'Navy crew-neck t-shirt').length, 1, 'no duplicate created');
+  assert.equal(w.items.find((i) => i.name === 'Navy crew-neck t-shirt').quantity, 2);
+  assert.equal(await page.getByRole('heading', { name: /To review/ }).count(), 0);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

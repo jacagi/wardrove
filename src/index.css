@@ -1776,3 +1776,59 @@ fieldset.analysing {
   min-width: 32px;
   font-size: 17px;
 }
+
+/* ---- duplicates -------------------------------------------------------- */
+.similar-banner {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.similar-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.similar-head b {
+  color: var(--text);
+}
+.similar-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.similar-thumb {
+  flex: none;
+  width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: center;
+}
+.similar-thumb .bag-thumb {
+  width: 64px;
+  height: 80px;
+}
+.similar-name {
+  width: 100%;
+  font-size: 11px;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.similar-banner .btn {
+  font-size: 14px;
+}
+.similar-section {
+  margin-top: 20px;
+}
+.similar-section .hint-block {
+  margin-top: 8px;
+}

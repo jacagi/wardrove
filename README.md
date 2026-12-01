@@ -99,6 +99,14 @@ one item and set **How many?** on its page. The grid shows ×3, and the header c
 pieces. Bags warn when you pack more than you own ("You have 1"). A Claude answer for a "5-pack"
 comes in with quantity 5.
 
+## Duplicate warning
+
+When you add a garment, the review screen compares it with your wardrobe: same category, a similar
+type (t-shirt = tee, jumper = sweater, trainers = sneakers…) and the same main colour. If it's
+probably the same garment, it says *Looks like you already have this* and offers **Same item:
+count one more**, which raises the existing item's *How many?* instead of adding a copy. Similar
+pieces are shown too, and every garment's page lists *Similar in your wardrobe*.
+
 ## Condition
 
 Every garment has a **condition**: *Good*, *Worn*, *Needs repair* or *At the tailor*, plus a short
