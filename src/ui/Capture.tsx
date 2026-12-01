@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { app } from '../state/app';
 import { go } from './hooks';
 import { Icon } from './Icon';
+import { pasteNewItem } from './usePaste';
 
 export interface CaptureHandle {
   openCamera(): void;
@@ -73,8 +74,11 @@ export function CaptureBar({ compact = false }: { compact?: boolean }) {
       <button className="btn big" onClick={() => ref.current?.openGallery()}>
         <Icon name="images" /> From gallery
       </button>
-      <button className="btn big wide" onClick={() => go('/add')}>
-        <Icon name="globe" /> From a shop website
+      <button className="btn big" onClick={() => void pasteNewItem()}>
+        <Icon name="clipboard" /> Paste
+      </button>
+      <button className="btn big" onClick={() => go('/add')}>
+        <Icon name="globe" /> Shop website
       </button>
     </div>
   );

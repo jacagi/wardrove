@@ -21,6 +21,7 @@ import { Chips, Swatch } from './ItemForm';
 import { go, useApp, useRepoImage } from './hooks';
 import { Icon } from './Icon';
 import { TopBar } from './TopBar';
+import { pasteNewItem, usePasteToAdd } from './usePaste';
 import { tagsByUse } from '../lib/tags';
 
 interface Filters {
@@ -85,6 +86,7 @@ export function Home() {
   const [showFilters, setShowFilters] = useState(false);
   const [menu, setMenu] = useState(false);
   const capture = useRef<CaptureHandle>(null);
+  usePasteToAdd();
 
   // Keep the grid scroll position when coming back from an item.
   useLayoutEffect(() => {
@@ -301,6 +303,9 @@ export function Home() {
           <button className="btn big" onClick={() => capture.current?.openGallery()}>
             <Icon name="images" /> Pick several from gallery
           </button>
+          <button className="btn big" onClick={() => void pasteNewItem()}>
+            <Icon name="clipboard" /> Paste a copied photo
+          </button>
           <button className="btn big" onClick={() => go('/add')}>
             <Icon name="globe" /> Add from a shop website
           </button>
@@ -318,6 +323,15 @@ export function Home() {
               role="menuitem"
               onClick={() => {
                 setMenu(false);
+                void pasteNewItem();
+              }}
+            >
+              <Icon name="clipboard" /> Paste from clipboard
+            </button>
+            <button
+              role="menuitem"
+              onClick={() => {
+                setMenu(false);
                 capture.current?.openGallery();
               }}
             >
@@ -327,7 +341,7 @@ export function Home() {
               <Icon name="globe" /> From a shop website
             </button>
             <button role="menuitem" onClick={() => go('/import')}>
-              <Icon name="clipboard" /> Paste from Claude chat
+              <Icon name="sparkle" /> Paste from Claude chat
             </button>
           </div>
         )}

@@ -9,7 +9,7 @@ import {
   takeSharedPayload,
 } from '../lib/webimage';
 import { PageBar } from './ItemPage';
-import { importText } from './importNav';
+import { PENDING_LINK_KEY, importText } from './importNav';
 import { looksLikeImport } from '../lib/importText';
 import { isIOS } from '../lib/platform';
 import { go } from './hooks';
@@ -18,10 +18,29 @@ import { Icon } from './Icon';
 type Msg = { kind: 'error' | 'info'; text: string };
 
 export function AddFromWebPage({ shared }: { shared: boolean }) {
-  const [link, setLink] = useState('');
+  // Arriving from "Paste from clipboard" with a product page link.
+  const [pendingLink] = useState(() => {
+    try {
+      return sessionStorage.getItem(PENDING_LINK_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(PENDING_LINK_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const [link, setLink] = useState(pendingLink);
+  const [msg, setMsg] = useState<Msg | undefined>(
+    pendingLink
+      ? { kind: 'info', text: 'The clipboard had a product link (saved below). Now copy the product photo and tap Paste image.' }
+      : undefined,
+  );
   const [imageUrl, setImageUrl] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<Msg>();
   const gallery = useRef<HTMLInputElement>(null);
   const linkRef = useRef(link);
   useEffect(() => {

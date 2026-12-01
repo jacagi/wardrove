@@ -755,6 +755,68 @@ async function main() {
   await page.getByRole('button', { name: 'Cancel' }).click();
   await page.goto(BASE);
 
+  // 25. Start a new item from the clipboard: a photo, a Claude answer, a product link, nothing.
+  const copyImage = () =>
+    page.evaluate(async () => {
+      const c = new OffscreenCanvas(300, 400);
+      const x = c.getContext('2d');
+      x.fillStyle = '#eee';
+      x.fillRect(0, 0, 300, 400);
+      x.fillStyle = '#c8312f';
+      x.fillRect(60, 60, 180, 280);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': await c.convertToBlob({ type: 'image/png' }) })]);
+    });
+  const pasteFromMenu = async () => {
+    await page.getByRole('button', { name: 'More ways to add' }).click();
+    await page.getByRole('menuitem', { name: 'Paste from clipboard' }).click();
+  };
+  const discardDraft = async () => {
+    page.once('dialog', (d) => d.accept());
+    await page.getByRole('button', { name: 'Discard' }).click();
+    await page.goto(BASE);
+  };
+  await copyImage();
+  await pasteFromMenu();
+  await page.getByRole('heading', { name: 'Review' }).waitFor();
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  await shot('31-paste-photo');
+  await discardDraft();
+
+  await page.evaluate((t) => navigator.clipboard.writeText(t), '```json\n{"wardrove":1,"items":[{"name":"Grey scarf","category":"accessory","colors":["grey"]}]}\n```');
+  await pasteFromMenu();
+  await page.getByText('Details from Claude chat').waitFor();
+  assert.equal(await page.getByLabel('Name').inputValue(), 'Grey scarf');
+  await discardDraft();
+
+  await page.evaluate((t) => navigator.clipboard.writeText(t), 'Look: https://shop.example/p/scarf-123');
+  await pasteFromMenu();
+  await page.getByRole('heading', { name: 'Add from the web' }).waitFor();
+  assert.equal(await page.getByLabel('Product link').inputValue(), 'https://shop.example/p/scarf-123');
+  await page.getByText(/clipboard had a product link/).waitFor();
+  await page.goto(BASE);
+
+  await page.evaluate(() => navigator.clipboard.writeText('hello'));
+  const nothing = new Promise((resolve) =>
+    page.once('dialog', (d) => {
+      resolve(d.message());
+      void d.accept();
+    }),
+  );
+  await pasteFromMenu();
+  assert.match(String(await nothing), /Nothing to paste/);
+
+  // Cmd/Ctrl+V of an image on the main screen.
+  await page.evaluate(async () => {
+    const c = new OffscreenCanvas(200, 260);
+    c.getContext('2d').fillRect(0, 0, 200, 260);
+    const file = new File([await c.convertToBlob({ type: 'image/png' })], 'pasted.png', { type: 'image/png' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
+  });
+  await page.getByRole('heading', { name: 'Review' }).waitFor();
+  await discardDraft();
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

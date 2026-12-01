@@ -902,7 +902,7 @@ fieldset.analysing {
   bottom: 76px;
   display: flex;
   flex-direction: column;
-  min-width: 220px;
+  min-width: 250px;
   padding: 6px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -1871,4 +1871,11 @@ fieldset.analysing {
 }
 .tile.pick.clash {
   opacity: 0.45;
+}
+
+.fab-menu button {
+  white-space: nowrap;
+}
+.capture-bar .btn {
+  white-space: nowrap;
 }

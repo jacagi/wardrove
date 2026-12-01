@@ -191,6 +191,15 @@ wardrobe by tag under *Filters → Tags*.
 - Claude's suggestions are checked by you when you save one by one. Items saved with *Save all*
   are marked **?** ("needs review") so you can go through them later (*Filters → Needs review*).
 
+## Paste from the clipboard
+
+Copied a photo somewhere (Photos, Safari, Instagram, WhatsApp…)? Tap **+ → Paste from clipboard**
+(or **Paste** on the Scan screen) to start a new item from it. On iPhone, also tap the small
+"Paste" bubble iOS shows. Several copied photos become several items. The same button also
+understands a copied Claude answer (imports it), an image address (downloads it when the site
+allows) and a product page link (opens *From a shop website* with the link filled in). With a
+keyboard, Cmd/Ctrl+V on the main and Scan screens does the same.
+
 ## Adding clothes from a shop website
 
 Tap **+ → From a shop website** (or *From a shop website* on the Scan screen):

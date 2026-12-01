@@ -5,6 +5,7 @@ import { CaptureBar, CaptureInputs, type CaptureHandle } from './Capture';
 import { ItemForm, Swatch } from './ItemForm';
 import { PhotoGallery } from './Photos';
 import { DuplicateWarning } from './Similar';
+import { usePasteToAdd } from './usePaste';
 import { allPhotos } from '../lib/types';
 import { PageBar } from './ItemPage';
 import { go, useApp, useBlobUrl } from './hooks';
@@ -48,6 +49,7 @@ function TagStatus({ d }: { d: Draft }) {
 
 export function ScanPage() {
   const { drafts, processing, config } = useApp();
+  usePasteToAdd();
   const ready = drafts.filter(isDraftReady).length;
 
   return (
