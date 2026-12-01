@@ -449,6 +449,7 @@ function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string
       {picking && (
         <ItemPicker
           title="Choose pieces"
+          suggest
           selected={outfit.itemIds}
           onCancel={() => setPicking(false)}
           onDone={(ids) => {

@@ -6,6 +6,7 @@ import { back, go, useApp } from './hooks';
 import { OutfitList } from './Outfits';
 import { PhotoGallery } from './Photos';
 import { SimilarSection } from './Similar';
+import { GoesWithSection } from './GoesWith';
 import { Icon } from './Icon';
 
 export function ItemPage({ id }: { id: string }) {
@@ -122,6 +123,7 @@ function ItemEditor({ stored }: { stored: Item }) {
       )}
       <ItemForm item={item} onChange={(next) => setItem(next)} />
 
+      <GoesWithSection item={stored} />
       <SimilarSection item={stored} />
 
       <section className="item-outfits">

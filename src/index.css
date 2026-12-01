@@ -1832,3 +1832,43 @@ fieldset.analysing {
 .similar-section .hint-block {
   margin-top: 8px;
 }
+
+/* ---- goes with --------------------------------------------------------- */
+.goes-with {
+  margin-top: 20px;
+}
+.goes-group h3 {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.goes-with .hint-block {
+  margin-top: 8px;
+}
+.match-star {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  line-height: 1;
+}
+.tile.pick .match-star {
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+}
+.tile.pick.clash {
+  opacity: 0.45;
+}

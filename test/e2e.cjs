@@ -739,6 +739,22 @@ async function main() {
   assert.equal(w.items.find((i) => i.name === 'Navy crew-neck t-shirt').quantity, 2);
   assert.equal(await page.getByRole('heading', { name: /To review/ }).count(), 0);
 
+  // 24. Goes with: suggestions on an item page and stars in the outfit picker.
+  await page.getByText('Teal linen shirt').click();
+  const goes = page.getByRole('region', { name: 'Goes with' });
+  await goes.waitFor();
+  await goes.getByText('Olive chinos').waitFor();
+  assert.equal(await goes.getByText('Teal linen shirt').count(), 0);
+  await goes.scrollIntoViewIfNeeded();
+  await shot('29-goes-with');
+  await page.goto(BASE + '#/outfit/new');
+  await page.getByRole('button', { name: 'Choose pieces' }).click();
+  await page.getByRole('button', { name: 'Teal linen shirt' }).click();
+  await page.getByRole('button', { name: 'Olive chinos' }).locator('.match-star').waitFor();
+  await shot('30-picker-stars');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

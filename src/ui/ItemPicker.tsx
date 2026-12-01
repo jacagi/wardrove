@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, CATEGORY_LABELS, LAYER_ORDER, type Category, type Item } from '../lib/types';
 import { ItemImage } from './ItemThumb';
+import { fitsWithAll, isGoodMatch } from '../lib/goesWith';
 import { useApp } from './hooks';
 import { Icon } from './Icon';
 
@@ -12,11 +13,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Full-screen multi-select of wardrobe items (search + category tabs). */
 export function ItemPicker(props: {
   title: string;
+  /** Mark pieces that go with what is already picked (outfit builder). */
+  suggest?: boolean;
   selected: string[];
   onDone: (ids: string[]) => void;
   onCancel: () => void;
 }) {
-  const { items } = useApp();
+  const { items, outfits } = useApp();
   const [sel, setSel] = useState(props.selected);
   const [cat, setCat] = useState<Category | 'all'>('all');
   const [q, setQ] = useState('');
@@ -48,7 +51,17 @@ export function ItemPicker(props: {
   };
   const counts = new Map<string, number>();
   for (const i of pool) if (matchesQ(i)) counts.set(i.category, (counts.get(i.category) ?? 0) + 1);
-  const visible = pool.filter((i) => (cat === 'all' || i.category === cat) && matchesQ(i));
+  // Outfit builder: how each piece goes with the ones picked so far.
+  const picked = props.suggest ? sel.map((id) => items.find((i) => i.id === id)).filter((i): i is Item => !!i) : [];
+  const fit = new Map(
+    props.suggest && picked.length ? pool.map((i) => [i.id, fitsWithAll(i, picked, outfits)] as const) : [],
+  );
+  // Picked and matching pieces first, clashing ones last (within each category).
+  const rank = (i: Item) =>
+    sel.includes(i.id) || isGoodMatch(fit.get(i.id)) ? 0 : fit.get(i.id) === null ? 2 : 1;
+  const visible = pool
+    .filter((i) => (cat === 'all' || i.category === cat) && matchesQ(i))
+    .sort((a, b) => LAYER_ORDER.indexOf(a.category) - LAYER_ORDER.indexOf(b.category) || rank(a) - rank(b));
 
   return (
     <div className="picker" role="dialog" aria-label={props.title}>
@@ -82,7 +95,7 @@ export function ItemPicker(props: {
               return (
                 <button
                   key={i.id}
-                  className={`tile pick ${on ? 'picked' : ''}`}
+                  className={`tile pick ${on ? 'picked' : ''} ${!on && fit.get(i.id) === null ? 'clash' : ''}`}
                   aria-pressed={on}
                   aria-label={i.name}
                   onClick={() => setSel(on ? sel.filter((x) => x !== i.id) : [...sel, i.id])}
@@ -90,6 +103,11 @@ export function ItemPicker(props: {
                   <div className="tile-img">
                     <ItemImage item={i} />
                     <span className="pick-check">{on && <Icon name="check" size={16} />}</span>
+                    {!on && isGoodMatch(fit.get(i.id)) && (
+                      <span className="match-star" title="Goes with your picks">
+                        ★
+                      </span>
+                    )}
                   </div>
                   <div className="tile-meta">
                     <div className="tile-name">{i.name || cap(i.category)}</div>

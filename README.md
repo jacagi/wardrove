@@ -99,6 +99,23 @@ one item and set **How many?** on its page. The grid shows ×3, and the header c
 pieces. Bags warn when you pack more than you own ("You have 1"). A Claude answer for a "5-pack"
 comes in with quantity 5.
 
+## Goes with
+
+Every garment's page has a **Goes with** section: the pieces from other categories (bottoms, shoes,
+outerwear, accessories…) that pair well with it, best first. It uses simple styling rules, with no AI
+or API:
+
+- formality close enough (sneakers still go with chinos);
+- at least one season in common;
+- colours: neutrals and denim go with anything, classic pairs score higher (blue + brown,
+  green + beige, navy + white…), clashing bright colours are left out;
+- at most one busy pattern (stripes don't get paired with checks);
+- pieces already combined in one of your outfits rank first (★);
+- anything that needs repair, is at the tailor or is marked to let go is skipped.
+
+When building an outfit, the clothes picker shows a ★ on pieces that go with what you've already
+picked, lists them first, and dims the ones that clash.
+
 ## Duplicate warning
 
 When you add a garment, the review screen compares it with your wardrobe: same category, a similar
@@ -294,6 +311,7 @@ place to test.
 - [x] Scan and catalogue the wardrobe from the phone
 - [x] Save outfits
 - [x] Luggage / packing lists
+- [x] Duplicate warning and "Goes with" suggestions
 - [ ] Outfit recommender (weather, occasion, what you've worn recently)
 - [ ] Wear log ("worn today")
 - [ ] Optional on-device background removal for cleaner photos
