@@ -81,8 +81,14 @@ def single_colour(img: Image.Image, mask: Image.Image, tol: float = 70) -> Image
         return mask
     median = np.median(rgb[core], axis=0)
     keep = (a > 128) & (np.sqrt(((rgb - median) ** 2).sum(-1)) < tol)
-    keep = ndimage.binary_closing(keep, iterations=6)
-    keep = ndimage.binary_fill_holes(keep)
+    keep = ndimage.binary_closing(keep, iterations=3)
+    # Fill small holes (logos, embroidery, folds) but not large enclosed gaps,
+    # e.g. sofa showing between a sleeve and the body.
+    holes, n = ndimage.label(ndimage.binary_fill_holes(keep) & ~keep)
+    if n:
+        sizes = ndimage.sum(np.ones_like(a), holes, index=range(1, n + 1))
+        small = [i + 1 for i, size in enumerate(sizes) if size < 0.004 * a.size]
+        keep |= np.isin(holes, small)
     keep = ndimage.binary_opening(keep, iterations=2)
     return Image.fromarray(np.where(keep, a, 0).astype(np.uint8), mode="L")
 
@@ -152,6 +158,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo", type=Path, help="local clone of the wardrove data repo")
     ap.add_argument("--only", nargs="*", help="item ids to process")
+    ap.add_argument("--skip", nargs="*", default=[], help="item ids to leave as they are")
     ap.add_argument("--force", action="store_true", help="also process photos that look already clean")
     ap.add_argument("--sheet", type=Path, help="write a before/after contact sheet here")
     ap.add_argument(
@@ -188,7 +195,7 @@ def main() -> int:
     targets: dict[str, tuple[dict, Image.Image]] = {}
     for item in data.get("items", []):
         iid, name = item.get("id"), item.get("name") or item.get("id")
-        if args.only and iid not in args.only:
+        if (args.only and iid not in args.only) or iid in args.skip:
             continue
         if item.get("status", "active") != "active":
             continue
