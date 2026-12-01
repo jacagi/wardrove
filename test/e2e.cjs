@@ -24,6 +24,32 @@ const TAGS = {
   teal: { name: 'Teal linen shirt', category: 'top', subcategory: 'shirt', colors: ['teal'] },
 };
 
+/** Insert an EXIF APP1 segment with the given orientation, like an iPhone photo. */
+function withExifOrientation(jpeg, orientation) {
+  const tiff = Buffer.from([
+    0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8, // "MM", 42, IFD at offset 8
+    0, 1, // one entry
+    0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, // Orientation, SHORT, 1
+    0, 0, 0, 0, // no next IFD
+  ]);
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'binary'), tiff]);
+  const len = Buffer.alloc(2);
+  len.writeUInt16BE(payload.length + 2);
+  return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1]), len, payload, jpeg.subarray(2)]);
+}
+
+/** Width/height from a JPEG's SOF marker. */
+function jpegSize(buf) {
+  let i = 2;
+  while (i < buf.length) {
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3) return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+    i += 2 + len;
+  }
+  throw new Error('no SOF');
+}
+
 function cors(req) {
   return {
     'access-control-allow-origin': '*',
@@ -358,6 +384,27 @@ async function main() {
   await page.getByText('4 items').waitFor();
   await page.waitForTimeout(500);
   await shot('09-grid-dark');
+
+  // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
+  await page.emulateMedia({ colorScheme: 'light' });
+  const sideways = await (async () => {
+    const p = await ctx.newPage();
+    await p.setViewportSize({ width: 800, height: 600 });
+    await p.setContent('<body style="margin:0;background:#1f8a8a"></body>');
+    const jpg = await p.screenshot({ type: 'jpeg' });
+    await p.close();
+    return withExifOrientation(jpg, 6);
+  })();
+  await page.getByTestId('camera-input').setInputFiles({ name: 'IMG_9999.jpg', mimeType: 'image/jpeg', buffer: sideways });
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  await page.getByLabel('Name').fill('Rotated test');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('5 items').waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  const rotated = w.items.find((i) => i.name === 'Rotated test');
+  assert.deepEqual(jpegSize(gh.readFile(rotated.photo)), { width: 600, height: 800 }, 'photo saved upright');
+  assert.deepEqual(jpegSize(gh.readFile(rotated.thumb)), { width: 360, height: 480 }, 'thumb saved upright');
 
   const relevantErrors = errors.filter((e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource/.test(e));
   assert.deepEqual(relevantErrors, [], 'no page errors');

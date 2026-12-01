@@ -9,6 +9,7 @@ import {
   takeSharedPayload,
 } from '../lib/webimage';
 import { PageBar } from './ItemPage';
+import { isIOS } from '../lib/platform';
 import { go } from './hooks';
 import { Icon } from './Icon';
 
@@ -172,6 +173,7 @@ export function AddFromWebPage({ shared }: { shared: boolean }) {
         <p className="hint-block">
           On the shop page, <b>press and hold the photo → Copy</b>, then come back and tap Paste image.
           A saved image or screenshot works too.
+          {isIOS() && ' On iPhone, tap the small “Paste” bubble that appears after tapping the button.'}
         </p>
         <button className="btn big" disabled={busy} onClick={() => gallery.current?.click()}>
           <Icon name="images" /> Choose from photos

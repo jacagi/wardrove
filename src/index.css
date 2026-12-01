@@ -923,3 +923,7 @@ fieldset.analysing {
 .fab-secondary.open .icon {
   transform: rotate(45deg);
 }
+.ios-tip {
+  align-items: flex-start;
+  margin: 12px 0 0;
+}

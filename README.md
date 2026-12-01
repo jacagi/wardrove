@@ -46,6 +46,12 @@ Go to `https://<your-user>.github.io/wardrove/`, enter the owner, the repo and t
 Anthropic key if you have one), then tap **Connect**. Add it to your home screen so it opens
 full-screen like a native app.
 
+**On iPhone, add it to the home screen first, then connect.** In Safari, tap Share →
+*Add to Home Screen*, open Wardrove from the new icon, and enter your token there. iOS gives the
+home-screen app its own storage, separate from Safari, so a setup done in a Safari tab doesn't
+carry over. Installed apps are also exempt from Safari's habit of clearing data from sites you
+haven't visited for a while.
+
 > Tokens and keys are stored only in that phone's browser storage. They are never committed and
 > are sent only to `api.github.com` and `api.anthropic.com`.
 
@@ -70,7 +76,9 @@ Tap **+ → From a shop website** (or *From a shop website* on the Scan screen):
      works when the shop allows other sites to download its images. If it doesn't, the app tells
      you to use Paste image instead.
    - **Android only**: install Wardrove to the home screen, then in Chrome use *Share* on the
-     product photo (or the page) and pick **Wardrove**.
+     product photo (or the page) and pick **Wardrove**. iOS doesn't let web apps appear in the
+     share sheet, so on iPhone use Copy → Paste image. After you tap *Paste image*, iOS shows a
+     small "Paste" bubble that you also need to tap.
 
 Product photos often show a model wearing a whole outfit. Claude is told to describe only the
 product being sold.

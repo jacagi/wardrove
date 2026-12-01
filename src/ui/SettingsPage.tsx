@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MODELS, type Config } from '../lib/config';
 import { describeGitHubError } from '../lib/github';
+import { isIOS, isStandalone } from '../lib/platform';
 import { clearBlobCache } from '../lib/local';
 import { serializeWardrobe } from '../lib/types';
 import { app } from '../state/app';
@@ -122,6 +123,16 @@ export function SetupPage() {
         <h1>Wardrove</h1>
         <p>Scan your clothes with your phone and keep an organised wardrobe, stored in your own GitHub repo.</p>
       </div>
+      {isIOS() && !isStandalone() && (
+        <div className="banner info ios-tip">
+          <Icon name="plus" />
+          <span>
+            <b>On iPhone, install it first:</b> tap the Share button in Safari → <b>Add to Home Screen</b>,
+            then open Wardrove from your home screen and connect there. The home-screen app keeps its own
+            storage, separate from Safari.
+          </span>
+        </div>
+      )}
       <ConfigForm initial={config} firstRun onSaved={() => go('/', true)} />
     </div>
   );
