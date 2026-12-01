@@ -48,6 +48,9 @@ export function PhotoGallery(props: {
   onAdd: (blobs: Blob[]) => Promise<void>;
   onRemove: (index: number) => void;
   onMakeMain: (index: number) => void;
+  /** Photos are optional (outfits): allow zero and removing the last one. */
+  optional?: boolean;
+  emptyText?: string;
 }) {
   const { photos, local, version } = props;
   const [selected, setSelected] = useState(0);
@@ -56,9 +59,10 @@ export function PhotoGallery(props: {
   const [error, setError] = useState<string>();
   const cam = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLInputElement>(null);
-  const sel = Math.min(selected, photos.length - 1);
-  const current = photos[sel];
-  const url = usePhotoUrl(current.photo, local, version);
+  const sel = Math.max(0, Math.min(selected, photos.length - 1));
+  const current = photos[sel] as PhotoRef | undefined;
+  const url = usePhotoUrl(current?.photo ?? '', local, version);
+  const canRemove = photos.length > 1 || (props.optional && photos.length === 1);
 
   const add = async (blobs: Blob[]) => {
     if (!blobs.length) return;
@@ -83,70 +87,97 @@ export function PhotoGallery(props: {
 
   return (
     <div className="gallery">
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} data-testid="add-photo-camera" />
-      <input ref={lib} type="file" accept="image/*" multiple hidden onChange={onFiles} data-testid="add-photo-library" />
+      <input
+        ref={cam}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={onFiles}
+        data-testid="add-photo-camera"
+      />
+      <input
+        ref={lib}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={onFiles}
+        data-testid="add-photo-library"
+      />
 
-      <div className="photo">
-        {url ? <img src={url} alt={props.alt ?? ''} /> : <div className="skeleton fill" />}
-        {photos.length > 1 && (
-          <div className="photo-tools">
-            {sel > 0 ? (
+      {!current ? (
+        <button type="button" className="photo-empty" onClick={() => setMenu(true)}>
+          <Icon name="camera" size={28} />
+          <span>{props.emptyText ?? 'Add a photo'}</span>
+        </button>
+      ) : (
+        <div className="photo">
+          {url ? <img src={url} alt={props.alt ?? ''} /> : <div className="skeleton fill" />}
+          {canRemove && (
+            <div className="photo-tools">
+              {photos.length < 2 ? (
+                <span />
+              ) : sel > 0 ? (
+                <button
+                  type="button"
+                  className="photo-tool"
+                  onClick={() => {
+                    props.onMakeMain(sel);
+                    setSelected(0);
+                  }}
+                >
+                  <Icon name="star" size={16} /> Make main
+                </button>
+              ) : (
+                <span className="photo-tool static">
+                  <Icon name="star" size={16} /> Main photo
+                </span>
+              )}
               <button
                 type="button"
                 className="photo-tool"
+                aria-label="Remove this photo"
                 onClick={() => {
-                  props.onMakeMain(sel);
-                  setSelected(0);
+                  if (!confirm('Remove this photo?')) return;
+                  props.onRemove(sel);
+                  setSelected(Math.max(0, sel - 1));
                 }}
               >
-                <Icon name="star" size={16} /> Make main
+                <Icon name="trash" size={16} />
               </button>
-            ) : (
-              <span className="photo-tool static">
-                <Icon name="star" size={16} /> Main photo
-              </span>
-            )}
-            <button
-              type="button"
-              className="photo-tool"
-              aria-label="Remove this photo"
-              onClick={() => {
-                if (!confirm('Remove this photo?')) return;
-                props.onRemove(sel);
-                setSelected(Math.max(0, sel - 1));
-              }}
-            >
-              <Icon name="trash" size={16} />
-            </button>
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
 
-      <div className="strip">
-        {photos.map((p, i) => (
-          <Thumb
-            key={p.photo}
-            photo={p}
-            local={local}
-            version={version}
-            selected={i === sel}
-            main={i === 0 && photos.length > 1}
-            onClick={() => setSelected(i)}
-            label={`Photo ${i + 1}`}
-          />
-        ))}
-        <button
-          type="button"
-          className={`strip-add ${menu ? 'on' : ''}`}
-          aria-label="Add photo"
-          aria-expanded={menu}
-          disabled={busy}
-          onClick={() => setMenu((m) => !m)}
-        >
-          {busy ? <span className="spinner" /> : <Icon name="plus" />}
-          <span>{photos.length > 1 ? 'Add' : 'Add back, label…'}</span>
-        </button>
-      </div>
+      {photos.length > 0 && (
+        <div className="strip">
+          {photos.map((p, i) => (
+            <Thumb
+              key={p.photo}
+              photo={p}
+              local={local}
+              version={version}
+              selected={i === sel}
+              main={i === 0 && photos.length > 1}
+              onClick={() => setSelected(i)}
+              label={`Photo ${i + 1}`}
+            />
+          ))}
+          <button
+            type="button"
+            className={`strip-add ${menu ? 'on' : ''}`}
+            aria-label="Add photo"
+            aria-expanded={menu}
+            disabled={busy}
+            onClick={() => setMenu((m) => !m)}
+          >
+            {busy ? <span className="spinner" /> : <Icon name="plus" />}
+            <span>{photos.length !== 1 || props.optional ? 'Add' : 'Add back, label…'}</span>
+          </button>
+        </div>
+      )}
 
       {menu && (
         <div className="add-menu">

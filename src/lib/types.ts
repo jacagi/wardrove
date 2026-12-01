@@ -286,3 +286,134 @@ export function serializeWardrobe(w: Wardrobe): string {
   );
   return JSON.stringify({ version: 1, items }, null, 2) + '\n';
 }
+
+// ---------------------------------------------------------------------------
+// Outfits: combinations of items, stored in `outfits.json`.
+
+export interface Outfit {
+  id: string;
+  name: string;
+  /** Item ids, in the order they were added. */
+  itemIds: string[];
+  seasons: Season[];
+  occasions: Occasion[];
+  tags: string[];
+  notes: string;
+  favorite: boolean;
+  /** Optional photos of the outfit being worn. */
+  photos: PhotoRef[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OutfitBook {
+  version: 1;
+  outfits: Outfit[];
+}
+
+export const emptyOutfits = (): OutfitBook => ({ version: 1, outfits: [] });
+
+/** Everything stored in the data repo (besides images). */
+export interface Data {
+  wardrobe: Wardrobe;
+  outfits: OutfitBook;
+}
+
+export function newOutfitId(now = new Date()): string {
+  return `fit-${newItemId(now)}`;
+}
+
+export function blankOutfit(id: string, now = new Date().toISOString()): Outfit {
+  return {
+    id,
+    name: '',
+    itemIds: [],
+    seasons: [],
+    occasions: [],
+    tags: [],
+    notes: '',
+    favorite: false,
+    photos: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+const photoRefs = (v: unknown): PhotoRef[] =>
+  Array.isArray(v)
+    ? v
+        .filter((x): x is PhotoRef => !!x && typeof x.photo === 'string' && typeof x.thumb === 'string')
+        .map((x) => ({ photo: x.photo, thumb: x.thumb }))
+    : [];
+
+export function normalizeOutfit(raw: unknown): Outfit | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r.id);
+  if (!id) return null;
+  const base = blankOutfit(id, str(r.createdAt, new Date(0).toISOString()));
+  return {
+    ...base,
+    name: str(r.name),
+    itemIds: Array.isArray(r.itemIds)
+      ? [...new Set(r.itemIds.filter((x): x is string => typeof x === 'string'))]
+      : [],
+    seasons: manyOf(r.seasons, SEASONS),
+    occasions: manyOf(r.occasions, OCCASIONS),
+    tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string') : [],
+    notes: str(r.notes),
+    favorite: r.favorite === true,
+    photos: photoRefs(r.photos),
+    updatedAt: str(r.updatedAt, base.createdAt),
+  };
+}
+
+export function parseOutfits(text: string): OutfitBook {
+  const data = JSON.parse(text) as unknown;
+  const raw =
+    data && typeof data === 'object' && Array.isArray((data as { outfits?: unknown }).outfits)
+      ? (data as { outfits: unknown[] }).outfits
+      : [];
+  return { version: 1, outfits: raw.map(normalizeOutfit).filter((o): o is Outfit => o !== null) };
+}
+
+export function serializeOutfits(b: OutfitBook): string {
+  const outfits = [...b.outfits].sort(
+    (a, z) => a.createdAt.localeCompare(z.createdAt) || a.id.localeCompare(z.id),
+  );
+  return JSON.stringify({ version: 1, outfits }, null, 2) + '\n';
+}
+
+/** Order for showing an outfit's pieces, head to toe. */
+export const LAYER_ORDER: Category[] = [
+  'outerwear',
+  'suit',
+  'dress',
+  'top',
+  'bottom',
+  'activewear',
+  'swimwear',
+  'sleepwear',
+  'underwear',
+  'shoes',
+  'bag',
+  'accessory',
+];
+
+export function sortByLayer<T extends { category: Category }>(items: T[]): T[] {
+  return [...items].sort((a, b) => LAYER_ORDER.indexOf(a.category) - LAYER_ORDER.indexOf(b.category));
+}
+
+/** Seasons/occasions an outfit suits, guessed from its items. */
+export function suggestFromItems(items: Item[]): { seasons: Season[]; occasions: Occasion[] } {
+  const common = <T extends string>(lists: T[][], all: readonly T[]): T[] => {
+    const nonEmpty = lists.filter((l) => l.length);
+    if (!nonEmpty.length) return [];
+    const shared = all.filter((v) => nonEmpty.every((l) => l.includes(v)));
+    return shared;
+  };
+  return {
+    seasons: common(items.map((i) => i.seasons), SEASONS),
+    occasions: common(items.map((i) => i.occasions), OCCASIONS),
+  };
+}

@@ -15,7 +15,7 @@ import { CaptureInputs, type CaptureHandle } from './Capture';
 import { Chips, Swatch } from './ItemForm';
 import { go, useApp, useRepoImage } from './hooks';
 import { Icon } from './Icon';
-import { SyncPill } from './SyncPill';
+import { TopBar } from './TopBar';
 import { tagsByUse } from '../lib/tags';
 
 interface Filters {
@@ -123,20 +123,7 @@ export function Home() {
 
   return (
     <div className="page home">
-      <header className="topbar">
-        <div>
-          <h1>Wardrove</h1>
-          <div className="sub">
-            {activeCount} item{activeCount === 1 ? '' : 's'}
-          </div>
-        </div>
-        <div className="topbar-actions">
-          <SyncPill />
-          <button className="icon-btn" aria-label="Settings" onClick={() => go('/settings')}>
-            <Icon name="settings" />
-          </button>
-        </div>
-      </header>
+      <TopBar section="clothes" subtitle={`${activeCount} item${activeCount === 1 ? '' : 's'}`} />
 
       {loadError && (
         <div className="banner error">

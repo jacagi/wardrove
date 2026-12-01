@@ -2,6 +2,7 @@
 //
 // Layout of the data repo:
 //   wardrobe.json        all item metadata (see types.ts)
+//   outfits.json         outfits (combinations of items)
 //   photos/<id>.jpg      full photo (~1600px)
 //   thumbs/<id>.jpg      grid thumbnail (~400px)
 //   README.md
@@ -11,9 +12,20 @@
 // another device is detected and retried instead of overwritten.
 
 import { base64ToBytes, blobToBase64 } from './bytes';
-import { emptyWardrobe, parseWardrobe, serializeWardrobe, type Wardrobe } from './types';
+import {
+  emptyOutfits,
+  emptyWardrobe,
+  parseOutfits,
+  parseWardrobe,
+  serializeOutfits,
+  serializeWardrobe,
+  type Data,
+  type OutfitBook,
+  type Wardrobe,
+} from './types';
 
 export const WARDROBE_PATH = 'wardrobe.json';
+export const OUTFITS_PATH = 'outfits.json';
 const API = 'https://api.github.com';
 
 export class GitHubError extends Error {
@@ -34,6 +46,7 @@ export interface Snapshot {
   /** path -> blob sha, for every file in the repo. */
   paths: Map<string, string>;
   wardrobe: Wardrobe;
+  outfits: OutfitBook;
 }
 
 export interface RepoInfo {
@@ -64,6 +77,7 @@ const README = `# Wardrobe data
 This repository is managed by the **Wardrove** app. Each scan adds a commit.
 
 - \`wardrobe.json\`: every garment and its details (category, colours, seasons, ...)
+- \`outfits.json\`: saved outfits (which garments go together)
 - \`photos/<id>.jpg\`: full-size photo
 - \`thumbs/<id>.jpg\`: thumbnail
 
@@ -194,12 +208,15 @@ export class GitHubStore {
     const paths = new Map<string, string>();
     for (const e of tree.tree) if (e.type === 'blob') paths.set(e.path, e.sha);
 
-    const wsha = paths.get(WARDROBE_PATH);
-    const wardrobe = wsha
-      ? parseWardrobe(new TextDecoder().decode(await this.blobBytes(wsha)))
-      : emptyWardrobe();
+    const text = async (path: string) => {
+      const sha = paths.get(path);
+      return sha ? new TextDecoder().decode(await this.blobBytes(sha)) : undefined;
+    };
+    const [wText, oText] = await Promise.all([text(WARDROBE_PATH), text(OUTFITS_PATH)]);
+    const wardrobe = wText ? parseWardrobe(wText) : emptyWardrobe();
+    const outfits = oText ? parseOutfits(oText) : emptyOutfits();
 
-    this.snapshot = { branch, headSha, treeSha: commit.tree.sha, paths, wardrobe };
+    this.snapshot = { branch, headSha, treeSha: commit.tree.sha, paths, wardrobe, outfits };
     return this.snapshot;
   }
 
@@ -232,12 +249,13 @@ export class GitHubStore {
   }
 
   /**
-   * Apply `mutate` to the latest wardrobe and commit it together with `files`.
-   * If someone else pushed in between, reload and re-apply (up to 4 tries).
+   * Apply `mutate` to the latest data and commit it together with `files`.
+   * Only files that actually change are written. If someone else pushed in
+   * between, reload and re-apply (up to 4 tries).
    */
   async commit(
     message: string,
-    mutate: (w: Wardrobe) => Wardrobe,
+    mutate: (d: Data) => Data,
     files: FileChanges = {},
   ): Promise<Snapshot> {
     // Upload binary blobs once; they are content-addressed so retries reuse them.
@@ -259,16 +277,22 @@ export class GitHubStore {
           ? this.snapshot
           : await this.loadAt(branch, head);
 
-      const next = mutate(structuredClone(snap.wardrobe));
-      const wardrobeSha = await this.createBlob(serializeWardrobe(next));
+      const next = mutate(structuredClone({ wardrobe: snap.wardrobe, outfits: snap.outfits }));
 
-      const entries: { path: string; mode: '100644'; type: 'blob'; sha: string | null }[] = [
-        { path: WARDROBE_PATH, mode: '100644', type: 'blob', sha: wardrobeSha },
-      ];
-      for (const [path, sha] of uploaded) {
+      const changes = new Map(uploaded);
+      const wText = serializeWardrobe(next.wardrobe);
+      if (wText !== serializeWardrobe(snap.wardrobe) || !snap.paths.has(WARDROBE_PATH))
+        changes.set(WARDROBE_PATH, await this.createBlob(wText));
+      const oText = serializeOutfits(next.outfits);
+      if (oText !== serializeOutfits(snap.outfits) && (next.outfits.outfits.length || snap.paths.has(OUTFITS_PATH)))
+        changes.set(OUTFITS_PATH, await this.createBlob(oText));
+
+      const entries: { path: string; mode: '100644'; type: 'blob'; sha: string | null }[] = [];
+      for (const [path, sha] of changes) {
         if (sha === null && !snap.paths.has(path)) continue; // nothing to delete
         entries.push({ path, mode: '100644', type: 'blob', sha });
       }
+      if (!entries.length) return snap; // nothing to commit
 
       const tree = await this.api<{ sha: string }>(`/git/trees`, {
         method: 'POST',
@@ -294,12 +318,18 @@ export class GitHubStore {
       }
 
       const paths = new Map(snap.paths);
-      paths.set(WARDROBE_PATH, wardrobeSha);
-      for (const [path, sha] of uploaded) {
+      for (const [path, sha] of changes) {
         if (sha === null) paths.delete(path);
         else paths.set(path, sha);
       }
-      this.snapshot = { branch, headSha: commit.sha, treeSha: tree.sha, paths, wardrobe: next };
+      this.snapshot = {
+        branch,
+        headSha: commit.sha,
+        treeSha: tree.sha,
+        paths,
+        wardrobe: next.wardrobe,
+        outfits: next.outfits,
+      };
       return this.snapshot;
     }
     throw lastError instanceof Error ? lastError : new GitHubError('Could not save', 409);

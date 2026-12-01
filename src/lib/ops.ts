@@ -1,25 +1,53 @@
-// Pure helpers to turn pending operations into a wardrobe + file changes.
+// Pure helpers to turn pending operations into data + file changes.
 
 import type { FileChanges } from './github';
 import type { PendingOp } from './local';
-import type { Wardrobe } from './types';
+import type { Data } from './types';
 
-export function applyOps(w: Wardrobe, ops: readonly PendingOp[]): Wardrobe {
-  const items = new Map(w.items.map((i) => [i.id, i]));
+export function applyOps(d: Data, ops: readonly PendingOp[]): Data {
+  const items = new Map(d.wardrobe.items.map((i) => [i.id, i]));
+  const outfits = new Map(d.outfits.outfits.map((o) => [o.id, o]));
+  const deletedItems = new Set<string>();
   for (const op of ops) {
-    if (op.kind === 'upsert') items.set(op.item.id, op.item);
-    else items.delete(op.id);
+    switch (op.kind) {
+      case 'upsert':
+        items.set(op.item.id, op.item);
+        deletedItems.delete(op.item.id);
+        break;
+      case 'delete':
+        items.delete(op.id);
+        deletedItems.add(op.id);
+        break;
+      case 'outfit-upsert':
+        outfits.set(op.outfit.id, op.outfit);
+        break;
+      case 'outfit-delete':
+        outfits.delete(op.id);
+        break;
+    }
   }
-  return { version: 1, items: [...items.values()] };
+  // A deleted garment disappears from every outfit that used it.
+  if (deletedItems.size) {
+    for (const [id, o] of outfits) {
+      if (o.itemIds.some((i) => deletedItems.has(i)))
+        outfits.set(id, { ...o, itemIds: o.itemIds.filter((i) => !deletedItems.has(i)) });
+    }
+  }
+  return {
+    wardrobe: { version: 1, items: [...items.values()] },
+    outfits: { version: 1, outfits: [...outfits.values()] },
+  };
 }
 
 export function filesForOps(ops: readonly PendingOp[]): FileChanges {
   const files: FileChanges = {};
   for (const op of ops) {
-    if (op.kind === 'upsert') {
+    if (op.kind === 'upsert' || op.kind === 'outfit-upsert') {
       for (const p of op.removed ?? []) files[p] = null;
-      if (op.photo) files[op.item.photo] = op.photo;
-      if (op.thumb) files[op.item.thumb] = op.thumb;
+      if (op.kind === 'upsert') {
+        if (op.photo) files[op.item.photo] = op.photo;
+        if (op.thumb) files[op.item.thumb] = op.thumb;
+      }
       for (const [p, blob] of Object.entries(op.files ?? {})) files[p] = blob;
     } else {
       for (const p of op.paths) files[p] = null;
@@ -28,17 +56,24 @@ export function filesForOps(ops: readonly PendingOp[]): FileChanges {
   return files;
 }
 
-export function commitMessage(ops: readonly PendingOp[], before: Wardrobe): string {
-  const known = new Set(before.items.map((i) => i.id));
+export function commitMessage(ops: readonly PendingOp[], before: Data): string {
+  const known = new Set([...before.wardrobe.items.map((i) => i.id), ...before.outfits.outfits.map((o) => o.id)]);
   const added: string[] = [];
   const updated: string[] = [];
   let removed = 0;
+  let removedOutfits = 0;
   for (const op of ops) {
     if (op.kind === 'delete') removed++;
-    else if (known.has(op.item.id)) updated.push(op.item.name || op.item.id);
+    else if (op.kind === 'outfit-delete') removedOutfits++;
     else {
-      added.push(op.item.name || op.item.id);
-      known.add(op.item.id);
+      const id = op.kind === 'upsert' ? op.item.id : op.outfit.id;
+      const name =
+        op.kind === 'upsert' ? op.item.name || op.item.id : `outfit "${op.outfit.name || op.outfit.id}"`;
+      if (known.has(id)) updated.push(name);
+      else {
+        added.push(name);
+        known.add(id);
+      }
     }
   }
   const parts: string[] = [];
@@ -47,5 +82,6 @@ export function commitMessage(ops: readonly PendingOp[], before: Wardrobe): stri
   if (added.length) parts.push(`Add ${list(added)}`);
   if (updated.length) parts.push(`Update ${list([...new Set(updated)])}`);
   if (removed) parts.push(`Remove ${removed} item${removed > 1 ? 's' : ''}`);
+  if (removedOutfits) parts.push(`Remove ${removedOutfits} outfit${removedOutfits > 1 ? 's' : ''}`);
   return parts.join('; ') || 'Update wardrobe';
 }

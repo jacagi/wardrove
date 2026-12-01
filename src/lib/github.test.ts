@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 import { GitHubStore, GitHubError } from './github';
 import { applyOps, commitMessage, filesForOps } from './ops';
-import { blankItem, parseWardrobe, serializeWardrobe, type Wardrobe } from './types';
+import {
+  blankItem,
+  blankOutfit,
+  emptyOutfits,
+  parseOutfits,
+  parseWardrobe,
+  serializeWardrobe,
+  type Data,
+} from './types';
 import type { PendingOp } from './local';
 
 const require = createRequire(import.meta.url);
@@ -17,9 +25,9 @@ function setup(opts: { empty?: boolean } = {}) {
 
 const jpeg = (label: string) => new Blob([`fake-jpeg-${label}`], { type: 'image/jpeg' });
 
-const addItem = (name: string): ((w: Wardrobe) => Wardrobe) => (w) => ({
-  ...w,
-  items: [...w.items, { ...blankItem(name.toLowerCase()), name }],
+const addItem = (name: string): ((d: Data) => Data) => (d) => ({
+  ...d,
+  wardrobe: { ...d.wardrobe, items: [...d.wardrobe.items, { ...blankItem(name.toLowerCase()), name }] },
 });
 
 describe('GitHubStore', () => {
@@ -72,12 +80,35 @@ describe('GitHubStore', () => {
     const { gh, store } = setup();
     await store.load();
     await store.commit('Add', addItem('Shirt'), { 'photos/shirt.jpg': jpeg('p') });
-    await store.commit('Remove', (w) => ({ ...w, items: [] }), {
+    await store.commit('Remove', (d) => ({ ...d, wardrobe: { version: 1, items: [] } }), {
       'photos/shirt.jpg': null,
       'thumbs/never-existed.jpg': null,
     });
     expect(gh.readFile('photos/shirt.jpg')).toBeUndefined();
     expect(parseWardrobe(gh.readFile('wardrobe.json')!.toString()).items).toEqual([]);
+  });
+
+  it('stores outfits in outfits.json and only writes files that changed', async () => {
+    const { gh, store } = setup();
+    await store.load();
+    await store.commit('Add shirt', addItem('Shirt'));
+    expect(gh.readFile('outfits.json')).toBeUndefined(); // not created until needed
+    const wardrobeBefore = gh.readFile('wardrobe.json')!.toString();
+    await store.commit('Add outfit', (d) => ({
+      ...d,
+      outfits: { version: 1, outfits: [{ ...blankOutfit('fit-a'), name: 'Work look', itemIds: ['shirt'] }] },
+    }));
+    expect(parseOutfits(gh.readFile('outfits.json')!.toString()).outfits[0].name).toBe('Work look');
+    expect(gh.readFile('wardrobe.json')!.toString()).toBe(wardrobeBefore);
+
+    const other = new GitHubStore({ owner: 'me', repo: 'wardrove-data', token: 'tok', fetch: gh.fetch });
+    const snap = await other.load();
+    expect(snap.outfits.outfits[0].itemIds).toEqual(['shirt']);
+    // A no-op save makes no commit.
+    const commits = gh.log().length;
+    await other.commit('noop', (d) => d);
+    expect(gh.log().length).toBe(commits);
+    expect(emptyOutfits().outfits).toEqual([]);
   });
 
   it('reports bad tokens as 401', async () => {
@@ -107,10 +138,27 @@ describe('outbox ops', () => {
     { kind: 'upsert', item: { ...shirt, name: 'Blue shirt' }, at: 2 },
     { kind: 'delete', id: 'old', paths: ['photos/old.jpg', 'thumbs/old.jpg'], at: 3 },
   ];
-  const before: Wardrobe = { version: 1, items: [{ ...blankItem('old'), name: 'Old' }] };
+  const before: Data = {
+    wardrobe: { version: 1, items: [{ ...blankItem('old'), name: 'Old' }] },
+    outfits: { version: 1, outfits: [{ ...blankOutfit('fit-1'), name: 'Look', itemIds: ['old', 's1'] }] },
+  };
 
   it('applies upserts and deletes in order', () => {
-    expect(applyOps(before, ops).items.map((i) => i.name)).toEqual(['Blue shirt']);
+    expect(applyOps(before, ops).wardrobe.items.map((i) => i.name)).toEqual(['Blue shirt']);
+  });
+
+  it('removes a deleted item from the outfits that used it', () => {
+    expect(applyOps(before, ops).outfits.outfits[0].itemIds).toEqual(['s1']);
+  });
+
+  it('adds and deletes outfits', () => {
+    const outfit = { ...blankOutfit('fit-2'), name: 'Date night', itemIds: ['s1'] };
+    const after = applyOps(before, [
+      { kind: 'outfit-upsert', outfit, at: 1 },
+      { kind: 'outfit-delete', id: 'fit-1', paths: [], at: 2 },
+    ]);
+    expect(after.outfits.outfits.map((o) => o.name)).toEqual(['Date night']);
+    expect(commitMessage([{ kind: 'outfit-upsert', outfit, at: 1 }], before)).toBe('Add outfit "Date night"');
   });
 
   it('collects file writes and deletions', () => {

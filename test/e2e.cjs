@@ -459,6 +459,79 @@ async function main() {
   await page.getByRole('button', { name: 'gift', exact: true }).click();
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
 
+  // 15. Outfits: build one from the wardrobe.
+  await page.goto(BASE);
+  await page.getByRole('button', { name: 'Outfits' }).click();
+  await page.getByRole('heading', { name: 'Save your first outfit' }).waitFor();
+  await page.getByRole('button', { name: 'New outfit' }).first().click();
+  await page.getByRole('button', { name: 'Choose pieces' }).click();
+  await page.getByRole('dialog', { name: 'Choose pieces' }).waitFor();
+  await page.getByRole('button', { name: 'Navy crew-neck t-shirt' }).click();
+  await page.getByRole('button', { name: 'Olive chinos' }).click();
+  await shot('16-picker');
+  await page.getByRole('button', { name: 'Done (2)' }).click();
+  // Seasons/occasions are pre-filled from what the pieces have in common.
+  assert.equal(await page.getByRole('group', { name: 'Seasons' }).getByRole('button', { name: 'Spring' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('group', { name: 'Seasons' }).getByRole('button', { name: 'Winter' }).getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.getByRole('group', { name: 'Occasions' }).getByRole('button', { name: 'Casual' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByLabel('Name').getAttribute('placeholder'), 'Navy crew-neck t-shirt + Olive chinos');
+  await page.getByLabel('Name').fill('Weekend basics');
+  await page.getByLabel('New tag').fill('weekend');
+  await page.getByLabel('New tag').press('Enter');
+  await shot('17-outfit-editor');
+  await page.getByRole('button', { name: 'Save outfit' }).click();
+  await page.getByText('Weekend basics').waitFor();
+  await synced();
+  await shot('18-outfits');
+  let book = JSON.parse(gh.readFile('outfits.json').toString());
+  assert.equal(book.outfits.length, 1);
+  const weekend = book.outfits[0];
+  assert.equal(weekend.name, 'Weekend basics');
+  assert.equal(weekend.itemIds.length, 2);
+  assert.deepEqual(weekend.seasons, ['spring', 'summer']);
+  assert.deepEqual(weekend.tags, ['weekend']);
+  assert.match(gh.log()[0], /^Add outfit "Weekend basics"/);
+
+  // 16. From an item: see its outfits, start a new outfit with it, add a photo.
+  await page.getByRole('button', { name: 'Clothes' }).click();
+  await page.getByText('Olive chinos').click();
+  await page.getByRole('heading', { name: /Outfits/ }).waitFor();
+  await page.getByText('Weekend basics').waitFor();
+  await page.getByRole('button', { name: 'Create outfit with this' }).click();
+  await page.getByRole('button', { name: 'Remove Olive chinos' }).waitFor();
+  await page.getByRole('button', { name: 'Add pieces' }).click();
+  await page.getByRole('button', { name: 'Teal linen shirt' }).click();
+  await page.getByRole('button', { name: 'Done (2)' }).click();
+  await page.getByTestId('add-photo-library').setInputFiles({ name: 'mirror.jpg', mimeType: 'image/jpeg', buffer: images.navy });
+  await page.getByRole('button', { name: 'Photo 1' }).waitFor();
+  await page.getByRole('button', { name: 'Save outfit' }).click();
+  await page.getByRole('button', { name: 'Outfits' }).waitFor();
+  await synced();
+  book = JSON.parse(gh.readFile('outfits.json').toString());
+  assert.equal(book.outfits.length, 2);
+  const second = book.outfits.find((o) => o.id !== weekend.id);
+  assert.equal(second.name, 'Teal linen shirt + Olive chinos');
+  assert.equal(second.photos.length, 1);
+  assert.ok(gh.readFile(second.photos[0].photo), 'outfit photo committed');
+
+  // 17. Edit an outfit (remove a piece), then delete the other one.
+  await page.goto(BASE + '#/outfits');
+  await page.getByText('Weekend basics').click();
+  await page.getByRole('button', { name: 'Remove Olive chinos' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  book = JSON.parse(gh.readFile('outfits.json').toString());
+  assert.equal(book.outfits.find((o) => o.id === weekend.id).itemIds.length, 1);
+  await page.goto(BASE + '#/outfit/' + second.id);
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Delete outfit' }).click();
+  await page.getByText('1 outfit').waitFor();
+  await synced();
+  book = JSON.parse(gh.readFile('outfits.json').toString());
+  assert.deepEqual(book.outfits.map((o) => o.name), ['Weekend basics']);
+  assert.equal(gh.readFile(second.photos[0].photo), undefined, 'outfit photo deleted');
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

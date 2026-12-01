@@ -23,6 +23,7 @@ import {
   withMainPhoto,
   withoutPhoto,
   type Item,
+  type Outfit,
   type PhotoRef,
 } from '../lib/types';
 
@@ -35,6 +36,7 @@ export interface AppState {
   snapshot?: Snapshot;
   /** Remote wardrobe with pending local changes applied. */
   items: Item[];
+  outfits: Outfit[];
   pendingIds: ReadonlySet<string>;
   outboxSize: number;
   syncing: boolean;
@@ -63,6 +65,7 @@ export class App {
       config,
       status: isConfigured(config) ? 'loading' : 'unconfigured',
       items: [],
+      outfits: [],
       pendingIds: new Set(),
       outboxSize: 0,
       syncing: false,
@@ -83,11 +86,19 @@ export class App {
   }
   private recompute(extra: Partial<AppState> = {}) {
     const base = extra.snapshot ?? this.state.snapshot;
-    const items = base ? applyOps(base.wardrobe, this.outbox).items : [];
+    const data = base ? applyOps(base, this.outbox) : undefined;
     const pendingIds = new Set(
-      this.outbox.map((o) => (o.kind === 'upsert' ? o.item.id : o.id)),
+      this.outbox.map((o) =>
+        o.kind === 'upsert' ? o.item.id : o.kind === 'outfit-upsert' ? o.outfit.id : o.id,
+      ),
     );
-    this.set({ ...extra, items, pendingIds, outboxSize: this.outbox.length });
+    this.set({
+      ...extra,
+      items: data?.wardrobe.items ?? [],
+      outfits: data?.outfits.outfits ?? [],
+      pendingIds,
+      outboxSize: this.outbox.length,
+    });
   }
 
   // ---- lifecycle ----------------------------------------------------------
@@ -163,9 +174,10 @@ export class App {
   async imageUrl(path: string): Promise<string | undefined> {
     for (let i = this.outbox.length - 1; i >= 0; i--) {
       const op = this.outbox[i];
-      if (op.kind !== 'upsert') continue;
-      const blob =
-        op.files?.[path] ?? (op.item.photo === path ? op.photo : op.item.thumb === path ? op.thumb : undefined);
+      let blob: Blob | undefined;
+      if (op.kind === 'outfit-upsert') blob = op.files?.[path];
+      else if (op.kind === 'upsert')
+        blob = op.files?.[path] ?? (op.item.photo === path ? op.photo : op.item.thumb === path ? op.thumb : undefined);
       if (blob) return this.urlFor(`local:${op.at}:${path}`, blob);
     }
     const sha = this.state.snapshot?.paths.get(path);
@@ -208,6 +220,20 @@ export class App {
     });
   }
 
+  async saveOutfit(outfit: Outfit, files?: Record<string, Blob>, removed?: string[]) {
+    const updated = { ...outfit, updatedAt: new Date().toISOString() };
+    await this.enqueue({ kind: 'outfit-upsert', outfit: updated, files, removed, at: Date.now() });
+  }
+
+  async deleteOutfit(outfit: Outfit) {
+    await this.enqueue({
+      kind: 'outfit-delete',
+      id: outfit.id,
+      paths: outfit.photos.flatMap((p) => [p.photo, p.thumb]),
+      at: Date.now(),
+    });
+  }
+
   /** Resize photos for an existing item; returns the refs and the files to upload. */
   async preparePhotos(itemId: string, blobs: Blob[]) {
     const refs: PhotoRef[] = [];
@@ -234,10 +260,10 @@ export class App {
     const batch = this.outbox.slice(0, MAX_OPS_PER_COMMIT);
     this.set({ syncing: true });
     try {
-      const before = this.state.snapshot.wardrobe;
+      const before = this.state.snapshot;
       const snapshot = await this.store.commit(
         commitMessage(batch, before),
-        (w) => applyOps(w, batch),
+        (d) => applyOps(d, batch),
         filesForOps(batch),
       );
       // Only appends happen while syncing, so the batch is still at the front.

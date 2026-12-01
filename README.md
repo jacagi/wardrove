@@ -63,6 +63,41 @@ pasting. Tap a thumbnail to view it, **Make main** to use it in the grid, or the
 When you add photos during review, Claude looks at all of them, so a photo of the label can fill
 in brand, material and size.
 
+## Outfits
+
+Switch to **Outfits** at the top of the main screen and tap **+**:
+
+1. **Choose pieces** from your wardrobe (search and category tabs), then tap Done. Pieces are
+   laid out head to toe.
+2. Seasons and occasions are pre-filled from what the pieces have in common; change them if you like.
+3. Optionally add a name (one is suggested), photos of you wearing it, tags and notes.
+
+Each garment's page lists the outfits that use it and has **Create outfit with this**. Deleting a
+garment removes it from its outfits; archived garments stay in outfits, marked "archived".
+
+Outfits are stored in `outfits.json`, separate from `wardrobe.json`:
+
+```json
+{
+  "version": 1,
+  "outfits": [
+    {
+      "id": "fit-2026-12-01-5e6f7a8b",
+      "name": "Weekend basics",
+      "itemIds": ["2026-12-01-1a2b3c4d", "2026-12-01-9c8d7e6f"],
+      "seasons": ["spring", "summer"],
+      "occasions": ["casual"],
+      "tags": ["weekend"],
+      "notes": "",
+      "favorite": false,
+      "photos": [],
+      "createdAt": "2026-12-01T10:00:00.000Z",
+      "updatedAt": "2026-12-01T10:00:00.000Z"
+    }
+  ]
+}
+```
+
 ## Tags
 
 Type a tag and press **Add** (or Enter) to turn it into a chip; tap × to remove it. Tags you
@@ -101,6 +136,7 @@ product being sold.
 
 ```
 wardrobe.json        # { "version": 1, "items": [ … ] }
+outfits.json         # { "version": 1, "outfits": [ … ] } (see Outfits above)
 photos/<id>.jpg      # main photo, max 1600 px (extra photos: photos/<id>-<suffix>.jpg)
 thumbs/<id>.jpg      # thumbnail, max 480 px
 README.md
@@ -173,6 +209,7 @@ place to test.
 ## Roadmap
 
 - [x] Scan and catalogue the wardrobe from the phone
+- [x] Save outfits
 - [ ] Outfit recommender (weather, occasion, what you've worn recently)
 - [ ] Wear log ("worn today")
 - [ ] Optional on-device background removal for cleaner photos

@@ -2,7 +2,8 @@ import { useLayoutEffect, useState } from 'react';
 import { allPhotos, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
 import { app } from '../state/app';
 import { ItemForm } from './ItemForm';
-import { back, useApp } from './hooks';
+import { back, go, useApp } from './hooks';
+import { OutfitList } from './Outfits';
 import { PhotoGallery } from './Photos';
 import { Icon } from './Icon';
 
@@ -22,6 +23,8 @@ export function ItemPage({ id }: { id: string }) {
 
 function ItemEditor({ stored }: { stored: Item }) {
   const [item, setItem] = useState(stored);
+  const { outfits } = useApp();
+  const usedIn = outfits.filter((o) => o.itemIds.includes(stored.id));
   // Photos added in this session (uploaded on save) and repo files to delete.
   const [newFiles, setNewFiles] = useState<Record<string, Blob>>({});
   const [removed, setRemoved] = useState<string[]>([]);
@@ -74,6 +77,16 @@ function ItemEditor({ stored }: { stored: Item }) {
       )}
       <ItemForm item={item} onChange={(next) => setItem(next)} />
 
+      <section className="item-outfits">
+        <h2 className="section">
+          Outfits {usedIn.length > 0 && <span className="count">({usedIn.length})</span>}
+        </h2>
+        {usedIn.length > 0 && <OutfitList outfits={usedIn} />}
+        <button className="btn" onClick={() => go(`/outfit/new/${encodeURIComponent(stored.id)}`)}>
+          <Icon name="layers" /> Create outfit with this
+        </button>
+      </section>
+
       <div className="danger-zone">
         <button
           className="btn"
@@ -87,7 +100,8 @@ function ItemEditor({ stored }: { stored: Item }) {
         <button
           className="btn danger"
           onClick={async () => {
-            if (!confirm(`Delete "${stored.name}" and its photos?`)) return;
+            const note = usedIn.length ? ` It will also be removed from ${usedIn.length} outfit(s).` : '';
+            if (!confirm(`Delete "${stored.name}" and its photos?${note}`)) return;
             await app.deleteItem(stored);
             back();
           }}
