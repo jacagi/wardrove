@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadMyPhoto } from '../lib/local';
+import { loadPoses, type Pose } from '../lib/local';
 import { ENGINES, TryOnError, type EngineId } from '../lib/tryon/types';
 import type { Item, Outfit } from '../lib/types';
 import { app } from '../state/app';
@@ -15,10 +15,45 @@ async function photoBlob(item: Item): Promise<Blob> {
   return (await fetch(url)).blob();
 }
 
+const POSE_KEY = 'wardrove.tryonPose';
+
+function PoseButton(props: { pose: Pose; index: number; on: boolean; onClick: () => void }) {
+  const url = useBlobUrl(props.pose.photo);
+  return (
+    <button
+      className={`pose-img ${props.on ? 'on' : ''}`}
+      aria-label={`Pose ${props.index + 1}`}
+      aria-pressed={props.on}
+      onClick={props.onClick}
+    >
+      {url && <img src={url} alt="" />}
+    </button>
+  );
+}
+
 /** Full-screen "try it on" panel for one garment or a whole outfit. */
 export function TryOnPanel(props: { items: Item[]; target: TryOnTarget; onClose: () => void }) {
   const { config } = useApp();
-  const [me, setMe] = useState<Blob | null | undefined>(undefined);
+  const [poses, setPoses] = useState<Pose[] | undefined>(undefined);
+  const [poseId, setPoseId] = useState<string | undefined>(() => {
+    try {
+      return localStorage.getItem(POSE_KEY) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const pose = poses?.find((p) => p.id === poseId) ?? poses?.[0];
+  // undefined while loading, null when you have no photo yet.
+  const me = poses === undefined ? undefined : (pose?.photo ?? null);
+  const choosePose = (id: string) => {
+    setPoseId(id);
+    setShowBefore(true);
+    try {
+      localStorage.setItem(POSE_KEY, id);
+    } catch {
+      /* ignore */
+    }
+  };
   const hasKey = (id: EngineId) => (ENGINES.find((e) => e.id === id)!.provider === 'fal' ? !!config.falKey : !!config.geminiKey);
   const [engine, setEngine] = useState<EngineId>(() => {
     const prefer: EngineId[] = props.items.length > 1 ? ['gemini', 'bria', 'fashn'] : ['bria', 'fashn', 'gemini'];
@@ -33,7 +68,7 @@ export function TryOnPanel(props: { items: Item[]; target: TryOnTarget; onClose:
   const resultUrl = useBlobUrl(result?.image);
 
   useEffect(() => {
-    void loadMyPhoto().then((p) => setMe(p ?? null));
+    void loadPoses().then(setPoses);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -118,7 +153,7 @@ export function TryOnPanel(props: { items: Item[]; target: TryOnTarget; onClose:
               <Icon name="camera" size={36} />
             </div>
             <h2>Add a photo of yourself</h2>
-            <p>Try-on needs one full-body photo of you. It stays on this phone.</p>
+            <p>Try-on needs a full-body photo of you (add a few poses if you like). It stays on this phone.</p>
             <button className="btn primary big" onClick={() => go('/settings')}>
               Open Settings
             </button>
@@ -144,6 +179,14 @@ export function TryOnPanel(props: { items: Item[]; target: TryOnTarget; onClose:
                 </button>
               )}
             </div>
+
+            {poses && poses.length > 1 && (
+              <div className="tryon-poses" role="group" aria-label="Pose">
+                {poses.map((p, i) => (
+                  <PoseButton key={p.id} pose={p} index={i} on={p.id === pose?.id} onClick={() => choosePose(p.id)} />
+                ))}
+              </div>
+            )}
 
             {error && (
               <div className="banner error" role="alert">

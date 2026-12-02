@@ -99,12 +99,25 @@ export async function clearLocalState() {
 }
 
 // ---------------------------------------------------------------------------
-// Try-on: your full-body photo stays on this device (never committed).
+// Try-on: your full-body photos (poses) stay on this device (never committed).
 
-export async function loadMyPhoto(): Promise<Blob | undefined> {
-  return get<Blob>('myPhoto', state).catch(() => undefined);
+export interface Pose {
+  id: string;
+  photo: Blob;
 }
-export async function saveMyPhoto(photo: Blob | null) {
-  if (photo) await set('myPhoto', photo, state);
-  else await del('myPhoto', state);
+
+export const MAX_POSES = 8;
+
+/** Your try-on photos, default first. */
+export async function loadPoses(): Promise<Pose[]> {
+  const poses = await get<Pose[]>('myPoses', state).catch(() => undefined);
+  if (poses) return poses;
+  // Older versions kept a single photo.
+  const single = await get<Blob>('myPhoto', state).catch(() => undefined);
+  return single ? [{ id: 'pose-1', photo: single }] : [];
+}
+
+export async function savePoses(poses: Pose[]) {
+  await set('myPoses', poses.slice(0, MAX_POSES), state);
+  await del('myPhoto', state).catch(() => undefined);
 }

@@ -935,8 +935,15 @@ async function main() {
     });
   });
   await page.goto(BASE + '#/settings');
-  await page.getByTestId('my-photo-input').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: images.green });
-  await page.getByRole('img', { name: 'Your try-on photo' }).waitFor();
+  // Two poses at once; the first is the default.
+  await page.getByTestId('my-photo-input').setInputFiles([
+    { name: 'me-front.jpg', mimeType: 'image/jpeg', buffer: images.green },
+    { name: 'me-side.jpg', mimeType: 'image/jpeg', buffer: images.red },
+  ]);
+  await page.getByRole('img', { name: 'Your try-on photo 2' }).waitFor();
+  await page.getByRole('button', { name: 'Pose 1 (default)' }).waitFor();
+  await page.getByRole('region', { name: 'Your try-on photos' }).scrollIntoViewIfNeeded();
+  await shot('37-poses');
   await page.getByLabel('Gemini API key').fill('AIza-test');
   await page.getByRole('button', { name: 'Save settings' }).click();
   await page.getByText(/Connected to/).waitFor();
@@ -947,12 +954,14 @@ async function main() {
   await tryon.getByRole('radio', { name: /Whole outfit/ }).waitFor();
   assert.equal(await tryon.getByRole('radio', { name: /Whole outfit/ }).getAttribute('aria-checked'), 'true');
   assert.match(await tryon.getByRole('radio', { name: /Quick/ }).innerText(), /Needs your fal\.ai key/);
+  await tryon.getByRole('button', { name: 'Pose 2' }).click();
   await shot('35-tryon');
   await tryon.getByRole('button', { name: 'Try it on' }).click();
   await tryon.getByRole('img', { name: 'You wearing it' }).waitFor({ timeout: 15000 });
   assert.equal(geminiCalls.length, 1);
   assert.match(geminiCalls[0].url, /models\/gemini-3\.1-flash-image:generateContent\?key=AIza-test$/);
   assert.equal(geminiCalls[0].body.contents[0].parts.filter((p) => p.inline_data).length, 2, 'your photo + 1 piece');
+  assert.equal(await guessColor(geminiCalls[0].body.contents[0].parts[1].inline_data.data), 'red', 'the chosen pose is sent');
   await shot('36-tryon-result');
   await tryon.getByRole('button', { name: 'Save to the outfit' }).click();
   await tryon.getByRole('button', { name: 'Saved' }).waitFor();

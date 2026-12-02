@@ -123,8 +123,9 @@ which charge per image (Wardrove itself is free):
 
 Setup (once), in **Settings**:
 
-1. **Your try-on photo**: a full-body photo of you, facing the camera, in fitted clothes. It stays
-   on your phone (it is not saved to GitHub).
+1. **Your try-on photos**: full-body photos of you, facing the camera, in fitted clothes. Add up
+   to 8 poses and tap one to make it the default. They stay on your phone (they are not saved to
+   GitHub). In the try-on screen, pick the pose to use from the strip under the preview.
 2. **fal.ai key** from <https://fal.ai/dashboard/keys> (add some credit) and/or **Gemini API key**
    from <https://aistudio.google.com/apikey> (image output is not in the free tier, so billing must
    be enabled).

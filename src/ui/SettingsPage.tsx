@@ -3,7 +3,7 @@ import { MODELS, type Config } from '../lib/config';
 import { GEMINI_MODELS } from '../lib/tryon/types';
 import { describeGitHubError } from '../lib/github';
 import { isIOS, isStandalone } from '../lib/platform';
-import { clearBlobCache, loadMyPhoto, saveMyPhoto } from '../lib/local';
+import { MAX_POSES, clearBlobCache, loadPoses, savePoses, type Pose } from '../lib/local';
 import { processPhoto } from '../lib/images';
 import { serializeWardrobe } from '../lib/types';
 import { app } from '../state/app';
@@ -239,7 +239,7 @@ export function SettingsPage() {
 
       <ConfigForm initial={config} onSaved={() => undefined} />
 
-      <MyPhotoCard />
+      <MyPhotosCard />
 
       <section className="card">
         <h2>Data</h2>
@@ -278,38 +278,48 @@ export function SettingsPage() {
   );
 }
 
-/** The full-body photo used for virtual try-on (kept on this device only). */
-function MyPhotoCard() {
-  const [photo, setPhoto] = useState<Blob | null | undefined>(undefined);
+/** Your full-body photos (poses) for virtual try-on, kept on this device only. */
+function MyPhotosCard() {
+  const [poses, setPoses] = useState<Pose[] | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    void loadMyPhoto().then((p) => setPhoto(p ?? null));
+    void loadPoses().then(setPoses);
   }, []);
-  const url = useBlobUrl(photo ?? undefined);
+  const change = async (next: Pose[]) => {
+    setPoses(next);
+    await savePoses(next);
+  };
+  const list = poses ?? [];
+  const full = list.length >= MAX_POSES;
 
   return (
-    <section className="card my-photo" aria-label="Your try-on photo">
-      <h2>Your try-on photo</h2>
+    <section className="card my-photo" aria-label="Your try-on photos">
+      <h2>Your try-on photos</h2>
       <p className="hint-block">
-        A full-body photo, facing the camera, in fitted clothes and good light. It stays on this phone (it is not
-        saved to GitHub) and is only sent to the try-on service when you try something on.
+        Full-body photos of you in different poses, facing the camera, in fitted clothes and good light. They stay on
+        this phone (they are not saved to GitHub) and are only sent to the try-on service when you try something on.
+        Tap a photo to make it the default.
       </p>
       <input
         ref={input}
         type="file"
         accept="image/*"
+        multiple
         hidden
         data-testid="my-photo-input"
         onChange={async (e) => {
-          const file = e.target.files?.[0];
+          const files = Array.from(e.target.files ?? []).slice(0, MAX_POSES - list.length);
           e.target.value = '';
-          if (!file) return;
+          if (!files.length) return;
           setBusy(true);
           try {
-            const { photo: p } = await processPhoto(file);
-            await saveMyPhoto(p);
-            setPhoto(p);
+            const added: Pose[] = [];
+            for (const file of files) {
+              const { photo } = await processPhoto(file);
+              added.push({ id: `pose-${Date.now()}-${added.length}`, photo });
+            }
+            await change([...list, ...added]);
           } catch (err) {
             alert((err as Error).message);
           } finally {
@@ -317,25 +327,42 @@ function MyPhotoCard() {
           }
         }}
       />
-      <div className="my-photo-row">
-        {url ? <img src={url} alt="Your try-on photo" /> : <span className="my-photo-empty"><Icon name="camera" /></span>}
-        <div className="btn-row">
-          <button className="btn" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <span className="spinner" /> : <Icon name="images" />} {photo ? 'Change photo' : 'Add photo'}
+      <div className="poses">
+        {list.map((p, i) => (
+          <PoseThumb
+            key={p.id}
+            pose={p}
+            index={i}
+            onDefault={() => void change([p, ...list.filter((x) => x.id !== p.id)])}
+            onRemove={() => void change(list.filter((x) => x.id !== p.id))}
+          />
+        ))}
+        {!full && (
+          <button className="pose-add" disabled={busy} onClick={() => input.current?.click()}>
+            {busy ? <span className="spinner" /> : <Icon name="plus" size={22} />}
+            <span>{list.length ? 'Add' : 'Add photos'}</span>
           </button>
-          {photo && (
-            <button
-              className="btn danger"
-              onClick={async () => {
-                await saveMyPhoto(null);
-                setPhoto(null);
-              }}
-            >
-              Remove
-            </button>
-          )}
-        </div>
+        )}
       </div>
     </section>
+  );
+}
+
+function PoseThumb(props: { pose: Pose; index: number; onDefault: () => void; onRemove: () => void }) {
+  const url = useBlobUrl(props.pose.photo);
+  return (
+    <div className={`pose ${props.index === 0 ? 'default' : ''}`}>
+      <button
+        className="pose-img"
+        aria-label={props.index === 0 ? `Pose ${props.index + 1} (default)` : `Make pose ${props.index + 1} the default`}
+        onClick={props.onDefault}
+      >
+        {url && <img src={url} alt={`Your try-on photo ${props.index + 1}`} />}
+        {props.index === 0 && <span className="pose-star">★</span>}
+      </button>
+      <button className="pose-remove" aria-label={`Remove pose ${props.index + 1}`} onClick={props.onRemove}>
+        <Icon name="x" size={14} />
+      </button>
+    </div>
   );
 }
