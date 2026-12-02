@@ -472,6 +472,23 @@ export interface BagExtra {
   packed: boolean;
 }
 
+/** One garment to pack for a requirement ("one of the 5 t-shirts"). */
+export interface BagSlot {
+  itemId: string | null;
+  packed: boolean;
+}
+
+/** "I need 5 t-shirts": a label, what counts, and one slot per unit. */
+export interface BagRequirement {
+  id: string;
+  label: string;
+  /** Category the garment must be in ('' = any). */
+  category: Category | '';
+  /** Word the garment's type must contain, e.g. "tshirt" ('' = whole category). */
+  match: string;
+  slots: BagSlot[];
+}
+
 export interface Bag {
   id: string;
   name: string;
@@ -479,6 +496,8 @@ export interface Bag {
   startDate: string;
   endDate: string;
   notes: string;
+  /** "5 × T-shirts"-style needs, each with slots to fill. */
+  requirements: BagRequirement[];
   entries: BagEntry[];
   extras: BagExtra[];
   createdAt: string;
@@ -497,7 +516,18 @@ export function newBagId(now = new Date()): string {
 }
 
 export function blankBag(id: string, now = new Date().toISOString()): Bag {
-  return { id, name: '', startDate: '', endDate: '', notes: '', entries: [], extras: [], createdAt: now, updatedAt: now };
+  return {
+    id,
+    name: '',
+    startDate: '',
+    endDate: '',
+    notes: '',
+    requirements: [],
+    entries: [],
+    extras: [],
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 const isoDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
@@ -518,6 +548,26 @@ export function normalizeBag(raw: unknown): Bag | null {
     seen.add(itemId);
     entries.push({ itemId, qty: clampInt(x.qty, 1, 99, 1), packed: x.packed === true });
   }
+  const requirements: BagRequirement[] = [];
+  for (const q of Array.isArray(r.requirements) ? r.requirements : []) {
+    if (!q || typeof q !== 'object') continue;
+    const x = q as Record<string, unknown>;
+    const slots: BagSlot[] = (Array.isArray(x.slots) ? x.slots : [])
+      .slice(0, 50)
+      .map((sl) => {
+        const y = (sl && typeof sl === 'object' ? sl : {}) as Record<string, unknown>;
+        const itemId = str(y.itemId) || null;
+        return { itemId, packed: itemId !== null && y.packed === true };
+      });
+    if (!slots.length) continue;
+    requirements.push({
+      id: str(x.id) || newItemId(),
+      label: str(x.label).trim() || 'Clothes',
+      category: x.category === '' ? '' : oneOf(x.category, CATEGORIES, 'top'),
+      match: str(x.match).trim().toLowerCase(),
+      slots,
+    });
+  }
   const extras: BagExtra[] = [];
   for (const e of Array.isArray(r.extras) ? r.extras : []) {
     if (!e || typeof e !== 'object') continue;
@@ -533,6 +583,7 @@ export function normalizeBag(raw: unknown): Bag | null {
     notes: str(r.notes),
     entries,
     extras,
+    requirements,
     updatedAt: str(r.updatedAt, base.createdAt),
   };
 }
@@ -553,6 +604,7 @@ export function serializeLuggage(l: Luggage): string {
 
 /** Packed / total counts (quantities count once per line). */
 export function bagProgress(bag: Bag): { packed: number; total: number } {
-  const lines = [...bag.entries, ...bag.extras];
+  // Every slot counts, so an empty slot is "not packed yet".
+  const lines = [...bag.requirements.flatMap((q) => q.slots), ...bag.entries, ...bag.extras];
   return { packed: lines.filter((l) => l.packed).length, total: lines.length };
 }

@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { REQUIREMENT_PRESETS, fillSlots, fitsRequirement, newRequirement, resizeSlots, unitsInBag } from './requirements';
+import { applyOps } from './ops';
+import { bagProgress, blankBag, blankItem, normalizeBag, type Item } from './types';
+
+const preset = (label: string) => REQUIREMENT_PRESETS.find((p) => p.label === label)!;
+const item = (id: string, patch: Partial<Item>): Item => ({ ...blankItem(id), ...patch });
+
+describe('requirements', () => {
+  it('matches garments by category and type', () => {
+    const tees = newRequirement(preset('T-shirts'), 5);
+    expect(tees.slots).toHaveLength(5);
+    expect(fitsRequirement(item('a', { category: 'top', subcategory: 'T-Shirt' }), tees)).toBe(true);
+    expect(fitsRequirement(item('b', { category: 'top', name: 'Navy tee' }), tees)).toBe(true);
+    expect(fitsRequirement(item('c', { category: 'top', subcategory: 'oxford shirt' }), tees)).toBe(false);
+    expect(fitsRequirement(item('c', { category: 'top', subcategory: 'oxford shirt' }), newRequirement(preset('Shirts'), 1))).toBe(true);
+    expect(fitsRequirement(item('d', { category: 'bottom', subcategory: 'jeans' }), newRequirement(preset('Trousers & jeans'), 1))).toBe(true);
+    expect(fitsRequirement(item('e', { category: 'accessory', name: 'Blue socks' }), newRequirement(preset('Socks'), 1))).toBe(true);
+  });
+
+  it('fills empty slots and resizes without losing chosen items', () => {
+    let r = fillSlots(newRequirement(preset('T-shirts'), 3), ['x', 'y']);
+    expect(r.slots.map((s) => s.itemId)).toEqual(['x', 'y', null]);
+    r = resizeSlots(r, 2);
+    expect(r.slots.map((s) => s.itemId)).toEqual(['x', 'y']);
+    r = resizeSlots(r, 4);
+    expect(r.slots.map((s) => s.itemId)).toEqual(['x', 'y', null, null]);
+  });
+
+  it('counts slots in progress and units in the bag', () => {
+    const req = { ...newRequirement(preset('T-shirts'), 3), slots: [{ itemId: 'x', packed: true }, { itemId: 'x', packed: false }, { itemId: null, packed: false }] };
+    const bag = { ...blankBag('b'), requirements: [req], entries: [{ itemId: 'x', qty: 1, packed: false }] };
+    expect(bagProgress(bag)).toEqual({ packed: 1, total: 4 });
+    expect(unitsInBag(bag).get('x')).toBe(3);
+  });
+
+  it('survives a JSON round trip and frees slots of deleted garments', () => {
+    const req = fillSlots(newRequirement(preset('Shoes'), 2), ['boots', 'sneakers']);
+    const bag = normalizeBag(JSON.parse(JSON.stringify({ ...blankBag('b'), requirements: [req, { label: 'Empty', slots: [] }] })))!;
+    expect(bag.requirements).toHaveLength(1);
+    expect(bag.requirements[0]).toMatchObject({ label: 'Shoes', category: 'shoes', match: '' });
+    const after = applyOps(
+      { wardrobe: { version: 1, items: [] }, outfits: { version: 1, outfits: [] }, luggage: { version: 1, bags: [bag] } },
+      [{ kind: 'delete', id: 'boots', paths: [], at: 1 }],
+    );
+    expect(after.luggage.bags[0].requirements[0].slots.map((s) => s.itemId)).toEqual([null, 'sneakers']);
+  });
+});

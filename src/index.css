@@ -1879,3 +1879,145 @@ fieldset.analysing {
 .capture-bar .btn {
   white-space: nowrap;
 }
+
+/* ---- bag requirements -------------------------------------------------- */
+.requirements .section {
+  margin-top: 8px;
+}
+.req {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 12px;
+}
+.req-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.req-title {
+  display: flex;
+  flex-direction: column;
+}
+.req-title .sub {
+  font-size: 13px;
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 8px;
+}
+.slot {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.slot.empty {
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  color: var(--accent);
+}
+.slot.filled {
+  border: 2px solid transparent;
+  background: #fff;
+}
+.slot.filled img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.slot.packed {
+  border-color: var(--accent);
+}
+.slot.packed img {
+  opacity: 0.55;
+}
+.slot-packed {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.slot-warn {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.add-req {
+  width: 100%;
+  margin-top: 4px;
+}
+.req-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.req-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.req-add .btn-row {
+  margin: 0;
+}
+.req-add .btn-row .btn {
+  flex: 1;
+}
+.picker-filter {
+  margin-bottom: 8px;
+}
+.tile-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px calc(16px + var(--safe-bottom));
+  border-radius: 18px 18px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+.sheet .link {
+  align-self: center;
+}
+.scrim.sheet-scrim {
+  z-index: 24;
+}

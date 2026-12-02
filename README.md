@@ -64,6 +64,11 @@ start from a copy of an earlier bag). Inside a bag:
 - Clothes are grouped head to toe. Use − / + for quantities (− on 1 removes the piece).
 - Tap the box to mark something packed; the bar shows your progress. *Hide packed* shows what's
   left; *Unpack all* resets the bag for the trip home.
+- **What to pack**: add requirements like *5 × T-shirts* or *2 × Trousers & jeans* (presets or
+  your own label). Each one gets a button per unit: tap an empty one to choose a garment (only
+  matching clothes are offered, with *Show all clothes* as a fallback), or *Choose N at once*. Tap a
+  filled one to mark it packed, change it or empty it. Empty slots count as not packed yet, and a
+  "!" warns when a garment is used more times than you own it.
 - **Other things** is a free list for the rest (charger, passport, toiletries…).
 
 Changes save as you go, with no Save button. Bags are stored in `luggage.json`. Deleting a garment
@@ -226,7 +231,7 @@ product being sold.
 ```
 wardrobe.json        # { "version": 1, "items": [ … ] }
 outfits.json         # { "version": 1, "outfits": [ … ] } (see Outfits above)
-luggage.json         # { "version": 1, "bags": [ { name, startDate, endDate, entries: [{ itemId, qty, packed }], extras, … } ] }
+luggage.json         # { "version": 1, "bags": [ { name, startDate, endDate, requirements: [{ label, category, match, slots: [{ itemId, packed }] }], entries: [{ itemId, qty, packed }], extras, … } ] }
 photos/<id>.jpg      # main photo, max 1600 px (extra photos: photos/<id>-<suffix>.jpg)
 thumbs/<id>.jpg      # thumbnail, max 480 px
 README.md

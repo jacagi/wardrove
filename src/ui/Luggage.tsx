@@ -20,6 +20,8 @@ import { ItemPicker } from './ItemPicker';
 import { ItemImage } from './ItemThumb';
 import { PageBar } from './ItemPage';
 import { Collage } from './Outfits';
+import { Requirements } from './Requirements';
+import { unitsInBag } from '../lib/requirements';
 import { TopBar } from './TopBar';
 import { SyncPill } from './SyncPill';
 import { go, useApp } from './hooks';
@@ -90,7 +92,15 @@ export function LuggagePage() {
       ) : (
         <div className="bag-list">
           {sorted.map((b) => {
-            const pieces = sortByLayer(b.entries.map((e) => byId.get(e.itemId)).filter((i): i is Item => !!i));
+            // Garments in requirement slots and in the free clothes list (each once).
+            const ids = [
+              ...new Set([
+                ...b.requirements.flatMap((q) => q.slots.map((sl) => sl.itemId).filter((x): x is string => !!x)),
+                ...b.entries.map((e) => e.itemId),
+              ]),
+            ];
+            const pieces = sortByLayer(ids.map((id) => byId.get(id)).filter((i): i is Item => !!i));
+            const units = [...unitsInBag(b).values()].reduce((n, x) => n + x, 0);
             const dates = formatDates(b);
             return (
               <button key={b.id} className="bag-card" onClick={() => go(`/bag/${encodeURIComponent(b.id)}`)}>
@@ -98,7 +108,7 @@ export function LuggagePage() {
                   <div>
                     <div className="bag-name">{b.name || 'Bag'}</div>
                     <div className="sub">
-                      {[dates, `${b.entries.length} clothes`, b.extras.length ? `${b.extras.length} other` : '']
+                      {[dates, `${units} clothes`, b.extras.length ? `${b.extras.length} other` : '']
                         .filter(Boolean)
                         .join(' · ')}
                     </div>
@@ -165,6 +175,13 @@ function NewBag() {
       startDate,
       endDate,
       // Re-use a previous bag's list, everything unpacked.
+      requirements: source
+        ? source.requirements.map((q) => ({
+            ...q,
+            id: newItemId(),
+            slots: q.slots.map((sl) => ({ ...sl, packed: false })),
+          }))
+        : [],
       entries: source ? source.entries.map((x) => ({ ...x, packed: false })) : [],
       extras: source ? source.extras.map((x) => ({ ...x, id: newItemId(), packed: false })) : [],
     };
@@ -304,8 +321,10 @@ function BagView({ bag }: { bag: Bag }) {
         )}
       </section>
 
+      <Requirements bag={bag} byId={byId} update={update} />
+
       <h2 className="section">
-        Clothes <span className="count">({bag.entries.length})</span>
+        {bag.requirements.length ? 'Other clothes' : 'Clothes'} <span className="count">({bag.entries.length})</span>
       </h2>
       {groups.map((g) => (
         <div key={g.cat} className="bag-group">

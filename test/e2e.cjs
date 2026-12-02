@@ -817,6 +817,51 @@ async function main() {
   await page.getByRole('heading', { name: 'Review' }).waitFor();
   await discardDraft();
 
+  // 26. Bag requirements: "5 × T-shirts" with one slot per t-shirt.
+  await page.goto(BASE + '#/luggage');
+  await page.getByText('Lisbon weekend').click();
+  await page.getByRole('button', { name: 'Add a requirement' }).click();
+  await page.getByRole('button', { name: 'T-shirts', exact: true }).click();
+  await page.getByRole('button', { name: 'One more' }).click();
+  await page.getByRole('button', { name: 'One more' }).click();
+  await page.getByRole('button', { name: 'Add 5 t-shirts' }).click();
+  await page.getByText('0/5 chosen').waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Choose T-shirts \d$/ }).count(), 5);
+  // One slot: only t-shirts are offered at first.
+  await page.getByRole('button', { name: 'Choose T-shirts 1' }).click();
+  const tPicker = page.getByRole('dialog', { name: 'T-shirts' });
+  await tPicker.waitFor();
+  assert.equal(await tPicker.getByRole('button', { name: 'Teal linen shirt' }).count(), 0, 'a shirt is not a t-shirt');
+  await tPicker.getByRole('button', { name: 'Navy crew-neck t-shirt' }).click();
+  await page.getByText('1/5 chosen').waitFor();
+  // Several at once, from all clothes.
+  await page.getByRole('button', { name: 'Choose 4 at once' }).click();
+  await tPicker.getByRole('button', { name: 'Show all clothes' }).click();
+  await tPicker.getByRole('button', { name: 'Teal linen shirt' }).click();
+  await tPicker.getByRole('button', { name: 'Done (1/4)' }).click();
+  await page.getByText('2/5 chosen').waitFor();
+  // Mark the first one packed from its slot.
+  await page.getByRole('button', { name: 'T-shirts 1: Navy crew-neck t-shirt' }).click();
+  await page.getByRole('dialog', { name: 'Navy crew-neck t-shirt' }).getByRole('button', { name: 'Packed' }).click();
+  await page.getByRole('button', { name: 'T-shirts 1: Navy crew-neck t-shirt (packed)' }).waitFor();
+  await page.getByRole('button', { name: 'Fewer T-shirts' }).click();
+  await page.getByText('2/4 chosen').waitFor();
+  await page.getByRole('region', { name: 'What to pack' }).scrollIntoViewIfNeeded();
+  await shot('32-requirements');
+  await synced();
+  luggage = JSON.parse(gh.readFile('luggage.json').toString());
+  const req = luggage.bags.find((b) => b.name === 'Lisbon weekend').requirements[0];
+  assert.equal(req.label, 'T-shirts');
+  const navyId = w.items.find((i) => i.name === 'Navy crew-neck t-shirt').id;
+  const tealId = w.items.find((i) => i.name === 'Teal linen shirt').id;
+  assert.deepEqual(req.slots, [
+    { itemId: navyId, packed: true },
+    { itemId: tealId, packed: false },
+    { itemId: null, packed: false },
+    { itemId: null, packed: false },
+  ]);
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

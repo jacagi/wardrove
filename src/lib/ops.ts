@@ -40,8 +40,16 @@ export function applyOps(d: Data, ops: readonly PendingOp[]): Data {
         outfits.set(id, { ...o, itemIds: o.itemIds.filter((i) => !deletedItems.has(i)) });
     }
     for (const [id, b] of bags) {
-      if (b.entries.some((e) => deletedItems.has(e.itemId)))
-        bags.set(id, { ...b, entries: b.entries.filter((e) => !deletedItems.has(e.itemId)) });
+      const inSlots = b.requirements.some((q) => q.slots.some((sl) => sl.itemId && deletedItems.has(sl.itemId)));
+      if (inSlots || b.entries.some((e) => deletedItems.has(e.itemId)))
+        bags.set(id, {
+          ...b,
+          entries: b.entries.filter((e) => !deletedItems.has(e.itemId)),
+          requirements: b.requirements.map((q) => ({
+            ...q,
+            slots: q.slots.map((sl) => (sl.itemId && deletedItems.has(sl.itemId) ? { itemId: null, packed: false } : sl)),
+          })),
+        });
     }
   }
   return {
