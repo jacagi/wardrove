@@ -220,6 +220,15 @@ Type a tag and press **Add** (or Enter) to turn it into a chip; tap × to remove
 already use (and a few common style words) appear as suggestions you can tap. You can filter the
 wardrobe by tag under *Filters → Tags*.
 
+## Appearance
+
+**Settings → Appearance** (saved per device, applied instantly):
+
+- **Theme**: Automatic (follows the phone's light/dark setting), Light or Dark.
+- **Accent colour**: Forest, Navy, Terracotta, Plum, Rose or Graphite, each with a matching
+  shade for dark mode.
+- **Wardrobe grid**: Comfortable (2 columns on a phone) or Compact (3 columns).
+
 ## Scanning tips
 
 - One garment per photo, on a plain background: hanging on a door, or laid flat on a bed or the floor.

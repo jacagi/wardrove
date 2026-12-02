@@ -7,7 +7,7 @@
   --line: #e1dbd0;
   --accent: #2f5d4e;
   --accent-ink: #ffffff;
-  --accent-soft: #dbe8e2;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
   --danger: #b3362f;
   --warn: #a8661b;
   --ok: #2f7d4f;
@@ -21,8 +21,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Dark theme: follows the system unless a theme is chosen in Settings
+   (data-theme on <html>, set by src/lib/appearance.ts). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #151412;
     --surface: #1f1d1a;
     --surface-2: #2a2723;
@@ -31,13 +33,27 @@
     --line: #34302b;
     --accent: #7fbfa6;
     --accent-ink: #10241c;
-    --accent-soft: #24382f;
     --danger: #e0716a;
     --warn: #e0a35a;
     --ok: #7fcf9b;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%);
     color-scheme: dark;
   }
+}
+:root[data-theme='dark'] {
+  --bg: #151412;
+  --surface: #1f1d1a;
+  --surface-2: #2a2723;
+  --text: #f1ede6;
+  --muted: #a39b90;
+  --line: #34302b;
+  --accent: #7fbfa6;
+  --accent-ink: #10241c;
+  --danger: #e0716a;
+  --warn: #e0a35a;
+  --ok: #7fcf9b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  color-scheme: dark;
 }
 
 * {
@@ -2338,4 +2354,52 @@ fieldset.analysing {
 /* Rows of the try-on panel keep their size; the panel scrolls instead. */
 .tryon .picker-body > * {
   flex-shrink: 0;
+}
+
+/* Compact grid (Settings → Appearance): 3 columns on a phone. */
+:root[data-grid='compact'] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+:root[data-grid='compact'] .tile-meta {
+  padding: 6px 7px 7px;
+}
+:root[data-grid='compact'] .tile-name {
+  font-size: 12px;
+}
+@media (max-width: 380px) {
+  :root[data-grid='compact'] .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Appearance settings */
+.accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.accent-swatch {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1.5px var(--line);
+  color: #fff;
+}
+.accent-swatch[aria-checked='true'] {
+  box-shadow: 0 0 0 2.5px var(--text);
+}
+.seg.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.seg.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.appearance .seg button {
+  min-height: 40px;
+  font-weight: 600;
+  font-size: 14px;
 }

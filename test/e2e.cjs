@@ -975,6 +975,47 @@ async function main() {
   assert.ok(!gh.readFile('wardrobe.json').toString().includes('me.jpg'), 'your own photo is not uploaded');
   await page.goto(BASE);
 
+  // 28. Appearance: theme, accent colour and grid size.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(BASE + '#/settings');
+  const look = page.getByRole('region', { name: 'Appearance' });
+  await look.getByRole('button', { name: 'Dark' }).click();
+  const rootStyle = () =>
+    page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.body).backgroundColor,
+      accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      meta: document.querySelector('meta[name="theme-color"]').content,
+    }));
+  let st = await rootStyle();
+  assert.deepEqual([st.theme, st.bg, st.meta], ['dark', 'rgb(21, 20, 18)', '#151412']);
+  await look.getByRole('radio', { name: 'Navy' }).click();
+  st = await rootStyle();
+  assert.equal(st.accent, '#93b3e8', 'dark shade of navy');
+  await look.getByRole('button', { name: 'Compact' }).click();
+  await look.scrollIntoViewIfNeeded();
+  await shot('38-appearance');
+  await look.getByRole('button', { name: 'Light' }).click();
+  st = await rootStyle();
+  assert.deepEqual([st.theme, st.accent], ['light', '#2a4675']);
+  await page.goto(BASE);
+  await page.getByText('Teal linen shirt').waitFor();
+  const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.grid')).gridTemplateColumns.split(' ').length);
+  assert.equal(cols, 3, 'compact grid has 3 columns on a phone');
+  await shot('39-compact-navy');
+  // Survives a reload, then back to the defaults.
+  await page.reload();
+  await page.getByText('Teal linen shirt').waitFor();
+  st = await rootStyle();
+  assert.deepEqual([st.theme, st.accent], ['light', '#2a4675']);
+  await page.goto(BASE + '#/settings');
+  await look.getByRole('button', { name: 'Automatic' }).click();
+  await look.getByRole('radio', { name: 'Forest' }).click();
+  await look.getByRole('button', { name: 'Comfortable' }).click();
+  st = await rootStyle();
+  assert.equal(st.theme, undefined);
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {

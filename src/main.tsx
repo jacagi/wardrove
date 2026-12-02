@@ -4,7 +4,9 @@ import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import App from './App.tsx';
 import { app } from './state/app';
+import { startAppearance } from './lib/appearance';
 
+startAppearance();
 registerSW({ immediate: true });
 void app.start();
 

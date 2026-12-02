@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MODELS, type Config } from '../lib/config';
 import { GEMINI_MODELS } from '../lib/tryon/types';
+import { ACCENTS, loadAppearance, saveAppearance, type AccentId, type Appearance } from '../lib/appearance';
 import { describeGitHubError } from '../lib/github';
 import { isIOS, isStandalone } from '../lib/platform';
 import { MAX_POSES, clearBlobCache, loadPoses, savePoses, type Pose } from '../lib/local';
@@ -237,6 +238,8 @@ export function SettingsPage() {
         )}
       </section>
 
+      <AppearanceCard />
+
       <ConfigForm initial={config} onSaved={() => undefined} />
 
       <MyPhotosCard />
@@ -364,5 +367,60 @@ function PoseThumb(props: { pose: Pose; index: number; onDefault: () => void; on
         <Icon name="x" size={14} />
       </button>
     </div>
+  );
+}
+
+/** Theme, accent colour and grid size (saved on this device, applied instantly). */
+function AppearanceCard() {
+  const [a, setA] = useState(loadAppearance);
+  const change = (patch: Partial<Appearance>) => {
+    const next = { ...a, ...patch };
+    setA(next);
+    saveAppearance(next);
+  };
+  return (
+    <section className="card form appearance" aria-label="Appearance">
+      <h2>Appearance</h2>
+      <div className="field" role="group" aria-label="Theme">
+        <span className="field-label">Theme</span>
+        <div className="seg three">
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <button key={t} className={a.theme === t ? 'on' : ''} aria-pressed={a.theme === t} onClick={() => change({ theme: t })}>
+              {t === 'system' ? 'Automatic' : t === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+        {a.theme === 'system' && <span className="hint-block">Follows your phone&rsquo;s light/dark setting.</span>}
+      </div>
+      <div className="field" role="radiogroup" aria-label="Accent colour">
+        <span className="field-label">Accent colour</span>
+        <div className="accents">
+          {(Object.keys(ACCENTS) as AccentId[]).map((id) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={a.accent === id}
+              aria-label={ACCENTS[id].label}
+              title={ACCENTS[id].label}
+              className="accent-swatch"
+              style={{ background: ACCENTS[id].light }}
+              onClick={() => change({ accent: id })}
+            >
+              {a.accent === id && <Icon name="check" size={18} />}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field" role="group" aria-label="Grid size">
+        <span className="field-label">Wardrobe grid</span>
+        <div className="seg two">
+          {(['comfortable', 'compact'] as const).map((g) => (
+            <button key={g} className={a.grid === g ? 'on' : ''} aria-pressed={a.grid === g} onClick={() => change({ grid: g })}>
+              {g === 'comfortable' ? 'Comfortable' : 'Compact'}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
