@@ -38,6 +38,47 @@ function withExifOrientation(jpeg, orientation) {
   return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1]), len, payload, jpeg.subarray(2)]);
 }
 
+/**
+ * A one-frame Y4M video of a navy T-shirt on a light, slightly noisy floor:
+ * Chromium's fake webcam plays it in a loop.
+ */
+function fakeCameraVideo(file) {
+  const W = 600;
+  const H = 800;
+  const shirt = [[0.25, 0.2], [0.75, 0.2], [0.95, 0.32], [0.84, 0.42], [0.8, 0.82], [0.2, 0.82], [0.16, 0.42], [0.05, 0.32]];
+  const inside = (x, y) => {
+    let c = false;
+    for (let i = 0, j = shirt.length - 1; i < shirt.length; j = i++) {
+      const [xi, yi] = shirt[i];
+      const [xj, yj] = shirt[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  let seed = 7;
+  const noise = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 9) - 4;
+  const rgb = new Uint8Array(W * H * 3);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const [r, g, b] = inside(x / W, y / H) ? [31, 42, 77] : [228 + noise(), 224 + noise(), 216 + noise()];
+      rgb.set([r, g, b], (y * W + x) * 3);
+    }
+  const Y = Buffer.alloc(W * H);
+  const U = Buffer.alloc((W / 2) * (H / 2));
+  const V = Buffer.alloc((W / 2) * (H / 2));
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 3;
+      Y[y * W + x] = Math.round(0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2]);
+      if (x % 2 === 0 && y % 2 === 0) {
+        const k = (y / 2) * (W / 2) + x / 2;
+        U[k] = Math.round(128 - 0.1687 * rgb[i] - 0.3313 * rgb[i + 1] + 0.5 * rgb[i + 2]);
+        V[k] = Math.round(128 + 0.5 * rgb[i] - 0.4187 * rgb[i + 1] - 0.0813 * rgb[i + 2]);
+      }
+    }
+  fs.writeFileSync(file, Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F30:1 Ip A1:1 C420jpeg\nFRAME\n`), Y, U, V]));
+}
+
 /** Width/height from a JPEG's SOF marker. */
 function jpegSize(buf) {
   let i = 2;
@@ -80,7 +121,11 @@ async function main() {
 
   const gh = new FakeGitHub({ owner: 'me', repo: 'wardrove-data', token: 'github_pat_test', empty: true });
   const claudeCalls = [];
-  const browser = await chromium.launch();
+  const video = path.join(require('node:os').tmpdir(), 'wardrove-fake-camera.y4m');
+  fakeCameraVideo(video);
+  const browser = await chromium.launch({
+    args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${video}`],
+  });
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -243,10 +288,11 @@ async function main() {
 
   // Edit a field by hand, then save & scan next.
   await page.getByRole('button', { name: 'Autumn' }).click();
-  page.once('filechooser', () => {}); // the camera opens; we cancel it
+  // The in-app camera opens for the next item; close it.
   await page.getByRole('button', { name: /Save & scan next/ }).click();
-  await page.getByRole('heading', { name: 'Saved' }).waitFor();
-  await page.getByRole('button', { name: 'Back to wardrobe' }).click();
+  await page.getByRole('button', { name: 'Close camera' }).click();
+  await page.getByRole('heading', { name: 'Scan' }).waitFor();
+  await page.goto(BASE);
   await page.getByText('Navy crew-neck t-shirt').waitFor();
   await synced();
   let w = JSON.parse(gh.readFile('wardrobe.json').toString());
@@ -1037,7 +1083,66 @@ async function main() {
   assert.deepEqual(jpegSize(gh.readFile(rotated.photo)), { width: 600, height: 800 }, 'photo saved upright');
   assert.deepEqual(jpegSize(gh.readFile(rotated.thumb)), { width: 360, height: 480 }, 'thumb saved upright');
 
-  const relevantErrors = errors.filter((e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource/.test(e));
+  // 29. Smart camera: live outline of the garment, cut-out on capture, original kept as a second photo.
+  await page.goto(BASE + '#/scan');
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.waitForURL(/#\/camera/);
+  await page.getByText('Outlined.', { exact: false }).waitFor({ timeout: 60000 });
+  await shot('29a-camera');
+  // The overlay really was drawn: the T-shirt's centre is clear, the floor is washed out.
+  const ov = await page.locator('.camera-frame canvas').evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const at = (x, y) => d[(Math.round(y * (c.height - 1)) * c.width + Math.round(x * (c.width - 1))) * 4 + 3];
+    return { centre: at(0.5, 0.55), floor: at(0.5, 0.95) };
+  });
+  assert.ok(ov.centre < 20 && ov.floor > 60, `live overlay ${JSON.stringify(ov)}`);
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  const useCut = page.getByRole('button', { name: 'Use cut-out' });
+  await page.getByText('Tap the piece of clothing').waitFor({ timeout: 30000 });
+  await page.locator('.cutout-busy').waitFor({ state: 'detached', timeout: 30000 });
+  await shot('29b-cutout');
+  // Tapping the floor in "Remove" mode finds nothing to remove; undo is not offered.
+  await page.getByRole('radio', { name: /Remove/ }).click();
+  await page.getByTestId('cutout-frame').click({ position: { x: 5, y: 5 } });
+  await page.locator('.cutout-busy').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await page.getByTestId('cutout-preview').waitFor();
+  await shot('29c-preview');
+  await useCut.click();
+  await page.getByText('to review').waitFor();
+  await page.getByRole('button', { name: /to review/ }).click();
+  await page.getByText('2 photos').waitFor({ timeout: 15000 });
+  await page.locator('.draft-row').filter({ hasText: '2 photos' }).click();
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  await page.getByLabel('Name').fill('Camera tee');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('7 items').waitFor();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  const cam = w.items.find((i) => i.name === 'Camera tee');
+  assert.equal(cam.extraPhotos.length, 1, 'original kept as a second photo');
+  const cutSize = jpegSize(gh.readFile(cam.photo));
+  assert.ok(cutSize.width !== 600 && Math.abs(cutSize.width / cutSize.height - 0.75) < 0.02, `cut-out cropped to 3:4: ${JSON.stringify(cutSize)}`);
+  assert.deepEqual(jpegSize(gh.readFile(cam.extraPhotos[0].photo)), { width: 600, height: 800 }, 'original unchanged');
+
+  // Cut out an existing photo from the item page: it becomes the main photo.
+  await page.getByText('Rotated test').click();
+  await page.getByRole('button', { name: 'Cut out' }).click();
+  await page.locator('.cutout-busy').waitFor({ state: 'detached', timeout: 30000 });
+  await useCut.click();
+  await page.locator('.cutout').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Photo 2' }).waitFor();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  const rot = w.items.find((i) => i.name === 'Rotated test');
+  assert.equal(rot.extraPhotos.length, 1);
+  assert.equal(rot.extraPhotos[0].photo, rotated.photo, 'the original moved behind the cut-out');
+
+  const relevantErrors = errors.filter(
+    // MediaPipe logs its start-up info on the error console.
+    (e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|^INFO: Created TensorFlow Lite/.test(e),
+  );
   assert.deepEqual(relevantErrors, [], 'no page errors');
   console.log('E2E OK. Commits:\n  ' + gh.log().join('\n  '));
   await browser.close();

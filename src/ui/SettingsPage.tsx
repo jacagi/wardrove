@@ -6,6 +6,7 @@ import { describeGitHubError } from '../lib/github';
 import { isIOS, isStandalone } from '../lib/platform';
 import { MAX_POSES, clearBlobCache, loadPoses, savePoses, type Pose } from '../lib/local';
 import { processPhoto } from '../lib/images';
+import { setSmartCamera, smartCameraOn } from '../lib/segment';
 import { serializeWardrobe } from '../lib/types';
 import { app } from '../state/app';
 import { PageBar } from './ItemPage';
@@ -240,6 +241,8 @@ export function SettingsPage() {
 
       <AppearanceCard />
 
+      <CameraCard />
+
       <ConfigForm initial={config} onSaved={() => undefined} />
 
       <MyPhotosCard />
@@ -371,6 +374,32 @@ function PoseThumb(props: { pose: Pose; index: number; onDefault: () => void; on
 }
 
 /** Theme, accent colour and grid size (saved on this device, applied instantly). */
+function CameraCard() {
+  const [on, setOn] = useState(smartCameraOn);
+  return (
+    <section className="card form" aria-label="Camera">
+      <h2>Camera</h2>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setOn(e.target.checked);
+            setSmartCamera(e.target.checked);
+          }}
+        />
+        Smart camera
+      </label>
+      <p className="hint-block">
+        &ldquo;Take photo&rdquo; opens Wardrove&rsquo;s own camera: it outlines the piece of clothing it sees and cuts
+        it out of the background. The cut-out becomes the main photo and the original is kept too. It runs on your
+        phone, free and offline (about 10&nbsp;MB to download the first time). Turn it off to use the iPhone camera
+        directly. Any photo can also be cut out later with &ldquo;Cut out&rdquo; on the photo.
+      </p>
+    </section>
+  );
+}
+
 function AppearanceCard() {
   const [a, setA] = useState(loadAppearance);
   const change = (patch: Partial<Appearance>) => {

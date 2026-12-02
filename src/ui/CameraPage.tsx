@@ -1,0 +1,262 @@
+import { useEffect, useRef, useState } from 'react';
+import { blobAt, type Tap } from '../lib/mask';
+import { confidenceAt, loadSegmenter, paintOverlay, smartCameraOn, setSmartCamera, toCanvas } from '../lib/segment';
+import { app } from '../state/app';
+import { CutoutEditor } from './Cutout';
+import { go, useApp } from './hooks';
+import { Icon } from './Icon';
+
+/** Long edge of the frames used for the live outline: small is fast, and the model works at 512px anyway. */
+const LIVE_EDGE = 320;
+/** At most this many outline updates per second (saves battery). */
+const LIVE_FPS = 5;
+
+type Stage = { kind: 'live' } | { kind: 'edit'; photo: Blob; tap: Tap };
+
+/**
+ * In-app camera: shows a live outline of the garment it recognises, then
+ * lets you fine-tune the cut-out. The cut-out becomes the main photo and the
+ * original is kept as a second photo.
+ */
+export function CameraPage() {
+  const { drafts } = useApp();
+  const video = useRef<HTMLVideoElement>(null);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const fallback = useRef<HTMLInputElement>(null);
+  const [stage, setStage] = useState<Stage>({ kind: 'live' });
+  const [size, setSize] = useState<{ w: number; h: number }>();
+  const [camError, setCamError] = useState<string>();
+  const [model, setModel] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [cut, setCut] = useState(smartCameraOn);
+  const [point, setPoint] = useState<Tap>({ x: 0.5, y: 0.5 });
+  const [found, setFound] = useState(false);
+  const [added, setAdded] = useState(0);
+  const pointRef = useRef(point);
+  useEffect(() => {
+    pointRef.current = point;
+  }, [point]);
+
+  // Start the camera.
+  useEffect(() => {
+    let stream: MediaStream | undefined;
+    let alive = true;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+          audio: false,
+        });
+        if (!alive) return stream.getTracks().forEach((t) => t.stop());
+        const v = video.current!;
+        v.srcObject = stream;
+        await v.play().catch(() => undefined);
+      } catch (e) {
+        const name = (e as DOMException).name;
+        setCamError(
+          name === 'NotAllowedError'
+            ? 'Camera access was blocked. Allow it for this site in Settings → Safari → Camera, or use the iPhone camera instead.'
+            : `The camera could not start (${(e as Error).message || name}).`,
+        );
+      }
+    })();
+    return () => {
+      alive = false;
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  // Load the recogniser in the background while the camera starts.
+  useEffect(() => {
+    if (!cut) return;
+    let alive = true;
+    loadSegmenter().then(
+      () => alive && setModel('ready'),
+      () => alive && setModel('failed'),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [cut]);
+
+  // Live outline loop.
+  useEffect(() => {
+    if (!cut || model !== 'ready' || stage.kind !== 'live' || !size) return;
+    let alive = true;
+    const frameCanvas = document.createElement('canvas');
+    (async () => {
+      while (alive) {
+        const t0 = performance.now();
+        const v = video.current;
+        if (v && v.readyState >= 2) {
+          try {
+            const frame = toCanvas(v, v.videoWidth, v.videoHeight, LIVE_EDGE, frameCanvas);
+            const tap = pointRef.current;
+            const { w, h, conf } = await confidenceAt(frame, tap);
+            const blob = blobAt(conf, w, h, tap);
+            if (!alive) break;
+            const c = overlay.current;
+            if (c && blob) paintOverlay(c, { w, h, alpha: blob }, 0.45);
+            else c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+            setFound(Boolean(blob));
+          } catch {
+            /* a dropped frame is fine */
+          }
+        }
+        const wait = 1000 / LIVE_FPS - (performance.now() - t0);
+        await new Promise((r) => setTimeout(r, Math.max(16, wait)));
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [cut, model, stage.kind, size]);
+
+  const toggleCut = () => {
+    setCut((on) => {
+      setSmartCamera(!on);
+      return !on;
+    });
+    const c = overlay.current;
+    c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+  };
+
+  const keep = (photos: Blob[]) => {
+    // Processing and tagging continue in the background; keep shooting.
+    void app.addPhotoSet(photos[0], photos.slice(1)).catch((e) => alert((e as Error).message));
+    setAdded((n) => n + 1);
+    setStage({ kind: 'live' });
+  };
+
+  const gotPhoto = (photo: Blob, tap: Tap) => {
+    if (cut && model !== 'failed') setStage({ kind: 'edit', photo, tap });
+    else keep([photo]);
+  };
+
+  const shoot = () => {
+    const v = video.current;
+    if (!v || !v.videoWidth) return;
+    const c = toCanvas(v, v.videoWidth, v.videoHeight, 4096);
+    const tap = pointRef.current;
+    c.toBlob(
+      (b) => {
+        c.width = c.height = 0;
+        if (b) gotPhoto(b, tap);
+      },
+      'image/jpeg',
+      0.92,
+    );
+  };
+
+  const onStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setPoint({
+      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+    });
+  };
+
+  const close = () => go('/scan', true);
+  const toReview = drafts.length;
+
+  return (
+    <div className="camera">
+      {/* The editor covers the camera, which stays mounted so the stream keeps running. */}
+      {stage.kind === 'edit' && (
+        <CutoutEditor
+          photo={stage.photo}
+          start={stage.tap}
+          onDone={(cutout) => keep([cutout, stage.photo])}
+          secondary={{ label: 'Keep original', onClick: () => keep([stage.photo]) }}
+          onClose={() => setStage({ kind: 'live' })}
+        />
+      )}
+      <input
+        ref={fallback}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        data-testid="camera-fallback-input"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) gotPhoto(f, { x: 0.5, y: 0.5 });
+        }}
+      />
+      <div className="camera-top">
+        <button className="icon-btn" aria-label="Close camera" onClick={close}>
+          <Icon name="x" />
+        </button>
+        <button
+          className={`chip camera-chip ${cut ? 'on' : ''}`}
+          aria-pressed={cut}
+          onClick={toggleCut}
+          title="Recognise the garment and remove the background"
+        >
+          <Icon name="scissors" size={16} /> Cut-out {cut ? 'on' : 'off'}
+        </button>
+      </div>
+
+      <div className="camera-stage">
+        {camError ? (
+          <div className="camera-error">
+            <Icon name="alert" size={28} />
+            <p>{camError}</p>
+            <button className="btn primary big" onClick={() => fallback.current?.click()}>
+              <Icon name="camera" /> Use the iPhone camera
+            </button>
+          </div>
+        ) : (
+          <div
+            className="camera-frame"
+            style={size ? { aspectRatio: `${size.w} / ${size.h}` } : undefined}
+            onClick={onStageClick}
+            data-testid="camera-frame"
+          >
+            <video
+              ref={video}
+              playsInline
+              muted
+              autoPlay
+              onLoadedMetadata={(e) => setSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
+            />
+            <canvas ref={overlay} className={cut ? '' : 'hidden'} />
+            {cut && <span className="camera-point" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} />}
+          </div>
+        )}
+      </div>
+
+      <p className="camera-hint" role="status">
+        {camError
+          ? ''
+          : !cut
+            ? 'Cut-out is off: photos are kept as they are.'
+            : model === 'loading'
+              ? 'Loading the recogniser (first time only)…'
+              : model === 'failed'
+                ? 'The recogniser could not load. Photos are kept as they are.'
+                : found
+                  ? 'Outlined. Tap a different spot if it picked the wrong thing.'
+                  : 'Point at one piece of clothing, laid flat or hanging.'}
+      </p>
+
+      <div className="camera-bottom">
+        <button className="camera-side" onClick={() => go('/scan')} disabled={!toReview}>
+          {toReview ? (
+            <>
+              <strong>{toReview}</strong>
+              <span>to review</span>
+            </>
+          ) : (
+            <span>{added ? 'Saved' : ''}</span>
+          )}
+        </button>
+        <button className="shutter" aria-label="Take photo" disabled={Boolean(camError) || !size} onClick={shoot} />
+        <button className="camera-side" onClick={() => fallback.current?.click()} aria-label="Use the iPhone camera">
+          <Icon name="camera" />
+          <span>iPhone</span>
+        </button>
+      </div>
+    </div>
+  );
+}

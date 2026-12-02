@@ -3,6 +3,7 @@ import { app } from '../state/app';
 import { go } from './hooks';
 import { Icon } from './Icon';
 import { pasteNewItem } from './usePaste';
+import { liveCameraSupported, smartCameraOn } from '../lib/segment';
 
 export interface CaptureHandle {
   openCamera(): void;
@@ -10,7 +11,8 @@ export interface CaptureHandle {
 }
 
 /**
- * Hidden file inputs for the camera and the photo library.
+ * Hidden file inputs for the camera and the photo library (openCamera opens
+ * the in-app camera instead when it is on).
  * open*() must be called synchronously inside a click handler (browser rule).
  */
 export const CaptureInputs = forwardRef<CaptureHandle, { onAdded?: (ids: string[]) => void }>(
@@ -18,7 +20,8 @@ export const CaptureInputs = forwardRef<CaptureHandle, { onAdded?: (ids: string[
     const cam = useRef<HTMLInputElement>(null);
     const gal = useRef<HTMLInputElement>(null);
     useImperativeHandle(ref, () => ({
-      openCamera: () => cam.current?.click(),
+      // The in-app camera (live outline + cut-out), unless it is switched off.
+      openCamera: () => (smartCameraOn() && liveCameraSupported() ? go('/camera') : cam.current?.click()),
       openGallery: () => gal.current?.click(),
     }));
 

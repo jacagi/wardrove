@@ -363,6 +363,65 @@ export class App {
     return ids;
   }
 
+  /**
+   * One new item from several photos of it (e.g. a cut-out plus the original).
+   * The first is the main photo and the one Claude looks at. Returns the draft id.
+   */
+  async addPhotoSet(main: Blob, extras: Blob[]): Promise<string> {
+    this.set({ processing: this.state.processing + 1 });
+    try {
+      const first = await processPhoto(main);
+      const id = newItemId();
+      const item: Item = blankItem(id);
+      const files: Record<string, Blob> = { [item.photo]: first.photo, [item.thumb]: first.thumb };
+      for (const blob of extras) {
+        try {
+          const { photo, thumb } = await processPhoto(blob);
+          const ref = newPhotoRef(id);
+          files[ref.photo] = photo;
+          files[ref.thumb] = thumb;
+          item.extraPhotos.push(ref);
+        } catch (e) {
+          console.error('Could not process photo', e);
+        }
+      }
+      this.setDrafts([
+        ...this.state.drafts,
+        {
+          id,
+          item,
+          files,
+          aiImages: { [item.photo]: first.aiImage },
+          tagStatus: this.state.config.anthropicKey ? 'pending' : 'skipped',
+          touched: [],
+          createdAt: Date.now(),
+        },
+      ]);
+      this.pumpTagging();
+      return id;
+    } catch (e) {
+      console.error('Could not process photo', e);
+      throw new Error('That image could not be read. Try another one.');
+    } finally {
+      this.set({ processing: this.state.processing - 1 });
+    }
+  }
+
+  /** Put a cut-out in front of a draft's photos (the original stays as an extra photo). */
+  async addDraftCutout(id: string, blob: Blob) {
+    const p = await processPhoto(blob);
+    const ref = newPhotoRef(id);
+    this.patchDraft(id, (d) => {
+      const withNew = { ...d.item, extraPhotos: [...d.item.extraPhotos, ref] };
+      return {
+        ...d,
+        files: { ...d.files, [ref.photo]: p.photo, [ref.thumb]: p.thumb },
+        aiImages: { ...d.aiImages, [ref.photo]: p.aiImage },
+        item: withMainPhoto(withNew, allPhotos(withNew).length - 1),
+      };
+    });
+  }
+
   updateDraft(id: string, item: Item, touchedField?: string) {
     this.patchDraft(id, (d) => ({
       ...d,

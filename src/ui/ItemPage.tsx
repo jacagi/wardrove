@@ -79,6 +79,11 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
           }
         }}
         onMakeMain={(i) => setItem((it) => withMainPhoto(it, i))}
+        onCutout={async (blob) => {
+          const { refs, files } = await app.preparePhotos(item.id, [blob]);
+          setNewFiles((f) => ({ ...f, ...files }));
+          setItem((it) => withMainPhoto({ ...it, extraPhotos: [...it.extraPhotos, ...refs] }, allPhotos(it).length));
+        }}
       />
       <button className="btn tryon-btn" onClick={onTryOn}>
         <Icon name="sparkle" /> Try it on

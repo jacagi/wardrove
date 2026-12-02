@@ -216,6 +216,7 @@ export function DraftPage({ id }: { id: string }) {
         onAdd={(blobs) => app.addDraftPhotos(id, blobs)}
         onRemove={(i) => app.removeDraftPhoto(id, i)}
         onMakeMain={(i) => app.setDraftMainPhoto(id, i)}
+        onCutout={hasPhoto ? (blob) => app.addDraftCutout(id, blob) : undefined}
       />
       {!hasPhoto && (
         <p className="hint-block photo-hint">

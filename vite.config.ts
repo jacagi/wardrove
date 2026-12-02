@@ -1,12 +1,19 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { readFileSync } from 'node:fs'
+
+// Version of the on-device segmenter runtime, used to bust its cache on upgrades.
+const mediapipe = JSON.parse(
+  readFileSync(new URL('./node_modules/@mediapipe/tasks-vision/package.json', import.meta.url), 'utf8'),
+).version as string
 
 // Served from https://<owner>.github.io/<repo>/ on GitHub Pages.
 const base = process.env.BASE_PATH ?? '/wardrove/'
 
 export default defineConfig({
   base,
+  define: { __MEDIAPIPE_VERSION__: JSON.stringify(mediapipe) },
   plugins: [
     react(),
     VitePWA({
@@ -46,6 +53,16 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // GitHub and Anthropic API calls must never be served from the SW cache.
         navigateFallbackDenylist: [/^\/api\//],
+        // The garment recogniser (model + runtime, ~20 MB) is too big to
+        // precache: it is cached the first time the camera uses it.
+        globIgnores: ['**/segment/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith(`${base}segment/`),
+            handler: 'CacheFirst',
+            options: { cacheName: 'segmenter', expiration: { maxEntries: 6 } },
+          },
+        ],
       },
     }),
   ],

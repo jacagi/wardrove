@@ -229,6 +229,30 @@ wardrobe by tag under *Filters → Tags*.
   shade for dark mode.
 - **Wardrobe grid**: Comfortable (2 columns on a phone) or Compact (3 columns).
 
+## Smart camera (cut-out on the phone)
+
+**Take photo** opens Wardrove's own camera. It recognises the piece of clothing in front of it
+and outlines it live; tap a different spot if it picks the wrong thing (the sofa instead of the
+jumper). After you press the shutter you get the **cut-out editor**:
+
+- **Pick**: tap the garment to select it.
+- **Add**: tap a part that is missing (a sleeve, a strap).
+- **Remove**: tap something that should not be there (a bit of sofa or floor).
+- **Preview** shows exactly what will be saved: the garment on white, framed 3:4.
+
+**Use cut-out** keeps the cut-out as the main photo and the original as the second photo;
+**Keep original** skips it. The camera stays open so you can go through a pile of clothes, and
+the counter at the bottom left takes you to the ones waiting for review.
+
+Any existing photo can be cut out too: **Cut out** on the photo of an item or of a scan in review.
+
+It runs entirely on the phone (MediaPipe's interactive segmenter, "magic touch", in
+WebAssembly): free, private and offline. The recogniser (about 20 MB, less over the network)
+downloads the first time and is then cached. Works best with the garment on a background of a
+different colour; on a similar one, use **Add**/**Remove** or the Mac/PC script below.
+Turn it off in **Settings → Camera → Smart camera** to use the iPhone camera directly (the
+**iPhone** button in the camera does that for a single photo too, e.g. to use zoom or flash).
+
 ## Scanning tips
 
 - One garment per photo, on a plain background: hanging on a door, or laid flat on a bed or the floor.
@@ -319,11 +343,12 @@ The vocabularies (categories, colours, patterns, seasons, occasions) are defined
 [`src/lib/types.ts`](src/lib/types.ts). `wardrobe.json` can be edited by hand. The app ignores
 unknown values and fills in missing fields.
 
-## Cleaning photo backgrounds (free)
+## Cleaning photo backgrounds in bulk (free)
 
 [`scripts/remove-backgrounds.py`](scripts/remove-backgrounds.py) cuts each garment's main photo
 out onto a white background using open-source models that run locally (rembg: ISNet + BiRefNet-lite),
-with no API costs. The clean photo becomes the main one and the original stays as the second photo.
+with no API costs. These bigger models are a bit more precise than the phone's
+[smart camera](#smart-camera-cut-out-on-the-phone). The clean photo becomes the main one and the original stays as the second photo.
 Photos that already have a plain background are skipped. Run it on a clone of the data repo,
 check the before/after sheet, then commit:
 
@@ -355,6 +380,7 @@ place to test.
 | `src/lib/github.ts` | Git Data API storage: load the repo tree, one atomic commit per save, retry on top of concurrent commits |
 | `src/lib/tagger.ts` | Claude vision call with a JSON-schema structured output for the item fields |
 | `src/lib/images.ts` | Resize/compress photos on the phone (photo, thumbnail, AI copy) |
+| `src/lib/segment.ts`, `src/lib/mask.ts` | On-device garment cut-out: MediaPipe segmenter (model and runtime served from `public/segment/`), mask clean-up, 3:4 crop |
 | `src/lib/webimage.ts`, `public/share-target.js` | Photos from shop websites: clipboard, image address, Android share target |
 | `src/lib/local.ts` | IndexedDB: image cache, offline outbox, scan drafts |
 | `src/state/app.ts` | App state, background sync loop, tagging queue |
@@ -369,4 +395,4 @@ place to test.
 - [x] Virtual try-on (fal.ai, Gemini)
 - [ ] Outfit recommender (weather, occasion, what you've worn recently)
 - [ ] Wear log ("worn today")
-- [ ] Optional on-device background removal for cleaner photos
+- [x] On-device garment recognition and background removal

@@ -3,6 +3,7 @@ import type { PhotoRef } from '../lib/types';
 import { readClipboard } from '../lib/webimage';
 import { useBlobUrl, useRepoImage } from './hooks';
 import { Icon } from './Icon';
+import { CutoutEditor } from './Cutout';
 
 /** URL for a photo path: a local (not yet uploaded) blob if there is one, else the repo copy. */
 function usePhotoUrl(path: string, local: Record<string, Blob>, version?: unknown) {
@@ -51,12 +52,15 @@ export function PhotoGallery(props: {
   /** Photos are optional (outfits): allow zero and removing the last one. */
   optional?: boolean;
   emptyText?: string;
+  /** Offer "Cut out": the cut-out of the shown photo is added as the new main photo. */
+  onCutout?: (blob: Blob) => Promise<void>;
 }) {
   const { photos, local, version } = props;
   const [selected, setSelected] = useState(0);
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [cutting, setCutting] = useState<Blob>();
   const cam = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLInputElement>(null);
   const sel = Math.max(0, Math.min(selected, photos.length - 1));
@@ -79,6 +83,18 @@ export function PhotoGallery(props: {
     }
   };
 
+  const startCutout = async () => {
+    if (!current) return;
+    setError(undefined);
+    try {
+      const blob = local[current.photo] ?? (url ? await (await fetch(url)).blob() : undefined);
+      if (!blob) throw new Error('The photo is still loading.');
+      setCutting(blob);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   const onFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
@@ -87,6 +103,17 @@ export function PhotoGallery(props: {
 
   return (
     <div className="gallery">
+      {cutting && props.onCutout && (
+        <CutoutEditor
+          photo={cutting}
+          onDone={async (blob) => {
+            await props.onCutout!(blob);
+            setCutting(undefined);
+            setSelected(0);
+          }}
+          secondary={{ label: 'Cancel', onClick: () => setCutting(undefined) }}
+        />
+      )}
       <input
         ref={cam}
         type="file"
@@ -114,7 +141,7 @@ export function PhotoGallery(props: {
       ) : (
         <div className="photo">
           {url ? <img src={url} alt={props.alt ?? ''} /> : <div className="skeleton fill" />}
-          {canRemove && (
+          {(canRemove || props.onCutout) && (
             <div className="photo-tools">
               {photos.length < 2 ? (
                 <span />
@@ -134,18 +161,27 @@ export function PhotoGallery(props: {
                   <Icon name="star" size={16} /> Main photo
                 </span>
               )}
-              <button
-                type="button"
-                className="photo-tool"
-                aria-label="Remove this photo"
-                onClick={() => {
-                  if (!confirm('Remove this photo?')) return;
-                  props.onRemove(sel);
-                  setSelected(Math.max(0, sel - 1));
-                }}
-              >
-                <Icon name="trash" size={16} />
-              </button>
+              <span className="photo-tools-right">
+                {props.onCutout && (
+                  <button type="button" className="photo-tool" onClick={() => void startCutout()}>
+                    <Icon name="scissors" size={16} /> Cut out
+                  </button>
+                )}
+                {canRemove && (
+                  <button
+                    type="button"
+                    className="photo-tool"
+                    aria-label="Remove this photo"
+                    onClick={() => {
+                      if (!confirm('Remove this photo?')) return;
+                      props.onRemove(sel);
+                      setSelected(Math.max(0, sel - 1));
+                    }}
+                  >
+                    <Icon name="trash" size={16} />
+                  </button>
+                )}
+              </span>
             </div>
           )}
         </div>
