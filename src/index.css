@@ -2633,3 +2633,104 @@ fieldset.analysing {
 .shutter:disabled {
   opacity: 0.4;
 }
+
+/* ---- Photo editor -------------------------------------------------------- */
+.edit-stage {
+  padding: 8px 16px;
+  overflow: hidden;
+}
+.edit-frame {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--line), var(--shadow);
+  touch-action: none;
+  cursor: grab;
+}
+.edit-frame img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+.edit-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 55%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 55%) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+}
+.edit-tools {
+  gap: 12px;
+}
+.edit-tabs button,
+.edit-aspects button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.edit-aspects {
+  grid-template-columns: repeat(4, 1fr);
+  flex: none;
+}
+.edit-panel {
+  display: grid;
+  gap: 10px;
+  min-height: 196px;
+  align-content: start;
+}
+.edit-buttons {
+  display: flex;
+  gap: 8px;
+}
+.edit-buttons .btn {
+  min-width: 48px;
+  justify-content: center;
+}
+.edit-buttons .btn:last-child {
+  margin-left: auto;
+}
+.edit-slider {
+  display: grid;
+  gap: 2px;
+}
+.edit-slider-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.edit-slider-value {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  padding: 2px 4px;
+}
+.edit-slider-value:not(:disabled) {
+  color: var(--accent);
+  text-decoration: underline dotted;
+}
+.edit-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 28px;
+}
+.edit-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}

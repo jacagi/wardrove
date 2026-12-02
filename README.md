@@ -103,6 +103,18 @@ pasting. Tap a thumbnail to view it, **Make main** to use it in the grid, or the
 When you add photos during review, Claude looks at all of them, so a photo of the label can fill
 in brand, material and size.
 
+## Editing photos
+
+**Edit** on any photo (item, scan in review or outfit) opens a simple editor:
+
+- **Frame**: rotate left/right, flip, shape (Original, 3:4, Square, 4:3), **Size** (zoom in, or
+  below 100% to shrink the photo inside a white border), **Straighten** (±15°, with a grid).
+  Drag the photo to move it, pinch to resize; **Centre** puts it back in the middle.
+- **Light**: brightness, contrast and colour. Tap a value to reset it.
+
+**Save photo** replaces that photo with the edited copy (press **Save changes** on an item or
+outfit to keep it). **Reset** undoes everything in the editor.
+
 ## Several of the same
 
 If you own identical units of something (a pack of socks, three plain white t-shirts), keep them as
@@ -380,6 +392,7 @@ place to test.
 | `src/lib/github.ts` | Git Data API storage: load the repo tree, one atomic commit per save, retry on top of concurrent commits |
 | `src/lib/tagger.ts` | Claude vision call with a JSON-schema structured output for the item fields |
 | `src/lib/images.ts` | Resize/compress photos on the phone (photo, thumbnail, AI copy) |
+| `src/lib/photoEdit.ts`, `src/ui/PhotoEditor.tsx` | Photo editor: frame, rotate, straighten, flip, size, light (CSS preview, same maths on canvas when saving) |
 | `src/lib/segment.ts`, `src/lib/mask.ts` | On-device garment cut-out: MediaPipe segmenter (model and runtime served from `public/segment/`), mask clean-up, 3:4 crop |
 | `src/lib/webimage.ts`, `public/share-target.js` | Photos from shop websites: clipboard, image address, Android share target |
 | `src/lib/local.ts` | IndexedDB: image cache, offline outbox, scan drafts |

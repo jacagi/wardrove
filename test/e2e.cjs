@@ -732,8 +732,11 @@ async function main() {
   await page.locator('.repair-banner').waitFor({ state: 'detached' });
   await page.goto(BASE);
   await synced();
-  w = JSON.parse(gh.readFile('wardrobe.json').toString());
-  chinos = w.items.find((i) => i.name === 'Olive chinos');
+  // The reload can show "Synced" a moment before the outbox resumes: wait for the data itself.
+  const chinosNow = () =>
+    JSON.parse(gh.readFile('wardrobe.json').toString()).items.find((i) => i.name === 'Olive chinos');
+  await waitFor(() => chinosNow().condition === 'good', 'chinos marked fixed');
+  chinos = chinosNow();
   assert.deepEqual([chinos.condition, chinos.damage], ['good', '']);
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -1138,6 +1141,38 @@ async function main() {
   const rot = w.items.find((i) => i.name === 'Rotated test');
   assert.equal(rot.extraPhotos.length, 1);
   assert.equal(rot.extraPhotos[0].photo, rotated.photo, 'the original moved behind the cut-out');
+
+  // 30. Photo editor: square frame, quarter turn, resize, straighten, brighter. The edit replaces the photo.
+  const before = rot.photo;
+  await page.getByText('Rotated test').click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByTestId('edit-frame').waitFor();
+  await page.getByRole('radio', { name: 'Square' }).click();
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await page.getByRole('slider', { name: /Size/ }).fill('0.8');
+  await page.getByRole('slider', { name: /Straighten/ }).fill('5');
+  // Drag the photo a little.
+  const fb = await page.getByTestId('edit-frame').boundingBox();
+  await page.mouse.move(fb.x + fb.width / 2, fb.y + fb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(fb.x + fb.width / 2 + 30, fb.y + fb.height / 2 + 10, { steps: 4 });
+  await page.mouse.up();
+  await shot('30a-photo-editor-frame');
+  await page.getByRole('tab', { name: 'Light' }).click();
+  await page.getByRole('slider', { name: /Brightness/ }).fill('1.2');
+  await page.getByRole('button', { name: 'Reset brightness' }).waitFor();
+  await shot('30b-photo-editor-light');
+  await page.getByRole('button', { name: 'Save photo' }).click();
+  await page.locator('.photo-editor').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  const edited = w.items.find((i) => i.name === 'Rotated test');
+  assert.notEqual(edited.photo, before, 'edited copy saved as a new file');
+  assert.equal(edited.extraPhotos.length, 1, 'still two photos');
+  const sq = jpegSize(gh.readFile(edited.photo));
+  assert.equal(sq.width, sq.height, `square photo ${JSON.stringify(sq)}`);
+  assert.ok(!gh.readFile(before), 'the replaced photo was deleted');
 
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.

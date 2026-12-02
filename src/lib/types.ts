@@ -209,6 +209,16 @@ export function withoutPhoto(item: Item, index: number): { item: Item; removed?:
   return { item: { ...item, photo: main.photo, thumb: main.thumb, extraPhotos: rest }, removed };
 }
 
+/** Swap the photo at `index` for another (e.g. an edited copy), keeping its place. */
+export function withReplacedPhoto(item: Item, index: number, ref: PhotoRef): { item: Item; replaced?: PhotoRef } {
+  const list = allPhotos(item);
+  if (index < 0 || index >= list.length) return { item };
+  const replaced = list[index];
+  list[index] = ref;
+  const [main, ...rest] = list;
+  return { item: { ...item, photo: main.photo, thumb: main.thumb, extraPhotos: rest }, replaced };
+}
+
 /** Put the photo at `index` first (main photo). */
 export function withMainPhoto(item: Item, index: number): Item {
   const list = allPhotos(item);

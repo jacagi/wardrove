@@ -4,6 +4,7 @@ import { readClipboard } from '../lib/webimage';
 import { useBlobUrl, useRepoImage } from './hooks';
 import { Icon } from './Icon';
 import { CutoutEditor } from './Cutout';
+import { PhotoEditor } from './PhotoEditor';
 
 /** URL for a photo path: a local (not yet uploaded) blob if there is one, else the repo copy. */
 function usePhotoUrl(path: string, local: Record<string, Blob>, version?: unknown) {
@@ -54,6 +55,8 @@ export function PhotoGallery(props: {
   emptyText?: string;
   /** Offer "Cut out": the cut-out of the shown photo is added as the new main photo. */
   onCutout?: (blob: Blob) => Promise<void>;
+  /** Offer "Edit": the edited copy replaces the photo at that index. */
+  onReplace?: (index: number, blob: Blob) => Promise<void>;
 }) {
   const { photos, local, version } = props;
   const [selected, setSelected] = useState(0);
@@ -61,6 +64,7 @@ export function PhotoGallery(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [cutting, setCutting] = useState<Blob>();
+  const [editing, setEditing] = useState<{ blob: Blob; index: number }>();
   const cam = useRef<HTMLInputElement>(null);
   const lib = useRef<HTMLInputElement>(null);
   const sel = Math.max(0, Math.min(selected, photos.length - 1));
@@ -83,13 +87,14 @@ export function PhotoGallery(props: {
     }
   };
 
-  const startCutout = async () => {
+  /** The shown photo as a blob (local copy, or the cached repo image). */
+  const currentBlob = async (then: (blob: Blob) => void) => {
     if (!current) return;
     setError(undefined);
     try {
       const blob = local[current.photo] ?? (url ? await (await fetch(url)).blob() : undefined);
       if (!blob) throw new Error('The photo is still loading.');
-      setCutting(blob);
+      then(blob);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -103,6 +108,16 @@ export function PhotoGallery(props: {
 
   return (
     <div className="gallery">
+      {editing && props.onReplace && (
+        <PhotoEditor
+          photo={editing.blob}
+          onSave={async (blob) => {
+            await props.onReplace!(editing.index, blob);
+            setEditing(undefined);
+          }}
+          onCancel={() => setEditing(undefined)}
+        />
+      )}
       {cutting && props.onCutout && (
         <CutoutEditor
           photo={cutting}
@@ -141,7 +156,7 @@ export function PhotoGallery(props: {
       ) : (
         <div className="photo">
           {url ? <img src={url} alt={props.alt ?? ''} /> : <div className="skeleton fill" />}
-          {(canRemove || props.onCutout) && (
+          {(canRemove || props.onCutout || props.onReplace) && (
             <div className="photo-tools">
               {photos.length < 2 ? (
                 <span />
@@ -158,12 +173,21 @@ export function PhotoGallery(props: {
                 </button>
               ) : (
                 <span className="photo-tool static">
-                  <Icon name="star" size={16} /> Main photo
+                  <Icon name="star" size={16} /> Main
                 </span>
               )}
               <span className="photo-tools-right">
-                {props.onCutout && (
-                  <button type="button" className="photo-tool" onClick={() => void startCutout()}>
+                {props.onReplace && (
+                <button
+                  type="button"
+                  className="photo-tool"
+                  onClick={() => void currentBlob((blob) => setEditing({ blob, index: sel }))}
+                >
+                  <Icon name="edit" size={16} /> Edit
+                </button>
+              )}
+              {props.onCutout && (
+                  <button type="button" className="photo-tool" onClick={() => void currentBlob(setCutting)}>
                     <Icon name="scissors" size={16} /> Cut out
                   </button>
                 )}

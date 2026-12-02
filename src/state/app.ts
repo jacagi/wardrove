@@ -22,6 +22,7 @@ import {
   newItemId,
   newPhotoRef,
   withMainPhoto,
+  withReplacedPhoto,
   withoutPhoto,
   type Item,
   type Bag,
@@ -419,6 +420,22 @@ export class App {
         aiImages: { ...d.aiImages, [ref.photo]: p.aiImage },
         item: withMainPhoto(withNew, allPhotos(withNew).length - 1),
       };
+    });
+  }
+
+  /** Swap a draft's photo for an edited copy. */
+  async replaceDraftPhoto(id: string, index: number, blob: Blob) {
+    const p = await processPhoto(blob);
+    const ref = newPhotoRef(id);
+    this.patchDraft(id, (d) => {
+      const { item, replaced } = withReplacedPhoto(d.item, index, ref);
+      if (!replaced) return d;
+      const files = { ...d.files, [ref.photo]: p.photo, [ref.thumb]: p.thumb };
+      const aiImages = { ...d.aiImages, [ref.photo]: p.aiImage };
+      delete files[replaced.photo];
+      delete files[replaced.thumb];
+      delete aiImages[replaced.photo];
+      return { ...d, item, files, aiImages };
     });
   }
 

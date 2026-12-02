@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { CONDITION_LABELS, LET_GO_LABELS, allPhotos, needsFixing, withMainPhoto, withoutPhoto, type Item } from '../lib/types';
+import { CONDITION_LABELS, LET_GO_LABELS, allPhotos, needsFixing, withMainPhoto, withReplacedPhoto, withoutPhoto, type Item, type PhotoRef } from '../lib/types';
 import { app } from '../state/app';
 import { ItemForm } from './ItemForm';
 import { back, go, useApp } from './hooks';
@@ -44,6 +44,20 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
     await app.saveItem({ ...item, needsReview: false, ...patch }, newFiles, removed);
   };
 
+  /** Forget a photo file that is no longer used: drop it if not uploaded yet, else delete it on save. */
+  const dropFile = (gone: PhotoRef) => {
+    if (newFiles[gone.photo]) {
+      setNewFiles((f) => {
+        const copy = { ...f };
+        delete copy[gone.photo];
+        delete copy[gone.thumb];
+        return copy;
+      });
+    } else {
+      setRemoved((r) => [...r, gone.photo, gone.thumb]);
+    }
+  };
+
   const undo = () => {
     setItem(stored);
     setNewFiles({});
@@ -67,16 +81,15 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
           const { item: next, removed: gone } = withoutPhoto(item, i);
           if (!gone) return;
           setItem(next);
-          if (newFiles[gone.photo]) {
-            setNewFiles((f) => {
-              const copy = { ...f };
-              delete copy[gone.photo];
-              delete copy[gone.thumb];
-              return copy;
-            });
-          } else {
-            setRemoved((r) => [...r, gone.photo, gone.thumb]);
-          }
+          dropFile(gone);
+        }}
+        onReplace={async (i, blob) => {
+          const { refs, files } = await app.preparePhotos(item.id, [blob]);
+          const { item: next, replaced } = withReplacedPhoto(item, i, refs[0]);
+          if (!replaced) return;
+          setNewFiles((f) => ({ ...f, ...files }));
+          setItem(next);
+          dropFile(replaced);
         }}
         onMakeMain={(i) => setItem((it) => withMainPhoto(it, i))}
         onCutout={async (blob) => {

@@ -13,6 +13,7 @@ import {
   type Occasion,
   type Outfit,
   type Season,
+  type PhotoRef,
 } from '../lib/types';
 import { tagsByUse } from '../lib/tags';
 import { app } from '../state/app';
@@ -274,6 +275,20 @@ function OutfitEditor({ stored, withItem, onTryOn }: { stored?: Outfit; withItem
   const [newFiles, setNewFiles] = useState<Record<string, Blob>>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
+
+  /** Forget a photo file that is no longer used: drop it if not uploaded yet, else delete it on save. */
+  const dropFile = (gone: PhotoRef) => {
+    if (newFiles[gone.photo]) {
+      setNewFiles((f) => {
+        const copy = { ...f };
+        delete copy[gone.photo];
+        delete copy[gone.thumb];
+        return copy;
+      });
+    } else {
+      setRemoved((r) => [...r, gone.photo, gone.thumb]);
+    }
+  };
   const knownTags = useMemo(() => tagsByUse(outfits), [outfits]);
 
   const pieces = piecesOf(outfit, byId);
@@ -416,16 +431,15 @@ function OutfitEditor({ stored, withItem, onTryOn }: { stored?: Outfit; withItem
               const gone = outfit.photos[i];
               if (!gone) return;
               setOutfit((o) => ({ ...o, photos: o.photos.filter((_, j) => j !== i) }));
-              if (newFiles[gone.photo]) {
-                setNewFiles((f) => {
-                  const copy = { ...f };
-                  delete copy[gone.photo];
-                  delete copy[gone.thumb];
-                  return copy;
-                });
-              } else {
-                setRemoved((r) => [...r, gone.photo, gone.thumb]);
-              }
+              dropFile(gone);
+            }}
+            onReplace={async (i, blob) => {
+              const gone = outfit.photos[i];
+              if (!gone) return;
+              const { refs, files } = await app.preparePhotos(outfit.id, [blob]);
+              setNewFiles((f) => ({ ...f, ...files }));
+              setOutfit((o) => ({ ...o, photos: o.photos.map((p, j) => (j === i ? refs[0] : p)) }));
+              dropFile(gone);
             }}
             onMakeMain={(i) =>
               setOutfit((o) => {
