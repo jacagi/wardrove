@@ -180,6 +180,7 @@ async function main() {
   }
 
   const page = await ctx.newPage();
+  currentPage = page;
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message + '\n' + e.stack));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -770,23 +771,29 @@ async function main() {
     await page.getByRole('button', { name: 'More ways to add' }).click();
     await page.getByRole('menuitem', { name: 'Paste from clipboard' }).click();
   };
-  const discardDraft = async () => {
+  const discardDraft = async (what) => {
     page.once('dialog', (d) => d.accept());
     await page.getByRole('button', { name: 'Discard' }).click();
-    await page.goto(BASE);
+    // Navigate inside the app like a person would (page.goto(BASE) would reload
+    // the page, racing the draft's removal from local storage).
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    await page.getByRole('button', { name: 'More ways to add' }).waitFor();
+    assert.equal(await page.getByText(/waiting\s+for review/).count(), 0, `a draft was left behind after: ${what}`);
   };
   await copyImage();
   await pasteFromMenu();
   await page.getByRole('heading', { name: 'Review' }).waitFor();
   await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
   await shot('31-paste-photo');
-  await discardDraft();
+  await discardDraft('paste photo');
 
   await page.evaluate((t) => navigator.clipboard.writeText(t), '```json\n{"wardrove":1,"items":[{"name":"Grey scarf","category":"accessory","colors":["grey"]}]}\n```');
   await pasteFromMenu();
   await page.getByText('Details from Claude chat').waitFor();
   assert.equal(await page.getByLabel('Name').inputValue(), 'Grey scarf');
-  await discardDraft();
+  await discardDraft('paste Claude answer');
 
   await page.evaluate((t) => navigator.clipboard.writeText(t), 'Look: https://shop.example/p/scarf-123');
   await pasteFromMenu();
@@ -815,7 +822,7 @@ async function main() {
     document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
   });
   await page.getByRole('heading', { name: 'Review' }).waitFor();
-  await discardDraft();
+  await discardDraft('keyboard paste');
 
   // 26. Bag requirements: "5 × T-shirts" with one slot per t-shirt.
   await page.goto(BASE + '#/luggage');
@@ -891,8 +898,11 @@ async function main() {
 }
 
 let server;
-main().catch((e) => {
+let currentPage;
+main().catch(async (e) => {
   console.error(e);
+  // Leave a screenshot of the failure next to the others.
+  if (shots && currentPage) await currentPage.screenshot({ path: path.join(shots, 'FAILED.png') }).catch(() => {});
   server?.kill();
   process.exit(1);
 });
