@@ -22,6 +22,7 @@ import { PageBar } from './ItemPage';
 import { PhotoGallery } from './Photos';
 import { TagInput } from './TagInput';
 import { ItemPicker } from './ItemPicker';
+import { TryOnPanel } from './TryOn';
 import { TopBar } from './TopBar';
 import { back, go, useApp, useRepoImage } from './hooks';
 import { Icon } from './Icon';
@@ -232,6 +233,9 @@ export function OutfitEditorPage({ id, withItem }: { id: string; withItem?: stri
   const { outfits, status } = useApp();
   const isNew = id === 'new';
   const stored = isNew ? undefined : outfits.find((o) => o.id === id);
+  const { items } = useApp();
+  // Kept here, outside the editor, so the try-on panel stays open when its result is saved.
+  const [trying, setTrying] = useState(false);
   if (!isNew && !stored) {
     return (
       <div className="page">
@@ -240,10 +244,23 @@ export function OutfitEditorPage({ id, withItem }: { id: string; withItem?: stri
       </div>
     );
   }
-  return <OutfitEditor key={stored ? stored.id + stored.updatedAt : 'new'} stored={stored} withItem={withItem} />;
+  const pieces = stored ? piecesOf(stored, new Map(items.map((i) => [i.id, i]))) : [];
+  return (
+    <>
+      <OutfitEditor
+        key={stored ? stored.id + stored.updatedAt : 'new'}
+        stored={stored}
+        withItem={withItem}
+        onTryOn={() => setTrying(true)}
+      />
+      {trying && stored && (
+        <TryOnPanel items={pieces} target={{ kind: 'outfit', outfit: stored }} onClose={() => setTrying(false)} />
+      )}
+    </>
+  );
 }
 
-function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string }) {
+function OutfitEditor({ stored, withItem, onTryOn }: { stored?: Outfit; withItem?: string; onTryOn: () => void }) {
   const { items, outfits } = useApp();
   const byId = useItemsById();
   const [outfit, setOutfit] = useState<Outfit>(() => {
@@ -341,6 +358,11 @@ function OutfitEditor({ stored, withItem }: { stored?: Outfit; withItem?: string
             <span>{pieces.length ? 'Add pieces' : 'Choose pieces'}</span>
           </button>
         </div>
+        {stored && pieces.length > 0 && (
+          <button className="btn tryon-btn" onClick={onTryOn}>
+            <Icon name="sparkle" /> Try on this outfit
+          </button>
+        )}
         {missing > 0 && (
           <p className="hint-block">
             {missing} piece{missing > 1 ? 's are' : ' is'} no longer in your wardrobe.

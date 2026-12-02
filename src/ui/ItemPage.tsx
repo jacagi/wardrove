@@ -7,11 +7,14 @@ import { OutfitList } from './Outfits';
 import { PhotoGallery } from './Photos';
 import { SimilarSection } from './Similar';
 import { GoesWithSection } from './GoesWith';
+import { TryOnPanel } from './TryOn';
 import { Icon } from './Icon';
 
 export function ItemPage({ id }: { id: string }) {
   const { items, status } = useApp();
   const stored = items.find((i) => i.id === id);
+  // Kept here, outside the editor, so the try-on panel stays open when its result is saved.
+  const [trying, setTrying] = useState(false);
   if (!stored) {
     return (
       <div className="page">
@@ -20,10 +23,15 @@ export function ItemPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <ItemEditor key={stored.id + stored.updatedAt} stored={stored} />;
+  return (
+    <>
+      <ItemEditor key={stored.id + stored.updatedAt} stored={stored} onTryOn={() => setTrying(true)} />
+      {trying && <TryOnPanel items={[stored]} target={{ kind: 'item', item: stored }} onClose={() => setTrying(false)} />}
+    </>
+  );
 }
 
-function ItemEditor({ stored }: { stored: Item }) {
+function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) {
   const [item, setItem] = useState(stored);
   const { outfits } = useApp();
   const usedIn = outfits.filter((o) => o.itemIds.includes(stored.id));
@@ -72,6 +80,9 @@ function ItemEditor({ stored }: { stored: Item }) {
         }}
         onMakeMain={(i) => setItem((it) => withMainPhoto(it, i))}
       />
+      <button className="btn tryon-btn" onClick={onTryOn}>
+        <Icon name="sparkle" /> Try it on
+      </button>
       {needsFixing(stored.condition) && (
         <div className="banner warn repair-banner">
           <Icon name="wrench" />

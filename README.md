@@ -110,6 +110,30 @@ one item and set **How many?** on its page. The grid shows ×3, and the header c
 pieces. Bags warn when you pack more than you own ("You have 1"). A Claude answer for a "5-pack"
 comes in with quantity 5.
 
+## Virtual try-on
+
+See a garment or a whole outfit on you before wearing it. It uses your own keys for two services,
+which charge per image (Wardrove itself is free):
+
+| Option | Service | Price (approx.) | Good for |
+| --- | --- | --- | --- |
+| **Quick** | fal.ai: Bria virtual try-on | $0.04 per image | Up to 3 pieces at once, cheapest |
+| **Best quality** | fal.ai: FASHN v1.6 | $0.075 per piece | Tops, bottoms, dresses; keeps logos and prints best |
+| **Whole outfit** | Google Gemini (Nano Banana 2 / 2.1) | $0.03–0.07 per image | Everything in one image, shoes and accessories too |
+
+Setup (once), in **Settings**:
+
+1. **Your try-on photo**: a full-body photo of you, facing the camera, in fitted clothes. It stays
+   on your phone (it is not saved to GitHub).
+2. **fal.ai key** from <https://fal.ai/dashboard/keys> (add some credit) and/or **Gemini API key**
+   from <https://aistudio.google.com/apikey> (image output is not in the free tier, so billing must
+   be enabled).
+
+Then tap **Try it on** on a garment, or **Try on this outfit** on a saved outfit, pick an option,
+and wait a few seconds. Save the result to the garment's or outfit's photos, share it, or try again.
+Your photo and the garment photos are sent to the service you pick. Photos uploaded to fal.ai are
+set to expire after one hour.
+
 ## Goes with
 
 Every garment's page has a **Goes with** section: the pieces from other categories (bottoms, shoes,
@@ -332,6 +356,7 @@ place to test.
 - [x] Save outfits
 - [x] Luggage / packing lists
 - [x] Duplicate warning and "Goes with" suggestions
+- [x] Virtual try-on (fal.ai, Gemini)
 - [ ] Outfit recommender (weather, occasion, what you've worn recently)
 - [ ] Wear log ("worn today")
 - [ ] Optional on-device background removal for cleaner photos

@@ -97,3 +97,14 @@ export async function clearLocalState() {
   await del('outbox', state);
   await del('drafts', state);
 }
+
+// ---------------------------------------------------------------------------
+// Try-on: your full-body photo stays on this device (never committed).
+
+export async function loadMyPhoto(): Promise<Blob | undefined> {
+  return get<Blob>('myPhoto', state).catch(() => undefined);
+}
+export async function saveMyPhoto(photo: Blob | null) {
+  if (photo) await set('myPhoto', photo, state);
+  else await del('myPhoto', state);
+}

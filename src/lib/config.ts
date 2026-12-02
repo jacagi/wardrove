@@ -14,6 +14,11 @@ export interface Config {
   branch: string;
   anthropicKey: string;
   model: string;
+  /** fal.ai key for virtual try-on (CatVTON, FASHN). */
+  falKey: string;
+  /** Google AI Studio (Gemini API) key for whole-outfit try-on. */
+  geminiKey: string;
+  geminiModel: string;
 }
 
 const KEY = 'wardrove.config.v1';
@@ -32,6 +37,9 @@ export function defaultConfig(): Config {
     branch: '',
     anthropicKey: '',
     model: MODELS[0].id,
+    falKey: '',
+    geminiKey: '',
+    geminiModel: 'gemini-3.1-flash-image',
   };
 }
 

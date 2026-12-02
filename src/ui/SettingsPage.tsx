@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MODELS, type Config } from '../lib/config';
+import { GEMINI_MODELS } from '../lib/tryon/types';
 import { describeGitHubError } from '../lib/github';
 import { isIOS, isStandalone } from '../lib/platform';
-import { clearBlobCache } from '../lib/local';
+import { clearBlobCache, loadMyPhoto, saveMyPhoto } from '../lib/local';
+import { processPhoto } from '../lib/images';
 import { serializeWardrobe } from '../lib/types';
 import { app } from '../state/app';
 import { PageBar } from './ItemPage';
-import { go, useApp } from './hooks';
+import { go, useApp, useBlobUrl } from './hooks';
 import { Icon } from './Icon';
 
 function ConfigForm({ initial, onSaved, firstRun }: { initial: Config; onSaved: () => void; firstRun?: boolean }) {
@@ -104,6 +106,55 @@ function ConfigForm({ initial, onSaved, firstRun }: { initial: Config; onSaved: 
         </select>
       </label>
 
+      {!firstRun && (
+        <>
+          <h2>Virtual try-on (optional)</h2>
+          <p className="hint-block">
+            See clothes on you before wearing them. Uses your own keys and is paid per image to these services:{' '}
+            <a href="https://fal.ai/dashboard/keys" target="_blank" rel="noreferrer">
+              fal.ai
+            </a>{' '}
+            (single garments) and{' '}
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
+              Google AI Studio
+            </a>{' '}
+            (whole outfits). Your photo and the garment photos are sent to them. Keys stay on this device.
+          </p>
+          <label className="field">
+            <span className="field-label">fal.ai key</span>
+            <input
+              className="input"
+              type="password"
+              autoComplete="off"
+              placeholder="key-id:key-secret"
+              value={c.falKey}
+              onChange={(e) => set({ falKey: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Gemini API key</span>
+            <input
+              className="input"
+              type="password"
+              autoComplete="off"
+              placeholder="AIza…"
+              value={c.geminiKey}
+              onChange={(e) => set({ geminiKey: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">Gemini model</span>
+            <select className="input" value={c.geminiModel} onChange={(e) => set({ geminiModel: e.target.value })}>
+              {GEMINI_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+
       {msg && <div className={`banner ${msg.ok ? 'ok' : 'error'}`}>{msg.text}</div>}
       <button className="btn primary big" disabled={busy}>
         {busy ? <span className="spinner" /> : <Icon name="check" />} {firstRun ? 'Connect' : 'Save settings'}
@@ -188,6 +239,8 @@ export function SettingsPage() {
 
       <ConfigForm initial={config} onSaved={() => undefined} />
 
+      <MyPhotoCard />
+
       <section className="card">
         <h2>Data</h2>
         <div className="btn-row">
@@ -222,5 +275,67 @@ export function SettingsPage() {
         </button>
       </section>
     </div>
+  );
+}
+
+/** The full-body photo used for virtual try-on (kept on this device only). */
+function MyPhotoCard() {
+  const [photo, setPhoto] = useState<Blob | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    void loadMyPhoto().then((p) => setPhoto(p ?? null));
+  }, []);
+  const url = useBlobUrl(photo ?? undefined);
+
+  return (
+    <section className="card my-photo" aria-label="Your try-on photo">
+      <h2>Your try-on photo</h2>
+      <p className="hint-block">
+        A full-body photo, facing the camera, in fitted clothes and good light. It stays on this phone (it is not
+        saved to GitHub) and is only sent to the try-on service when you try something on.
+      </p>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        data-testid="my-photo-input"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          setBusy(true);
+          try {
+            const { photo: p } = await processPhoto(file);
+            await saveMyPhoto(p);
+            setPhoto(p);
+          } catch (err) {
+            alert((err as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+      <div className="my-photo-row">
+        {url ? <img src={url} alt="Your try-on photo" /> : <span className="my-photo-empty"><Icon name="camera" /></span>}
+        <div className="btn-row">
+          <button className="btn" disabled={busy} onClick={() => input.current?.click()}>
+            {busy ? <span className="spinner" /> : <Icon name="images" />} {photo ? 'Change photo' : 'Add photo'}
+          </button>
+          {photo && (
+            <button
+              className="btn danger"
+              onClick={async () => {
+                await saveMyPhoto(null);
+                setPhoto(null);
+              }}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

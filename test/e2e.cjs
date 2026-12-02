@@ -920,6 +920,52 @@ async function main() {
   ]);
   await page.goto(BASE);
 
+  // 27. Virtual try-on (Gemini, faked): your photo + key in Settings, try on an outfit, save the result.
+  const geminiCalls = [];
+  await ctx.route('https://generativelanguage.googleapis.com/**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
+    geminiCalls.push({ url: req.url(), body: JSON.parse(req.postData()) });
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors(req), 'content-type': 'application/json' },
+      body: JSON.stringify({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ inlineData: { mimeType: 'image/jpeg', data: images.teal.toString('base64') } }] } }],
+      }),
+    });
+  });
+  await page.goto(BASE + '#/settings');
+  await page.getByTestId('my-photo-input').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: images.green });
+  await page.getByRole('img', { name: 'Your try-on photo' }).waitFor();
+  await page.getByLabel('Gemini API key').fill('AIza-test');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await page.getByText(/Connected to/).waitFor();
+  await page.goto(BASE + '#/outfits');
+  await page.getByText('Weekend basics').click();
+  await page.getByRole('button', { name: 'Try on this outfit' }).click();
+  const tryon = page.getByRole('dialog', { name: 'Try on' });
+  await tryon.getByRole('radio', { name: /Whole outfit/ }).waitFor();
+  assert.equal(await tryon.getByRole('radio', { name: /Whole outfit/ }).getAttribute('aria-checked'), 'true');
+  assert.match(await tryon.getByRole('radio', { name: /Quick/ }).innerText(), /Needs your fal\.ai key/);
+  await shot('35-tryon');
+  await tryon.getByRole('button', { name: 'Try it on' }).click();
+  await tryon.getByRole('img', { name: 'You wearing it' }).waitFor({ timeout: 15000 });
+  assert.equal(geminiCalls.length, 1);
+  assert.match(geminiCalls[0].url, /models\/gemini-3\.1-flash-image:generateContent\?key=AIza-test$/);
+  assert.equal(geminiCalls[0].body.contents[0].parts.filter((p) => p.inline_data).length, 2, 'your photo + 1 piece');
+  await shot('36-tryon-result');
+  await tryon.getByRole('button', { name: 'Save to the outfit' }).click();
+  await tryon.getByRole('button', { name: 'Saved' }).waitFor();
+  await tryon.getByRole('button', { name: 'Close' }).click();
+  await page.goto(BASE + '#/outfits');
+  await synced();
+  book = JSON.parse(gh.readFile('outfits.json').toString());
+  const tried = book.outfits.find((o) => o.name === 'Weekend basics');
+  assert.equal(tried.photos.length, 1);
+  assert.ok(gh.readFile(tried.photos[0].photo), 'try-on photo committed');
+  assert.ok(!gh.readFile('wardrobe.json').toString().includes('me.jpg'), 'your own photo is not uploaded');
+  await page.goto(BASE);
+
   // 12. iPhone-style photo: pixels stored landscape + EXIF "rotate 90°" must be saved upright.
   await page.emulateMedia({ colorScheme: 'light' });
   const sideways = await (async () => {
