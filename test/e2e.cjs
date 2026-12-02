@@ -730,9 +730,10 @@ async function main() {
   await page.locator('.repair-banner').getByText('At the tailor').waitFor();
   await page.getByRole('button', { name: 'Fixed' }).click();
   await page.locator('.repair-banner').waitFor({ state: 'detached' });
-  await page.goto(BASE);
+  // Navigate in the app: a reload straight after the tap could cut off the save to IndexedDB.
+  await page.getByRole('button', { name: 'Back' }).click();
   await synced();
-  // The reload can show "Synced" a moment before the outbox resumes: wait for the data itself.
+  // "Synced" can show a moment before the last change is queued: wait for the data itself.
   const chinosNow = () =>
     JSON.parse(gh.readFile('wardrobe.json').toString()).items.find((i) => i.name === 'Olive chinos');
   await waitFor(() => chinosNow().condition === 'good', 'chinos marked fixed');
@@ -1185,6 +1186,57 @@ async function main() {
   const sq = jpegSize(gh.readFile(edited.photo));
   assert.equal(sq.width, sq.height, `square photo ${JSON.stringify(sq)}`);
   assert.ok(!gh.readFile(before), 'the replaced photo was deleted');
+
+  // 31. Tags and types: Claude gets the vocabulary; the form fixes types and tags; tidy-up and rename everywhere.
+  assert.match(claudeCalls[0].body.messages[0].content.find((c) => c.type === 'text').text, /Tags say what the item is LIKE[\s\S]*Formality, 1-5/);
+  await page.goto(BASE);
+  await page.getByText('Olive chinos').first().click();
+  await page.getByRole('textbox', { name: 'Type', exact: true }).fill('Khakis');
+  await page.getByRole('button', { name: 'Use “chinos”' }).waitFor();
+  await page.getByLabel('New tag').fill('cosy');
+  await page.getByLabel('New tag').press('Enter');
+  await page.getByText('“cosy” added as “cozy”.').waitFor();
+  await page.getByLabel('New tag').fill('winter');
+  await page.getByLabel('New tag').press('Enter');
+  await page.getByText('“winter” is a season').waitFor();
+  await page.getByRole('button', { name: 'Browse all tags' }).click();
+  await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'preppy' }).click();
+  await shot('31a-tag-picker');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  let chinos2 = w.items.find((i) => i.name === 'Olive chinos');
+  assert.equal(chinos2.subcategory, 'Khakis');
+  assert.ok(chinos2.tags.includes('cozy') && chinos2.tags.includes('preppy') && !chinos2.tags.includes('winter'), JSON.stringify(chinos2.tags));
+  assert.ok(chinos2.seasons.includes('winter'), 'winter moved to seasons');
+
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('button', { name: /Manage tags and types · \d+ to tidy/ }).click();
+  await page.getByText('Type “Khakis” → “chinos”').waitFor();
+  await shot('31b-tidy');
+  await page.getByRole('button', { name: /Apply all/ }).click();
+  await page.getByText('Everything is consistent.').waitFor();
+  await waitFor(() => JSON.parse(gh.readFile('wardrobe.json').toString()).items.every((i) => i.subcategory === i.subcategory.toLowerCase()), 'tidy-up synced');
+  w = JSON.parse(gh.readFile('wardrobe.json').toString());
+  chinos2 = w.items.find((i) => i.name === 'Olive chinos');
+  assert.equal(chinos2.subcategory, 'chinos');
+  assert.ok(w.items.every((i) => i.subcategory === i.subcategory.toLowerCase()), 'types tidied');
+
+  // Rename "cozy" to "soft" everywhere, then remove "gift" and undo.
+  await page.getByRole('group', { name: 'Feel' }).getByRole('button', { name: /^cozy/ }).click();
+  await page.getByLabel('New name for tag cozy').fill('soft');
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByRole('group', { name: 'Feel' }).getByRole('button', { name: /^soft/ }).waitFor();
+  await page.getByRole('group', { name: 'Your own tags' }).getByRole('button', { name: /^gift/ }).click();
+  await page.getByRole('button', { name: /Remove from all/ }).click();
+  await page.getByText('Removed “gift”').waitFor();
+  await shot('31c-tags');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('group', { name: 'Your own tags' }).getByRole('button', { name: /^gift/ }).waitFor();
+  await waitFor(() => {
+    const items = JSON.parse(gh.readFile('wardrobe.json').toString()).items;
+    return items.some((i) => i.tags.includes('gift')) && !items.some((i) => i.tags.includes('cozy'));
+  }, 'tag renamed, removal undone');
 
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.

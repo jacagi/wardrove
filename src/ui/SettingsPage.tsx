@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MODELS, type Config } from '../lib/config';
 import { GEMINI_MODELS } from '../lib/tryon/types';
 import { ACCENTS, loadAppearance, saveAppearance, type AccentId, type Appearance } from '../lib/appearance';
@@ -7,6 +7,7 @@ import { isIOS, isStandalone } from '../lib/platform';
 import { MAX_POSES, clearBlobCache, loadPoses, savePoses, type Pose } from '../lib/local';
 import { processPhoto } from '../lib/images';
 import { setSmartCamera, smartCameraOn } from '../lib/segment';
+import { tidyItem } from '../lib/vocab';
 import { serializeWardrobe } from '../lib/types';
 import { app } from '../state/app';
 import { PageBar } from './ItemPage';
@@ -243,6 +244,8 @@ export function SettingsPage() {
 
       <CameraCard />
 
+      <TagsCard />
+
       <ConfigForm initial={config} onSaved={() => undefined} />
 
       <MyPhotosCard />
@@ -374,6 +377,22 @@ function PoseThumb(props: { pose: Pose; index: number; onDefault: () => void; on
 }
 
 /** Theme, accent colour and grid size (saved on this device, applied instantly). */
+function TagsCard() {
+  const { items } = useApp();
+  const toTidy = useMemo(() => items.filter((i) => tidyItem(i)).length, [items]);
+  return (
+    <section className="card" aria-label="Tags and types">
+      <h2>Tags and types</h2>
+      <p className="hint-block">
+        Rename, merge or remove tags and garment types everywhere at once, and tidy up spelling and duplicates.
+      </p>
+      <button className="btn" onClick={() => go('/tags')}>
+        <Icon name="tag" /> Manage tags and types{toTidy ? ` · ${toTidy} to tidy` : ''}
+      </button>
+    </section>
+  );
+}
+
 function CameraCard() {
   const [on, setOn] = useState(smartCameraOn);
   return (

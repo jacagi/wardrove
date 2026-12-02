@@ -12,6 +12,7 @@ import {
   normalizeItem,
   type Item,
 } from './types';
+import { FORMALITY_GUIDE, WARMTH_GUIDE, cleanSuggestion, tagGuide, typeGuide } from './vocab';
 
 export interface ImportedItem {
   /** Item details (without id, photos, dates). Photos are added by hand in the app. */
@@ -121,7 +122,8 @@ export function parseImport(text: string): ImportedItem[] {
     if (!item) continue;
     const { id: _id, photo: _p, thumb: _t, extraPhotos: _e, createdAt: _c, updatedAt: _u, ...fields } = item;
     if (!fields.name && !fields.subcategory && !fields.link) continue;
-    out.push({ fields: { ...fields, needsReview: false } });
+    // Same clean-up rules as Claude's tagging in the app (canonical type, clean tags).
+    out.push({ fields: cleanSuggestion({ ...fields, needsReview: false }, 5) });
   }
   if (!out.length) throw new ImportError('No items found in the pasted text.');
   return out;
@@ -142,7 +144,7 @@ For every product link, product photo or screenshot I send you, reply with ONLY 
 {"wardrove": 1, "items": [{
   "name": "Short catalogue name, 2-5 words, e.g. Navy oxford shirt",
   "category": "${oneOf(CATEGORIES)}",
-  "subcategory": "specific type in lowercase, e.g. oxford shirt, chelsea boots",
+  "subcategory": "garment type in lowercase, no colour or details, e.g. oxford shirt, chelsea boots",
   "colors": ["1-3 of: ${COLOR_NAMES.join(', ')} (dominant first)"],
   "pattern": "${oneOf(PATTERNS)}",
   "material": "main material, e.g. cotton, or empty",
@@ -152,12 +154,20 @@ For every product link, product photo or screenshot I send you, reply with ONLY 
   "fit": "${oneOf(FITS)} or empty",
   "seasons": ["any of: ${SEASONS.join(', ')}"],
   "occasions": ["any of: ${OCCASIONS.join(', ')}"],
-  "formality": 1-5 (1 very casual, 3 smart casual, 5 black tie),
-  "warmth": 1-5 (1 very light/summer, 3 mid-weight, 5 heavy winter),
-  "tags": ["up to 5 short lowercase style words"],
+  "formality": 1-5 (scale below),
+  "warmth": 1-5 (scale below),
+  "tags": ["2-4 tags from the list below"],
   "notes": "",
   "link": "the product page URL, or empty"
 }]}
 \`\`\`
 
-Rules: open the product page if you can and use its title, description, composition and photos (I add the photos to the app myself, so don't include image links). Use only the allowed values for category, colors, pattern, fit, seasons and occasions. If a photo shows a model wearing a whole outfit, describe only the product being sold. If you cannot open a link, use what the URL and my message say and leave unknown fields empty ("" or []). If I send a photo or screenshot instead of a link, describe the garment in it.`;
+Rules: open the product page if you can and use its title, description, composition and photos (I add the photos to the app myself, so don't include image links). Use only the allowed values for category, colors, pattern, fit, seasons and occasions. If a photo shows a model wearing a whole outfit, describe only the product being sold. If you cannot open a link, use what the URL and my message say and leave unknown fields empty ("" or []). If I send a photo or screenshot instead of a link, describe the garment in it.
+
+${typeGuide()}
+
+${tagGuide()}
+
+${FORMALITY_GUIDE}
+
+${WARMTH_GUIDE}`;

@@ -3,6 +3,7 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 import { blobToBase64 } from './bytes';
+import { FORMALITY_GUIDE, WARMTH_GUIDE, cleanSuggestion, tagGuide, typeGuide } from './vocab';
 import {
   CATEGORIES,
   COLOR_NAMES,
@@ -63,7 +64,7 @@ const SCHEMA = {
     category: { type: 'string', enum: [...CATEGORIES] },
     subcategory: {
       type: 'string',
-      description: 'Specific garment type in lowercase, e.g. "oxford shirt", "chelsea boots".',
+      description: 'Garment type in lowercase, no colour or details, e.g. "oxford shirt", "chelsea boots" (see the type rules).',
     },
     colors: {
       type: 'array',
@@ -93,12 +94,12 @@ const SCHEMA = {
     formality: {
       type: 'integer',
       enum: [1, 2, 3, 4, 5],
-      description: '1 very casual (gym, lounge) … 3 smart casual … 5 black tie.',
+      description: 'See the formality scale in the instructions.',
     },
     warmth: {
       type: 'integer',
       enum: [1, 2, 3, 4, 5],
-      description: '1 very light/summer … 3 mid-weight … 5 heavy winter.',
+      description: 'See the warmth scale in the instructions.',
     },
     size: {
       type: 'string',
@@ -107,7 +108,7 @@ const SCHEMA = {
     tags: {
       type: 'array',
       items: { type: 'string' },
-      description: 'Up to 5 short lowercase style descriptors, e.g. "minimal", "preppy", "vintage".',
+      description: '2-4 lowercase tags, from the tag list in the instructions when possible.',
     },
   },
 } as const;
@@ -116,8 +117,25 @@ const PROMPT = `You are cataloguing a personal wardrobe. The photo shows ONE gar
 Describe that single main item for the catalogue. Be accurate about colour despite lighting; pick the closest colours from the allowed list.
 Category guide: top = shirts, t-shirts, knitwear, sweatshirts, hoodies; outerwear = coats, jackets, blazers worn as jackets, gilets; bottom = trousers, jeans, shorts, skirts; suit = matching suit pieces photographed together; accessory = belts, ties, scarves, hats, jewellery, watches, sunglasses, socks.`;
 
-function buildPrompt(opts: { link?: string; fromWeb?: boolean; photoCount: number }): string {
-  let text = PROMPT;
+interface PromptOptions {
+  link?: string;
+  fromWeb?: boolean;
+  photoCount: number;
+  /** Types and tags already used in the wardrobe, so Claude reuses them. */
+  knownTypes?: string[];
+  knownTags?: string[];
+}
+
+function buildPrompt(opts: PromptOptions): string {
+  let text = `${PROMPT}
+
+${typeGuide(opts.knownTypes)}
+
+${tagGuide(opts.knownTags)}
+
+${FORMALITY_GUIDE}
+
+${WARMTH_GUIDE}`;
   if (opts.photoCount > 1) {
     text += `
 
@@ -150,7 +168,15 @@ export function describeTagError(e: unknown): string {
 
 export async function tagPhoto(
   images: Blob[],
-  opts: { apiKey: string; model: string; signal?: AbortSignal; link?: string; fromWeb?: boolean },
+  opts: {
+    apiKey: string;
+    model: string;
+    signal?: AbortSignal;
+    link?: string;
+    fromWeb?: boolean;
+    knownTypes?: string[];
+    knownTags?: string[];
+  },
 ): Promise<TagResult> {
   if (!images.length) throw new Error('No photo to analyse.');
   const client = new Anthropic({
@@ -211,7 +237,9 @@ export async function tagPhoto(
   const pick = <T extends string>(v: unknown, allowed: readonly T[]) =>
     (Array.isArray(v) ? v : []).filter((x): x is T => (allowed as readonly unknown[]).includes(x));
 
-  return {
+  // Same clean-up rules as the wardrobe's tidy-up (canonical type, clean tags).
+  return cleanSuggestion(
+    {
     isGarment: raw.is_garment !== false,
     name: String(raw.name ?? '').trim(),
     category: (CATEGORIES as readonly unknown[]).includes(raw.category)
@@ -233,9 +261,10 @@ export async function tagPhoto(
     tags: (Array.isArray(raw.tags) ? raw.tags : [])
       .filter((t): t is string => typeof t === 'string')
       .map((t) => t.toLowerCase().trim())
-      .filter(Boolean)
-      .slice(0, 5),
-  };
+      .filter(Boolean),
+    },
+    5,
+  );
 }
 
 /** Fill in AI suggestions, except for fields the user already edited. */

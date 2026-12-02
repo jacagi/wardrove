@@ -16,6 +16,8 @@ import {
 import { applyOps, commitMessage, filesForOps } from '../lib/ops';
 import { processPhoto } from '../lib/images';
 import { itemFromImport, type ImportedItem } from '../lib/importText';
+import { tagsByUse } from '../lib/tags';
+import { typesInUse } from '../lib/vocab';
 import {
   allPhotos,
   blankItem,
@@ -231,6 +233,17 @@ export class App {
   async saveItem(item: Item, files?: Record<string, Blob>, removed?: string[]) {
     const updated = { ...item, updatedAt: new Date().toISOString() };
     await this.enqueue({ kind: 'upsert', item: updated, files, removed, at: Date.now() });
+  }
+
+  /** Save several garments at once (tidy-up, renaming a tag). They sync in as few commits as possible. */
+  async saveItems(items: Item[]) {
+    if (!items.length) return;
+    const at = Date.now();
+    const updatedAt = new Date().toISOString();
+    this.outbox = [...this.outbox, ...items.map((item): PendingOp => ({ kind: 'upsert', item: { ...item, updatedAt }, at }))];
+    this.recompute();
+    await saveOutbox(this.outbox);
+    this.scheduleSync(1500);
   }
 
   async deleteItem(item: Item) {
@@ -583,6 +596,8 @@ export class App {
             model,
             link: d.item.link,
             fromWeb: d.fromWeb,
+            knownTypes: typesInUse(this.state.items).map((t) => t.type),
+            knownTags: tagsByUse(this.state.items),
           });
           this.patchDraft(d.id, (x) => ({
             ...x,

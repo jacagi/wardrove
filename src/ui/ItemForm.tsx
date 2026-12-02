@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { TagInput } from './TagInput';
+import { TypeInput } from './TypeInput';
+import { typesInUse } from '../lib/vocab';
 import { tagsByUse } from '../lib/tags';
 import { useApp } from './hooks';
 import { Icon } from './Icon';
@@ -113,6 +115,10 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
   const set = <K extends keyof Item>(k: K, v: Item[K]) => onChange({ ...item, [k]: v }, k);
   const { items } = useApp();
   const knownTags = useMemo(() => tagsByUse(items), [items]);
+  const knownTypes = useMemo(
+    () => typesInUse(items.filter((i) => i.category === item.category)).map((t) => t.type),
+    [items, item.category],
+  );
 
   return (
     <div className="form">
@@ -134,12 +140,16 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
         />
       </Field>
 
-      <Field label="Type" input>
-        <input
-          className="input"
+      <Field label="Type">
+        <TypeInput
           value={item.subcategory}
-          placeholder="e.g. oxford shirt, chinos, sneakers"
-          onChange={(e) => set('subcategory', e.target.value)}
+          category={item.category}
+          known={knownTypes}
+          onChange={(type, tags) =>
+            tags?.length
+              ? onChange({ ...item, subcategory: type, tags: [...new Set([...item.tags, ...tags])] }, 'subcategory')
+              : set('subcategory', type)
+          }
         />
       </Field>
 
@@ -229,7 +239,22 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
       </div>
 
       <Field label="Tags">
-        <TagInput value={item.tags} known={knownTags} onChange={(v) => set('tags', v)} />
+        <TagInput
+          vocabulary
+          value={item.tags}
+          known={knownTags}
+          onChange={(tags, move) =>
+            onChange(
+              {
+                ...item,
+                tags,
+                occasions: [...new Set([...item.occasions, ...(move?.occasions ?? [])])],
+                seasons: [...new Set([...item.seasons, ...(move?.seasons ?? [])])],
+              },
+              'tags',
+            )
+          }
+        />
       </Field>
 
       <Field label="Condition">

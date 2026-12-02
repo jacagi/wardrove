@@ -246,7 +246,12 @@ export function Home() {
           />
           {allTags.length > 0 && (
             <>
-              <div className="field-label">Tags</div>
+              <div className="field-label">
+                Tags{' '}
+                <button className="link small-link" onClick={() => go('/tags')}>
+                  Manage
+                </button>
+              </div>
               <Chips
                 options={allTags.slice(0, 24)}
                 value={f.tags}

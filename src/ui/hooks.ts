@@ -52,7 +52,8 @@ export type Route =
   | { name: 'outfit'; id: string; withItem?: string }
   | { name: 'draft'; id: string }
   | { name: 'settings' }
-  | { name: 'camera' };
+  | { name: 'camera' }
+  | { name: 'tags' };
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -61,6 +62,7 @@ function parse(hash: string): Route {
   if (parts[0] === 'scan') return { name: 'scan' };
   if (parts[0] === 'settings') return { name: 'settings' };
   if (parts[0] === 'camera') return { name: 'camera' };
+  if (parts[0] === 'tags') return { name: 'tags' };
   if (parts[0] === 'add') return { name: 'add', shared: parts[1] === 'shared' };
   if (parts[0] === 'outfits') return { name: 'outfits' };
   if (parts[0] === 'import') return { name: 'import' };

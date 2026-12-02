@@ -2749,3 +2749,112 @@ html.scroll-locked body {
 .camera {
   overflow: hidden;
 }
+
+/* ---- Tags and types ------------------------------------------------------ */
+.type-input {
+  display: grid;
+  gap: 8px;
+}
+.tag-note {
+  margin: 6px 0 0;
+}
+.tag-browse {
+  justify-self: start;
+  margin-top: 6px;
+}
+.tag-groups {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.tag-group {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.tag-group-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.tag-group-label .hint {
+  font-weight: 400;
+}
+.tag-unused {
+  margin: 0;
+  font-size: 12px;
+}
+.chip-count {
+  font-size: 12px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.chip.odd {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.small-link {
+  font-size: 13px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.rename-row {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.rename-row .btn.danger {
+  justify-self: start;
+}
+.tags-page .card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tidy .btn.primary {
+  margin: 4px 0 10px;
+}
+.tidy-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.tidy-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.tidy-thumb {
+  position: relative;
+  width: 64px;
+  height: 80px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.tidy-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tidy-body {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.tidy-body ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.tag-group .chips > .hint {
+  font-size: 13px;
+  align-self: center;
+}
