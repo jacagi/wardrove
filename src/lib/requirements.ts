@@ -29,14 +29,22 @@ export const REQUIREMENT_PRESETS: RequirementPreset[] = [
   { label: 'Accessories', category: 'accessory', match: '' },
 ];
 
-export function newRequirement(preset: RequirementPreset, count: number): BagRequirement {
+export function newRequirement(preset: RequirementPreset, count: number, soft = false): BagRequirement {
   return {
     id: newItemId(),
     label: preset.label,
     category: preset.category,
     match: preset.match,
     slots: Array.from({ length: Math.max(1, Math.min(50, count)) }, () => ({ itemId: null, packed: false })),
+    ...(soft ? { soft: true, packed: false } : {}),
   };
+}
+
+/** Switch between "pick each one" and "just a reminder" (keeps the number). */
+export function setSoft(req: BagRequirement, soft: boolean): BagRequirement {
+  if (soft) return { ...req, soft: true, packed: false, slots: req.slots.map(() => ({ itemId: null, packed: false })) };
+  const { soft: _soft, packed: _packed, ...rest } = req;
+  return rest;
 }
 
 /** Does this garment count for the requirement? */

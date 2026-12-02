@@ -46,3 +46,20 @@ describe('requirements', () => {
     expect(after.luggage.bags[0].requirements[0].slots.map((s) => s.itemId)).toEqual([null, 'sneakers']);
   });
 });
+
+describe('reminders', () => {
+  it('count as one line and switch to slots and back', async () => {
+    const { setSoft } = await import('./requirements');
+    const socks = newRequirement(preset('Socks'), 7, true);
+    expect(socks).toMatchObject({ soft: true, packed: false });
+    expect(socks.slots).toHaveLength(7);
+    const bag = { ...blankBag('b'), requirements: [{ ...socks, packed: true }] };
+    expect(bagProgress(bag)).toEqual({ packed: 1, total: 1 });
+    const picked = setSoft(socks, false);
+    expect(picked.soft).toBeUndefined();
+    expect(bagProgress({ ...bag, requirements: [picked] })).toEqual({ packed: 0, total: 7 });
+    const back = normalizeBag(JSON.parse(JSON.stringify({ ...bag, requirements: [setSoft(fillSlots(picked, ['x']), true)] })))!;
+    expect(back.requirements[0]).toMatchObject({ soft: true, packed: false });
+    expect(back.requirements[0].slots.every((s) => s.itemId === null)).toBe(true);
+  });
+});

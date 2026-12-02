@@ -69,6 +69,10 @@ start from a copy of an earlier bag). Inside a bag:
   matching clothes are offered, with *Show all clothes* as a fallback), or *Choose N at once*. Tap a
   filled one to mark it packed, change it or empty it. Empty slots count as not packed yet, and a
   "!" warns when a garment is used more times than you own it.
+- **Just a reminder**: when adding a requirement, choose *Just a reminder* for things you don't
+  want to pick one by one (e.g. **7 × Socks**). It's a single line to tick when packed. You can
+  switch a requirement between *pick each one* and *just a reminder* at any time (a requirement
+  becomes a reminder only while nothing is chosen in it yet).
 - **Other things** is a free list for the rest (charger, passport, toiletries…).
 
 Changes save as you go, with no Save button. Bags are stored in `luggage.json`. Deleting a garment

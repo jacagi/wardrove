@@ -875,11 +875,26 @@ async function main() {
   page.off('dialog', onDialog);
   assert.equal(dialogShown, false, 'no confirm dialog');
   assert.equal(await page.getByRole('button', { name: 'Remove Socks' }).count(), 0);
+  // A reminder: "7 × Socks", one tick, no specific socks.
+  await page.getByRole('button', { name: 'Add a requirement' }).click();
+  await page.getByRole('button', { name: 'Socks', exact: true }).click();
+  await page.getByRole('button', { name: 'Just a reminder' }).click();
+  for (let k = 0; k < 4; k++) await page.getByRole('button', { name: 'One more' }).click();
+  await page.getByRole('button', { name: 'Add 7 socks' }).click();
+  await page.getByText('7 × Socks').waitFor();
+  assert.equal(await page.getByRole('button', { name: /^Choose Socks/ }).count(), 0, 'no slots for a reminder');
+  await page.getByRole('button', { name: 'Pick each one instead' }).click();
+  await page.getByRole('button', { name: 'Choose Socks 7' }).waitFor();
+  await page.getByRole('button', { name: 'Just a reminder' }).click();
+  await page.getByRole('button', { name: 'Packed: 7 Socks' }).click();
+  await page.getByRole('button', { name: 'Packed: 7 Socks', pressed: true }).waitFor();
   await page.getByRole('region', { name: 'What to pack' }).scrollIntoViewIfNeeded();
   await shot('32-requirements');
   await synced();
   luggage = JSON.parse(gh.readFile('luggage.json').toString());
-  assert.deepEqual(luggage.bags.find((b) => b.name === 'Lisbon weekend').requirements.map((r) => r.label), ['T-shirts']);
+  const lisbonReqs = luggage.bags.find((b) => b.name === 'Lisbon weekend').requirements;
+  assert.deepEqual(lisbonReqs.map((r) => r.label), ['T-shirts', 'Socks']);
+  assert.deepEqual([lisbonReqs[1].soft, lisbonReqs[1].packed, lisbonReqs[1].slots.length], [true, true, 7]);
   const req = luggage.bags.find((b) => b.name === 'Lisbon weekend').requirements[0];
   assert.equal(req.label, 'T-shirts');
   const navyId = w.items.find((i) => i.name === 'Navy crew-neck t-shirt').id;

@@ -2046,3 +2046,38 @@ fieldset.analysing {
   color: var(--accent-soft);
   font-size: 15px;
 }
+.req.soft {
+  padding: 8px 8px 8px 10px;
+}
+.req.soft .req-head {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.req.soft .req-title {
+  flex: 1;
+  min-width: 0;
+}
+.req.soft.packed .req-soft-label {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.req-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.small-link {
+  padding: 2px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.seg.mode {
+  grid-template-columns: 1fr 1fr;
+}
+.seg.mode button {
+  min-height: 40px;
+  font-weight: 600;
+  font-size: 14px;
+}

@@ -5,6 +5,7 @@ import {
   fitsRequirement,
   newRequirement,
   resizeSlots,
+  setSoft,
   unitsInBag,
   type RequirementPreset,
 } from '../lib/requirements';
@@ -81,6 +82,47 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
       {bag.requirements.map((q) => {
         const chosen = q.slots.filter((sl) => sl.itemId).length;
         const empty = q.slots.length - chosen;
+        const stepper = (
+          <span className="qty">
+            <button
+              aria-label={q.slots.length > 1 ? `Fewer ${q.label}` : `Remove ${q.label}`}
+              onClick={() => {
+                if (q.slots.length > 1) updateReq(q.id, (r) => resizeSlots(r, r.slots.length - 1));
+                else removeReq(q);
+              }}
+            >
+              <Icon name={q.slots.length > 1 ? 'minus' : 'x'} size={16} />
+            </button>
+            <span aria-label={`How many ${q.label}`}>{q.slots.length}</span>
+            <button aria-label={`More ${q.label}`} onClick={() => updateReq(q.id, (r) => resizeSlots(r, r.slots.length + 1))}>
+              <Icon name="plus" size={16} />
+            </button>
+          </span>
+        );
+        if (q.soft)
+          return (
+            <div key={q.id} className={`req card soft ${q.packed ? 'packed' : ''}`}>
+              <div className="req-head">
+                <button
+                  className="pack-check"
+                  aria-pressed={q.packed === true}
+                  aria-label={`Packed: ${q.slots.length} ${q.label}`}
+                  onClick={() => updateReq(q.id, (r) => ({ ...r, packed: !r.packed }))}
+                >
+                  {q.packed && <Icon name="check" size={18} />}
+                </button>
+                <div className="req-title">
+                  <b className="req-soft-label">
+                    {q.slots.length} × {q.label}
+                  </b>
+                  <button className="link small-link" onClick={() => updateReq(q.id, (r) => setSoft(r, false))}>
+                    Pick each one instead
+                  </button>
+                </div>
+                {stepper}
+              </div>
+            </div>
+          );
         return (
           <div key={q.id} className="req card">
             <div className="req-head">
@@ -90,21 +132,7 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
                   {chosen}/{q.slots.length} chosen
                 </span>
               </div>
-              <span className="qty">
-                <button
-                  aria-label={q.slots.length > 1 ? `Fewer ${q.label}` : `Remove ${q.label}`}
-                  onClick={() => {
-                    if (q.slots.length > 1) updateReq(q.id, (r) => resizeSlots(r, r.slots.length - 1));
-                    else removeReq(q);
-                  }}
-                >
-                  <Icon name={q.slots.length > 1 ? 'minus' : 'x'} size={16} />
-                </button>
-                <span aria-label={`How many ${q.label}`}>{q.slots.length}</span>
-                <button aria-label={`More ${q.label}`} onClick={() => updateReq(q.id, (r) => resizeSlots(r, r.slots.length + 1))}>
-                  <Icon name="plus" size={16} />
-                </button>
-              </span>
+              {stepper}
             </div>
             <div className="slots">
               {q.slots.map((sl, index) => {
@@ -137,11 +165,18 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
                 );
               })}
             </div>
-            {empty > 1 && (
-              <button className="link" onClick={() => setPicking({ kind: 'fill', reqId: q.id })}>
-                Choose {empty} at once
-              </button>
-            )}
+            <div className="req-links">
+              {empty > 1 && (
+                <button className="link" onClick={() => setPicking({ kind: 'fill', reqId: q.id })}>
+                  Choose {empty} at once
+                </button>
+              )}
+              {chosen === 0 && (
+                <button className="link small-link" onClick={() => updateReq(q.id, (r) => setSoft(r, true))}>
+                  Just a reminder
+                </button>
+              )}
+            </div>
           </div>
         );
       })}
@@ -150,8 +185,8 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
         <AddRequirement
           existing={bag.requirements.map((q) => q.label)}
           onCancel={() => setAdding(false)}
-          onAdd={(preset, count) => {
-            update((b) => ({ ...b, requirements: [...b.requirements, newRequirement(preset, count)] }));
+          onAdd={(preset, count, soft) => {
+            update((b) => ({ ...b, requirements: [...b.requirements, newRequirement(preset, count, soft)] }));
             setAdding(false);
           }}
         />
@@ -242,9 +277,10 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
 
 function AddRequirement(props: {
   existing: string[];
-  onAdd: (preset: RequirementPreset, count: number) => void;
+  onAdd: (preset: RequirementPreset, count: number, soft: boolean) => void;
   onCancel: () => void;
 }) {
+  const [soft, setSoftMode] = useState(false);
   const [preset, setPreset] = useState<RequirementPreset | null>(null);
   const [custom, setCustom] = useState('');
   const [count, setCount] = useState(3);
@@ -276,6 +312,19 @@ function AddRequirement(props: {
         value={custom}
         onChange={(e) => setCustom(e.target.value)}
       />
+      <div className="seg mode" role="group" aria-label="How to pack them">
+        <button className={!soft ? 'on' : ''} aria-pressed={!soft} onClick={() => setSoftMode(false)}>
+          Pick each one
+        </button>
+        <button className={soft ? 'on' : ''} aria-pressed={soft} onClick={() => setSoftMode(true)}>
+          Just a reminder
+        </button>
+      </div>
+      <p className="hint-block">
+        {soft
+          ? 'One line to tick, e.g. “7 × Socks”, without choosing each pair.'
+          : 'One button per garment, so you choose exactly which ones to take.'}
+      </p>
       <div className="req-add-row">
         <span className="field-label">How many?</span>
         <span className="qty qty-lg">
@@ -292,7 +341,7 @@ function AddRequirement(props: {
         <button className="btn" onClick={props.onCancel}>
           Cancel
         </button>
-        <button className="btn primary" disabled={!choice} onClick={() => choice && props.onAdd(choice, count)}>
+        <button className="btn primary" disabled={!choice} onClick={() => choice && props.onAdd(choice, count, soft)}>
           Add {count} {choice ? choice.label.toLowerCase() : ''}
         </button>
       </div>

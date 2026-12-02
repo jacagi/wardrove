@@ -486,7 +486,12 @@ export interface BagRequirement {
   category: Category | '';
   /** Word the garment's type must contain, e.g. "tshirt" ('' = whole category). */
   match: string;
+  /** One slot per unit; for a reminder, only the number of slots matters. */
   slots: BagSlot[];
+  /** Just a reminder ("7 × Socks"): no specific garments, one tick for the whole line. */
+  soft?: boolean;
+  /** Packed state of a reminder. */
+  packed?: boolean;
 }
 
 export interface Bag {
@@ -565,7 +570,8 @@ export function normalizeBag(raw: unknown): Bag | null {
       label: str(x.label).trim() || 'Clothes',
       category: x.category === '' ? '' : oneOf(x.category, CATEGORIES, 'top'),
       match: str(x.match).trim().toLowerCase(),
-      slots,
+      slots: x.soft === true ? slots.map(() => ({ itemId: null, packed: false })) : slots,
+      ...(x.soft === true ? { soft: true, packed: x.packed === true } : {}),
     });
   }
   const extras: BagExtra[] = [];
@@ -604,7 +610,11 @@ export function serializeLuggage(l: Luggage): string {
 
 /** Packed / total counts (quantities count once per line). */
 export function bagProgress(bag: Bag): { packed: number; total: number } {
-  // Every slot counts, so an empty slot is "not packed yet".
-  const lines = [...bag.requirements.flatMap((q) => q.slots), ...bag.entries, ...bag.extras];
+  // Every slot counts, so an empty slot is "not packed yet"; a reminder is one line.
+  const lines = [
+    ...bag.requirements.flatMap((q) => (q.soft ? [{ packed: q.packed === true }] : q.slots)),
+    ...bag.entries,
+    ...bag.extras,
+  ];
   return { packed: lines.filter((l) => l.packed).length, total: lines.length };
 }
