@@ -4,7 +4,20 @@
 // (WebAssembly), nothing is uploaded. The model (6 MB) and runtime (14 MB,
 // ~4 MB compressed) load on first use and are cached for offline use.
 import type { InteractiveSegmenterLegacy } from '@mediapipe/tasks-vision';
-import { blobAt, combine, cropFrame, maskBox, overlayPixels, type CutMode, type Mask, type Tap } from './mask';
+import {
+  blobAt,
+  blobScore,
+  candidatePoints,
+  combine,
+  cropFrame,
+  dropBackgroundColours,
+  maskBox,
+  overlayPixels,
+  refineEdges,
+  type CutMode,
+  type Mask,
+  type Tap,
+} from './mask';
 
 const ASSETS = `${import.meta.env.BASE_URL}segment`;
 
@@ -88,11 +101,46 @@ export async function blobToCanvas(blob: Blob, maxEdge = 2048): Promise<HTMLCanv
   }
 }
 
+/** The work image's pixels, if they line up with a mask of this size. */
+function pixelsFor(work: HTMLCanvasElement, w: number, h: number) {
+  if (work.width !== w || work.height !== h) return undefined;
+  return work.getContext('2d')!.getImageData(0, 0, w, h).data;
+}
+
+/** A score above this means "clearly a garment in the frame": no need to look further. */
+const GOOD_ENOUGH = -0.2;
+
+/**
+ * The first guess for a new photo: the object under `start` (the live
+ * outline's point), or, if that looks like the floor or sofa (running off the
+ * edges, tiny or huge), the best of a few points around the centre. Bits of
+ * background that crept in are then dropped by colour.
+ */
+export async function firstGuess(work: HTMLCanvasElement, start: Tap) {
+  let best: { score: number; point: Tap; mask: Mask } | undefined;
+  for (const point of candidatePoints(start)) {
+    const { w, h, conf } = await confidenceAt(work, point);
+    const alpha = blobAt(conf, w, h, point);
+    if (!alpha) continue;
+    // A small bonus for the point the person was aiming at.
+    const score = blobScore(alpha, w, h) + (point === start ? 0.15 : 0);
+    if (!best || score > best.score) best = { score, point, mask: { w, h, alpha } };
+    if (point === start && score >= GOOD_ENOUGH) break;
+  }
+  if (!best) return null;
+  const px = pixelsFor(work, best.mask.w, best.mask.h);
+  return { mask: px ? dropBackgroundColours(best.mask, px) : best.mask, point: best.point };
+}
+
 /** Segment at a tap and fold the result into the current mask. Returns null if nothing was found. */
 export async function applyTap(work: HTMLCanvasElement, current: Mask | null, tap: Tap, mode: CutMode) {
   const { w, h, conf } = await confidenceAt(work, tap);
-  const blob = blobAt(conf, w, h, tap);
+  let blob = blobAt(conf, w, h, tap);
   if (!blob) return null;
+  if (mode === 'select') {
+    const px = pixelsFor(work, w, h);
+    if (px) blob = dropBackgroundColours({ w, h, alpha: blob }, px).alpha;
+  }
   return { w, h, alpha: combine(current?.alpha ?? null, blob, mode) } as Mask;
 }
 
@@ -120,10 +168,17 @@ function maskCanvas(m: Mask) {
 
 /**
  * The finished cut-out: the garment on white, cropped to a 3:4 frame around
- * it. The mask is scaled up to the full photo with smoothing, which also
+ * it. The edge is refined against the photo, then the mask is scaled up to the full photo with smoothing, which also
  * anti-aliases the edge.
  */
-export async function renderCutout(photo: HTMLCanvasElement, m: Mask): Promise<Blob> {
+export async function renderCutout(photo: HTMLCanvasElement, mask: Mask): Promise<Blob> {
+  // Snap the outline to the photo's own edges first (the model's outline is soft).
+  const small = toCanvas(photo, photo.width, photo.height, Math.max(mask.w, mask.h));
+  const m =
+    small.width === mask.w && small.height === mask.h
+      ? refineEdges(mask, small.getContext('2d')!.getImageData(0, 0, mask.w, mask.h).data)
+      : mask;
+  small.width = small.height = 0;
   const box = maskBox(m);
   if (!box) throw new Error('Nothing selected');
   const scale = photo.width / m.w;

@@ -4,6 +4,12 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-02
 
+- **Smarter camera**: the outline follows the garment as you move; torch and zoom where the phone
+  allows; full-resolution photos where the browser allows; a capture flash. Better first guess
+  (tries other spots when the aimed one looks like floor or sofa), background colours that crept
+  in are dropped, and the outline is snapped to the garment's real edge. Also for *Cut out* on
+  existing photos.
+- **Photos**: the 14 shop photos that still had their original background are cut out on white.
 - **Tagging system**: tags in groups (style, role, feel, details, your own) with synonyms and typos
   corrected; garment types with one name per thing and suggestions; **Settings → Tags and types**
   to tidy up the wardrobe and rename, merge or remove a tag or type everywhere (with Undo). Claude

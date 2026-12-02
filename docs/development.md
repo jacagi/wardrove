@@ -42,11 +42,16 @@ app shell, so the installed app opens offline and updates itself on the next lau
 - **Tagging** (`src/lib/tagger.ts`): Claude vision with a JSON-schema structured output, low effort,
   server-side fallback. Several new photos are tagged one after another in the background.
 - **Cut-out** (`src/lib/segment.ts`, `src/lib/mask.ts`): MediaPipe's interactive segmenter
-  ("magic touch", Apache 2.0) in WebAssembly on the CPU, fed a 1024 px copy of the photo. The mask
-  is cleaned up (keep the blob under the tap, fill small specks, soft edge), scaled back up to the
-  full photo, composited on white and cropped to 3:4. The live camera runs the same model on 320 px
-  frames at up to 5 per second. Model and runtime (`public/segment/`) are cached by the service
-  worker on first use, with the package version in the URL.
+  ("magic touch", Apache 2.0) in WebAssembly on the CPU, fed a 1024 px copy of the photo. From its
+  confidence map: keep the blob under the point, fill small specks, soft edge (`blobAt`). The first
+  guess tries a few points when the aimed one scores badly (`blobScore`: blobs that run off the
+  frame or are tiny/huge are floor or sofa), then drops pieces whose colour is typical of the
+  background (`dropBackgroundColours`, colour histograms inside vs outside). When saving, the edge
+  is snapped to the photo (`refineEdges`: local garment vs background colour in a band around the
+  edge), scaled up to the full photo, composited on white and cropped to 3:4. The live camera runs
+  the same model on 320 px frames at up to 5 per second and follows the blob's centre
+  (`centroid`). Model and runtime (`public/segment/`) are cached by the service worker on first
+  use, with the package version in the URL.
 - **Photo editor** (`src/lib/photoEdit.ts`): the preview is CSS (transforms and filters); saving
   draws the same transform on a canvas and applies the same colour maths as the CSS filters, so
   the result matches the preview.

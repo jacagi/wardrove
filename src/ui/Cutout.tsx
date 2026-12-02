@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CutMode, Mask, Tap } from '../lib/mask';
-import { applyTap, blobToCanvas, paintOverlay, renderCutout, toCanvas, WORK_EDGE } from '../lib/segment';
+import { applyTap, blobToCanvas, firstGuess, paintOverlay, renderCutout, toCanvas, WORK_EDGE } from '../lib/segment';
 import { useBlobUrl, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
@@ -72,7 +72,7 @@ export function CutoutEditor(props: {
         if (!alive) return;
         work.current = toCanvas(c, c.width, c.height, WORK_EDGE);
         setFull(c);
-        const first = await applyTap(work.current, null, start ?? { x: 0.5, y: 0.5 }, 'select');
+        const first = (await firstGuess(work.current, start ?? { x: 0.5, y: 0.5 }))?.mask ?? null;
         if (!alive) return;
         setMask(first);
         if (!first) setError('Could not find the garment. Tap right on it.');

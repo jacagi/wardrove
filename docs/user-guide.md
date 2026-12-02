@@ -26,8 +26,18 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
 ### Smart camera
 
 The round camera button (or **Take photo** on the Scan screen) opens Wardrove's own camera. It
-recognises the piece of clothing in front of it and **outlines it live**. If it picks the wrong
-thing (the sofa instead of the jumper), tap the garment.
+recognises the piece of clothing in front of it and **outlines it live**, following it as you
+move the phone (the dot shows where it's looking). If it picks the wrong thing (the sofa instead
+of the jumper), tap the garment: the dot stays where you tapped.
+
+- **Torch** (lightning icon) and **zoom** (1× / 2× / 3×) appear when your phone lets web apps
+  control them.
+- Photos are taken at the camera's full resolution where the browser allows it.
+
+After the shutter, the **cut-out editor** opens with its best guess. If the spot you aimed at
+looks like floor or sofa (it runs off the edges of the photo), it tries a few other spots and picks
+the one that looks most like a garment. It also drops bits of background that crept in (sofa
+showing between a sleeve and the body), and snaps the outline to the garment's real edge.
 
 After the shutter, the **cut-out editor** opens:
 
@@ -40,9 +50,11 @@ After the shutter, the **cut-out editor** opens:
 **Keep original** skips it. The camera stays open so you can go through a pile of clothes; the
 counter at the bottom left ("3 to review") takes you to the review screen.
 
-- **Cut-out on/off** (top right) switches it for this session; **Settings → Camera → Smart camera**
-  switches it off for good (then the button opens the iPhone camera directly).
-- **iPhone** (bottom right) takes one photo with the iPhone camera, e.g. to use zoom or flash.
+- **Cut-out on/off** (top right) turns the outline and cut-out on or off (remembered). To skip
+  Wardrove's camera altogether, turn off **Settings → Camera → Smart camera**: the button then
+  opens the iPhone camera directly.
+- **iPhone** (bottom right) takes one photo with the iPhone camera, e.g. for its HDR or portrait
+  lenses.
 - It runs entirely on the phone: free, private, works offline. The recogniser downloads once
   (about 10 MB) the first time.
 - It works best with the garment on a background of a different colour. For the most precise
