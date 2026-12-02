@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   layers: 'M12 3 3 8l9 5 9-5-9-5Z M3 12.5l9 5 9-5 M3 17l9 5 9-5',
   suitcase: 'M4 8h16v11H4z M9 8V5h6v3 M9 8v11 M15 8v11',
   minus: 'M5 12h14',
+  calendar: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7Z',
   scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M8.1 7.9 20 18 M8.1 16.1 20 6',
   undo: 'M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',

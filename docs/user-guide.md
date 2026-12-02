@@ -14,7 +14,7 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
   - [Search and filters](#search-and-filters) · [Types and tags](#types-and-tags) · [Several of the same](#several-of-the-same) ·
     [Condition](#condition) · [Keep or let go](#keep-or-let-go) · [Goes with](#goes-with)
 - [4. Outfits](#4-outfits)
-- [5. Luggage](#5-luggage)
+- [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
 - [6. Virtual try-on](#6-virtual-try-on)
 - [7. Settings](#7-settings)
 - [8. Privacy and costs](#8-privacy-and-costs)
@@ -297,6 +297,30 @@ from a copy of an earlier bag). Inside a bag:
 - **Notes** for the trip (weather, dress code).
 
 Changes save as you go. Deleting a garment also removes it from your bags.
+
+### Plan the trip day by day
+
+The **Days** tab of a bag is for planning what you'll wear each day, so you know whether you're
+really missing something.
+
+1. Tap **Plan N days** (one per date of the trip; without dates, **Add the first day**).
+2. For each day, **Choose clothes** (the picker stars pieces that go with what you've picked), wear
+   a saved **Outfit**, or **Same as day N** to repeat yesterday's jeans. Add a note for the day's
+   plans ("museum, dinner at 9").
+3. **+ Add a look** when you change during the day (evening, gym…). Name it, or remove it.
+
+The check at the top compares the plan with the bag:
+
+- **Garments you'll wear that aren't in the bag**: they're marked with a dashed border and "!" in
+  the plan. **Add them to the bag** puts each one into a matching empty slot of a requirement
+  ("5 × T-shirts") or on the clothes list (with Undo).
+- **Days missing an essential**: "Day 2 (evening): no shoes". A look needs a top, bottoms (a dress
+  or suit covers both) and shoes.
+- **Days with nothing planned yet**, and clothes in the bag that no day uses (spares, or forgotten
+  in the plan).
+
+Wearing the same garment on several days is fine: it only needs to be packed once. Socks and
+underwear are best kept as *just a reminder* requirements on the packing list.
 
 ---
 

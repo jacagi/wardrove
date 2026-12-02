@@ -41,13 +41,20 @@ export function applyOps(d: Data, ops: readonly PendingOp[]): Data {
     }
     for (const [id, b] of bags) {
       const inSlots = b.requirements.some((q) => q.slots.some((sl) => sl.itemId && deletedItems.has(sl.itemId)));
-      if (inSlots || b.entries.some((e) => deletedItems.has(e.itemId)))
+      const inDays = b.days.some((d) => d.looks.some((l) => l.itemIds.some((i) => deletedItems.has(i))));
+      if (inSlots || inDays || b.entries.some((e) => deletedItems.has(e.itemId)))
         bags.set(id, {
           ...b,
           entries: b.entries.filter((e) => !deletedItems.has(e.itemId)),
+          days: b.days.map((d) => ({
+            ...d,
+            looks: d.looks.map((l) => ({ ...l, itemIds: l.itemIds.filter((i) => !deletedItems.has(i)) })),
+          })),
           requirements: b.requirements.map((q) => ({
             ...q,
-            slots: q.slots.map((sl) => (sl.itemId && deletedItems.has(sl.itemId) ? { itemId: null, packed: false } : sl)),
+            slots: q.slots.map((sl) =>
+              sl.itemId && deletedItems.has(sl.itemId) ? { itemId: null, packed: false } : sl,
+            ),
           })),
         });
     }
@@ -91,8 +98,7 @@ export function commitMessage(ops: readonly PendingOp[], before: Data): string {
     else if (op.kind === 'bag-upsert') bagNames.push(op.bag.name || 'bag');
     else {
       const id = op.kind === 'upsert' ? op.item.id : op.outfit.id;
-      const name =
-        op.kind === 'upsert' ? op.item.name || op.item.id : `outfit "${op.outfit.name || op.outfit.id}"`;
+      const name = op.kind === 'upsert' ? op.item.name || op.item.id : `outfit "${op.outfit.name || op.outfit.id}"`;
       if (known.has(id)) updated.push(name);
       else {
         added.push(name);

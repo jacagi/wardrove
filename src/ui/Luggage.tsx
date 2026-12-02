@@ -23,6 +23,7 @@ import { ItemImage } from './ItemThumb';
 import { PageBar } from './ItemPage';
 import { Collage } from './Outfits';
 import { Requirements } from './Requirements';
+import { TripPlan } from './TripPlan';
 import { useUndo } from './useUndo';
 import { unitsInBag } from '../lib/requirements';
 import { TopBar } from './TopBar';
@@ -256,6 +257,23 @@ function BagView({ bag }: { bag: Bag }) {
   const [picking, setPicking] = useState<'items' | 'outfit' | null>(null);
   const [hidePacked, setHidePacked] = useState(false);
   const [extra, setExtra] = useState('');
+  // Packing list or day-by-day plan; remembered per bag while the app is open.
+  const viewKey = `wardrove.bagView.${bag.id}`;
+  const [view, setViewState] = useState<'pack' | 'days'>(() => {
+    try {
+      return sessionStorage.getItem(viewKey) === 'days' ? 'days' : 'pack';
+    } catch {
+      return 'pack';
+    }
+  });
+  const setView = (v: 'pack' | 'days') => {
+    setViewState(v);
+    try {
+      sessionStorage.setItem(viewKey, v);
+    } catch {
+      /* private mode */
+    }
+  };
 
   // Always build on the latest version (several quick taps in a row).
   const update = (fn: (b: Bag) => Bag) => {
@@ -341,134 +359,162 @@ function BagView({ bag }: { bag: Bag }) {
         )}
       </section>
 
-      <Requirements bag={bag} byId={byId} update={update} notify={notify} />
-
-      <h2 className="section">
-        {bag.requirements.length ? 'Other clothes' : 'Clothes'} <span className="count">({bag.entries.length})</span>
-      </h2>
-      {groups.map((g) => (
-        <div key={g.cat} className="bag-group">
-          <h3>{CATEGORY_LABELS[g.cat]}</h3>
-          <ul className="bag-rows">
-            {g.rows.map(({ e, item }) => (
-              <li key={item.id} className={`bag-row ${e.packed ? 'packed' : ''}`}>
-                <button
-                  className="pack-check"
-                  aria-pressed={e.packed}
-                  aria-label={`Packed: ${item.name}`}
-                  onClick={() => setEntry(item.id, { packed: !e.packed })}
-                >
-                  {e.packed && <Icon name="check" size={18} />}
-                </button>
-                <button className="bag-row-main" onClick={() => go(`/item/${encodeURIComponent(item.id)}`)}>
-                  <span className="bag-thumb">
-                    <ItemImage item={item} />
-                  </span>
-                  <span className="bag-row-text">
-                    <span className="bag-row-name">{item.name || item.category}</span>
-                    {needsFixing(item.condition) ? (
-                      <span className="sub text-warn">
-                        {CONDITION_LABELS[item.condition]}
-                        {item.damage ? `: ${item.damage}` : ''}
-                      </span>
-                    ) : e.qty > item.quantity ? (
-                      <span className="sub text-warn">You have {item.quantity}</span>
-                    ) : item.letGo ? (
-                      <span className="sub text-warn">{LET_GO_LABELS[item.letGo]}</span>
-                    ) : (
-                      <span className="sub">{item.subcategory}</span>
-                    )}
-                  </span>
-                </button>
-                <span className="qty">
-                  <button
-                    aria-label={e.qty > 1 ? `Fewer ${item.name}` : `Remove ${item.name}`}
-                    onClick={() => setEntry(item.id, e.qty > 1 ? { qty: e.qty - 1 } : null)}
-                  >
-                    <Icon name={e.qty > 1 ? 'minus' : 'x'} size={16} />
-                  </button>
-                  <span aria-label="Quantity">{e.qty}</span>
-                  <button
-                    aria-label={`More ${item.name}`}
-                    onClick={() => setEntry(item.id, { qty: Math.min(99, e.qty + 1) })}
-                  >
-                    <Icon name="plus" size={16} />
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      {hidePacked && rows.length > 0 && groups.length === 0 && <p className="hint-block">All clothes are packed.</p>}
-      {missing > 0 && (
-        <p className="hint-block">
-          {missing} piece{missing > 1 ? 's are' : ' is'} no longer in your wardrobe.
-        </p>
-      )}
-      <div className="btn-row add-row">
-        <button className="btn primary" onClick={() => setPicking('items')}>
-          <Icon name="search" /> Add clothes
+      <div className="seg two bag-tabs" role="tablist" aria-label="Bag view">
+        <button
+          role="tab"
+          aria-selected={view === 'pack'}
+          className={view === 'pack' ? 'on' : ''}
+          onClick={() => setView('pack')}
+        >
+          <Icon name="suitcase" size={16} /> Packing list
         </button>
-        <button className="btn" onClick={() => setPicking('outfit')} disabled={!outfits.length}>
-          <Icon name="layers" /> Add an outfit
+        <button
+          role="tab"
+          aria-selected={view === 'days'}
+          className={view === 'days' ? 'on' : ''}
+          onClick={() => setView('days')}
+        >
+          <Icon name="calendar" size={16} /> Days{bag.days.length ? ` (${bag.days.length})` : ''}
         </button>
       </div>
 
-      <h2 className="section">
-        Other things <span className="count">({bag.extras.length})</span>
-      </h2>
-      <ul className="bag-rows">
-        {extras.map((x) => (
-          <li key={x.id} className={`bag-row extra ${x.packed ? 'packed' : ''}`}>
-            <button
-              className="pack-check"
-              aria-pressed={x.packed}
-              aria-label={`Packed: ${x.text}`}
-              onClick={() =>
-                update((b) => ({
-                  ...b,
-                  extras: b.extras.map((y) => (y.id === x.id ? { ...y, packed: !y.packed } : y)),
-                }))
-              }
-            >
-              {x.packed && <Icon name="check" size={18} />}
-            </button>
-            <span className="bag-row-name">{x.text}</span>
-            <button
-              className="icon-btn"
-              aria-label={`Remove ${x.text}`}
-              onClick={() => update((b) => ({ ...b, extras: b.extras.filter((y) => y.id !== x.id) }))}
-            >
-              <Icon name="x" size={16} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form
-        className="tag-entry extra-entry"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const text = extra.trim();
-          if (!text) return;
-          update((b) => ({ ...b, extras: [...b.extras, { id: newItemId(), text, packed: false }] }));
-          setExtra('');
-        }}
-      >
-        <input
-          className="input"
-          aria-label="Add something else"
-          placeholder="Charger, passport, toiletries…"
-          enterKeyHint="done"
-          value={extra}
-          onChange={(e) => setExtra(e.target.value)}
-        />
-        <button className="btn" disabled={!extra.trim()}>
-          Add
-        </button>
-      </form>
+      {view === 'days' && <TripPlan bag={bag} byId={byId} update={update} notify={notify} />}
 
-      <BagNotes bag={bag} onSave={(notes) => update((b) => ({ ...b, notes }))} />
+      {view === 'pack' && (
+        <>
+          <Requirements bag={bag} byId={byId} update={update} notify={notify} />
+
+          <h2 className="section">
+            {bag.requirements.length ? 'Other clothes' : 'Clothes'}{' '}
+            <span className="count">({bag.entries.length})</span>
+          </h2>
+          {groups.map((g) => (
+            <div key={g.cat} className="bag-group">
+              <h3>{CATEGORY_LABELS[g.cat]}</h3>
+              <ul className="bag-rows">
+                {g.rows.map(({ e, item }) => (
+                  <li key={item.id} className={`bag-row ${e.packed ? 'packed' : ''}`}>
+                    <button
+                      className="pack-check"
+                      aria-pressed={e.packed}
+                      aria-label={`Packed: ${item.name}`}
+                      onClick={() => setEntry(item.id, { packed: !e.packed })}
+                    >
+                      {e.packed && <Icon name="check" size={18} />}
+                    </button>
+                    <button className="bag-row-main" onClick={() => go(`/item/${encodeURIComponent(item.id)}`)}>
+                      <span className="bag-thumb">
+                        <ItemImage item={item} />
+                      </span>
+                      <span className="bag-row-text">
+                        <span className="bag-row-name">{item.name || item.category}</span>
+                        {needsFixing(item.condition) ? (
+                          <span className="sub text-warn">
+                            {CONDITION_LABELS[item.condition]}
+                            {item.damage ? `: ${item.damage}` : ''}
+                          </span>
+                        ) : e.qty > item.quantity ? (
+                          <span className="sub text-warn">You have {item.quantity}</span>
+                        ) : item.letGo ? (
+                          <span className="sub text-warn">{LET_GO_LABELS[item.letGo]}</span>
+                        ) : (
+                          <span className="sub">{item.subcategory}</span>
+                        )}
+                      </span>
+                    </button>
+                    <span className="qty">
+                      <button
+                        aria-label={e.qty > 1 ? `Fewer ${item.name}` : `Remove ${item.name}`}
+                        onClick={() => setEntry(item.id, e.qty > 1 ? { qty: e.qty - 1 } : null)}
+                      >
+                        <Icon name={e.qty > 1 ? 'minus' : 'x'} size={16} />
+                      </button>
+                      <span aria-label="Quantity">{e.qty}</span>
+                      <button
+                        aria-label={`More ${item.name}`}
+                        onClick={() => setEntry(item.id, { qty: Math.min(99, e.qty + 1) })}
+                      >
+                        <Icon name="plus" size={16} />
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {hidePacked && rows.length > 0 && groups.length === 0 && (
+            <p className="hint-block">All clothes are packed.</p>
+          )}
+          {missing > 0 && (
+            <p className="hint-block">
+              {missing} piece{missing > 1 ? 's are' : ' is'} no longer in your wardrobe.
+            </p>
+          )}
+          <div className="btn-row add-row">
+            <button className="btn primary" onClick={() => setPicking('items')}>
+              <Icon name="search" /> Add clothes
+            </button>
+            <button className="btn" onClick={() => setPicking('outfit')} disabled={!outfits.length}>
+              <Icon name="layers" /> Add an outfit
+            </button>
+          </div>
+
+          <h2 className="section">
+            Other things <span className="count">({bag.extras.length})</span>
+          </h2>
+          <ul className="bag-rows">
+            {extras.map((x) => (
+              <li key={x.id} className={`bag-row extra ${x.packed ? 'packed' : ''}`}>
+                <button
+                  className="pack-check"
+                  aria-pressed={x.packed}
+                  aria-label={`Packed: ${x.text}`}
+                  onClick={() =>
+                    update((b) => ({
+                      ...b,
+                      extras: b.extras.map((y) => (y.id === x.id ? { ...y, packed: !y.packed } : y)),
+                    }))
+                  }
+                >
+                  {x.packed && <Icon name="check" size={18} />}
+                </button>
+                <span className="bag-row-name">{x.text}</span>
+                <button
+                  className="icon-btn"
+                  aria-label={`Remove ${x.text}`}
+                  onClick={() => update((b) => ({ ...b, extras: b.extras.filter((y) => y.id !== x.id) }))}
+                >
+                  <Icon name="x" size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form
+            className="tag-entry extra-entry"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const text = extra.trim();
+              if (!text) return;
+              update((b) => ({ ...b, extras: [...b.extras, { id: newItemId(), text, packed: false }] }));
+              setExtra('');
+            }}
+          >
+            <input
+              className="input"
+              aria-label="Add something else"
+              placeholder="Charger, passport, toiletries…"
+              enterKeyHint="done"
+              value={extra}
+              onChange={(e) => setExtra(e.target.value)}
+            />
+            <button className="btn" disabled={!extra.trim()}>
+              Add
+            </button>
+          </form>
+
+          <BagNotes bag={bag} onSave={(notes) => update((b) => ({ ...b, notes }))} />
+        </>
+      )}
 
       {bar}
 
@@ -490,7 +536,7 @@ function BagView({ bag }: { bag: Bag }) {
       )}
       {picking === 'outfit' && (
         <OutfitPicker
-          bag={bag}
+          have={new Set(bag.entries.map((e) => e.itemId))}
           byId={byId}
           onCancel={() => setPicking(null)}
           onPick={(o) => {
@@ -573,35 +619,56 @@ function BagNotes({ bag, onSave }: { bag: Bag; onSave: (notes: string) => void }
   );
 }
 
-function OutfitPicker(props: { bag: Bag; byId: Map<string, Item>; onPick: (o: Outfit) => void; onCancel: () => void }) {
+/**
+ * Pick a saved outfit. By default (adding to a bag) outfits whose pieces are
+ * all in `have` already are disabled; `replace` lists them all.
+ */
+export function OutfitPicker(props: {
+  have: Set<string>;
+  byId: Map<string, Item>;
+  onPick: (o: Outfit) => void;
+  onCancel: () => void;
+  title?: string;
+  hint?: string;
+  replace?: boolean;
+}) {
   const { outfits } = useApp();
   useScrollLock();
-  const inBag = new Set(props.bag.entries.map((e) => e.itemId));
+  const inBag = props.have;
+  const title = props.title ?? 'Add an outfit';
   return (
-    <div className="picker" role="dialog" aria-label="Add an outfit">
+    <div className="picker" role="dialog" aria-label={title}>
       <header className="picker-bar">
         <button className="link" onClick={props.onCancel}>
           Cancel
         </button>
-        <h1>Add an outfit</h1>
+        <h1>{title}</h1>
         <span />
       </header>
       <div className="picker-body">
-        <p className="hint-block">Adds the outfit&rsquo;s pieces that are not in the bag yet.</p>
+        <p className="hint-block">{props.hint ?? 'Adds the outfit’s pieces that are not in the bag yet.'}</p>
         <ul className="outfit-pick-list">
           {outfits.map((o) => {
             const pieces = sortByLayer(o.itemIds.map((i) => props.byId.get(i)).filter((i): i is Item => !!i));
             const newOnes = pieces.filter((p) => !inBag.has(p.id)).length;
             return (
               <li key={o.id}>
-                <button className="outfit-pick" onClick={() => props.onPick(o)} disabled={newOnes === 0}>
+                <button
+                  className="outfit-pick"
+                  onClick={() => props.onPick(o)}
+                  disabled={!props.replace && newOnes === 0}
+                >
                   <span className="outfit-pick-visual">
                     <Collage pieces={pieces} />
                   </span>
                   <span className="bag-row-text">
                     <span className="bag-row-name">{o.name || 'Outfit'}</span>
                     <span className="sub">
-                      {newOnes === 0 ? 'Already in the bag' : `Adds ${newOnes} piece${newOnes > 1 ? 's' : ''}`}
+                      {props.replace
+                        ? `${pieces.length} piece${pieces.length === 1 ? '' : 's'}${newOnes ? ` · ${newOnes} not in the bag` : ''}`
+                        : newOnes === 0
+                          ? 'Already in the bag'
+                          : `Adds ${newOnes} piece${newOnes > 1 ? 's' : ''}`}
                     </span>
                   </span>
                 </button>

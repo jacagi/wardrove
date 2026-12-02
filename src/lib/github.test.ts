@@ -164,6 +164,7 @@ describe('outbox ops', () => {
             { itemId: 'old', qty: 1, packed: false },
             { itemId: 's1', qty: 2, packed: true },
           ],
+          days: [{ id: 'd1', note: '', looks: [{ id: 'l1', label: '', itemIds: ['old', 's1'] }] }],
         },
       ],
     },
@@ -171,6 +172,7 @@ describe('outbox ops', () => {
 
   it('removes a deleted item from the bags that held it', () => {
     expect(applyOps(before, ops).luggage.bags[0].entries.map((e) => e.itemId)).toEqual(['s1']);
+    expect(applyOps(before, ops).luggage.bags[0].days[0].looks[0].itemIds).toEqual(['s1']);
   });
 
   it('adds and deletes bags', () => {

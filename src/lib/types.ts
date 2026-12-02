@@ -265,9 +265,7 @@ const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
 const manyOf = <T extends string>(v: unknown, allowed: readonly T[]): T[] =>
-  Array.isArray(v)
-    ? [...new Set(v.filter((x): x is T => (allowed as readonly string[]).includes(x as string)))]
-    : [];
+  Array.isArray(v) ? [...new Set(v.filter((x): x is T => (allowed as readonly string[]).includes(x as string)))] : [];
 const clampInt = (v: unknown, lo: number, hi: number, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fallback;
 
@@ -328,9 +326,7 @@ export function parseWardrobe(text: string): Wardrobe {
 
 /** Stable, diff-friendly serialisation (sorted by creation date). */
 export function serializeWardrobe(w: Wardrobe): string {
-  const items = [...w.items].sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-  );
+  const items = [...w.items].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   return JSON.stringify({ version: 1, items }, null, 2) + '\n';
 }
 
@@ -403,9 +399,7 @@ export function normalizeOutfit(raw: unknown): Outfit | null {
   return {
     ...base,
     name: str(r.name),
-    itemIds: Array.isArray(r.itemIds)
-      ? [...new Set(r.itemIds.filter((x): x is string => typeof x === 'string'))]
-      : [],
+    itemIds: Array.isArray(r.itemIds) ? [...new Set(r.itemIds.filter((x): x is string => typeof x === 'string'))] : [],
     seasons: manyOf(r.seasons, SEASONS),
     occasions: manyOf(r.occasions, OCCASIONS),
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string') : [],
@@ -426,9 +420,7 @@ export function parseOutfits(text: string): OutfitBook {
 }
 
 export function serializeOutfits(b: OutfitBook): string {
-  const outfits = [...b.outfits].sort(
-    (a, z) => a.createdAt.localeCompare(z.createdAt) || a.id.localeCompare(z.id),
-  );
+  const outfits = [...b.outfits].sort((a, z) => a.createdAt.localeCompare(z.createdAt) || a.id.localeCompare(z.id));
   return JSON.stringify({ version: 1, outfits }, null, 2) + '\n';
 }
 
@@ -461,8 +453,14 @@ export function suggestFromItems(items: Item[]): { seasons: Season[]; occasions:
     return shared;
   };
   return {
-    seasons: common(items.map((i) => i.seasons), SEASONS),
-    occasions: common(items.map((i) => i.occasions), OCCASIONS),
+    seasons: common(
+      items.map((i) => i.seasons),
+      SEASONS,
+    ),
+    occasions: common(
+      items.map((i) => i.occasions),
+      OCCASIONS,
+    ),
   };
 }
 
@@ -504,6 +502,20 @@ export interface BagRequirement {
   packed?: boolean;
 }
 
+/** What you'll wear at one point of a trip day ("Daytime", "Dinner"). */
+export interface BagLook {
+  id: string;
+  label: string;
+  itemIds: string[];
+}
+
+/** One day of the trip: a note and one or more looks. Day N is startDate + N-1 when dates are set. */
+export interface BagDay {
+  id: string;
+  note: string;
+  looks: BagLook[];
+}
+
 export interface Bag {
   id: string;
   name: string;
@@ -515,6 +527,8 @@ export interface Bag {
   requirements: BagRequirement[];
   entries: BagEntry[];
   extras: BagExtra[];
+  /** Day-by-day plan of what to wear (optional). */
+  days: BagDay[];
   createdAt: string;
   updatedAt: string;
 }
@@ -540,6 +554,7 @@ export function blankBag(id: string, now = new Date().toISOString()): Bag {
     requirements: [],
     entries: [],
     extras: [],
+    days: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -567,13 +582,11 @@ export function normalizeBag(raw: unknown): Bag | null {
   for (const q of Array.isArray(r.requirements) ? r.requirements : []) {
     if (!q || typeof q !== 'object') continue;
     const x = q as Record<string, unknown>;
-    const slots: BagSlot[] = (Array.isArray(x.slots) ? x.slots : [])
-      .slice(0, 50)
-      .map((sl) => {
-        const y = (sl && typeof sl === 'object' ? sl : {}) as Record<string, unknown>;
-        const itemId = str(y.itemId) || null;
-        return { itemId, packed: itemId !== null && y.packed === true };
-      });
+    const slots: BagSlot[] = (Array.isArray(x.slots) ? x.slots : []).slice(0, 50).map((sl) => {
+      const y = (sl && typeof sl === 'object' ? sl : {}) as Record<string, unknown>;
+      const itemId = str(y.itemId) || null;
+      return { itemId, packed: itemId !== null && y.packed === true };
+    });
     if (!slots.length) continue;
     requirements.push({
       id: str(x.id) || newItemId(),
@@ -591,6 +604,27 @@ export function normalizeBag(raw: unknown): Bag | null {
     const text = str(x.text).trim();
     if (text) extras.push({ id: str(x.id) || newItemId(), text, packed: x.packed === true });
   }
+  const days: BagDay[] = [];
+  for (const d of (Array.isArray(r.days) ? r.days : []).slice(0, 60)) {
+    if (!d || typeof d !== 'object') continue;
+    const x = d as Record<string, unknown>;
+    const looks: BagLook[] = [];
+    for (const l of Array.isArray(x.looks) ? x.looks : []) {
+      if (!l || typeof l !== 'object') continue;
+      const y = l as Record<string, unknown>;
+      const itemIds = [
+        ...new Set(
+          (Array.isArray(y.itemIds) ? y.itemIds : []).filter((i): i is string => typeof i === 'string' && !!i),
+        ),
+      ];
+      looks.push({ id: str(y.id) || newItemId(), label: str(y.label).trim(), itemIds });
+    }
+    days.push({
+      id: str(x.id) || newItemId(),
+      note: str(x.note),
+      looks: looks.length ? looks : [{ id: newItemId(), label: '', itemIds: [] }],
+    });
+  }
   return {
     ...base,
     name: str(r.name),
@@ -600,6 +634,7 @@ export function normalizeBag(raw: unknown): Bag | null {
     entries,
     extras,
     requirements,
+    days,
     updatedAt: str(r.updatedAt, base.createdAt),
   };
 }
@@ -663,7 +698,9 @@ export function restorePacked(bag: Bag, before: Bag): Bag {
       if (q.soft) return { ...q, packed: old.packed === true };
       return {
         ...q,
-        slots: q.slots.map((sl, i) => (sl.itemId && old.slots[i]?.itemId === sl.itemId ? { ...sl, packed: old.slots[i].packed } : sl)),
+        slots: q.slots.map((sl, i) =>
+          sl.itemId && old.slots[i]?.itemId === sl.itemId ? { ...sl, packed: old.slots[i].packed } : sl,
+        ),
       };
     }),
     entries: bag.entries.map((e) => ({ ...e, packed: entries.get(e.itemId) ?? e.packed })),

@@ -1238,6 +1238,48 @@ async function main() {
     return items.some((i) => i.tags.includes('gift')) && !items.some((i) => i.tags.includes('cozy'));
   }, 'tag renamed, removal undone');
 
+  // 32. Trip plan by day: plan looks per day, see what's missing, add the rest to the bag.
+  await page.goto(BASE + '#/luggage');
+  await page.getByText('Lisbon weekend').click();
+  await page.getByRole('tab', { name: /Days/ }).click();
+  await page.getByRole('button', { name: 'Plan 4 days' }).click();
+  const day1 = page.getByRole('region', { name: /^Day 1/ });
+  await day1.getByRole('button', { name: 'Choose clothes' }).click();
+  const pickDialog = page.getByRole('dialog');
+  await pickDialog.getByRole('button', { name: /^Navy crew-neck t-shirt/ }).click();
+  await pickDialog.getByRole('button', { name: /^Olive chinos/ }).click();
+  await pickDialog.getByRole('button', { name: /^Done/ }).click();
+  await page.getByText('Day 1: no shoes').waitFor();
+  const day2 = page.getByRole('region', { name: /^Day 2/ });
+  await day2.getByRole('button', { name: 'Same as day 1' }).click();
+  await day2.getByRole('button', { name: /Add a look/ }).click();
+  await day2.getByRole('group', { name: 'Evening' }).getByRole('button', { name: 'Choose clothes' }).click();
+  await pickDialog.getByRole('button', { name: /^Camera tee/ }).click();
+  await pickDialog.getByRole('button', { name: /^Olive chinos/ }).click();
+  await pickDialog.getByRole('button', { name: /^Black chelsea boots/ }).click();
+  await pickDialog.getByRole('button', { name: /^Done/ }).click();
+  await page.getByText(/2 garments you.ll wear aren.t in the bag/).waitFor();
+  await page.getByText('Nothing planned yet for day 3, 4.').waitFor();
+  await shot('32b-trip-plan-day');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole('tab', { name: /Days/ }).scrollIntoViewIfNeeded();
+  await shot('32a-trip-plan-check');
+  await page.getByRole('button', { name: 'Add them to the bag' }).click();
+  await page.getByText(/garments? you.ll wear/).waitFor({ state: 'detached' });
+  await waitFor(() => {
+    const bag = JSON.parse(gh.readFile('luggage.json').toString()).bags.find((b) => b.name === 'Lisbon weekend');
+    const items = JSON.parse(gh.readFile('wardrobe.json').toString()).items;
+    const inBagOf = (name) => {
+      const id = items.find((i) => i.name === name).id;
+      return bag.entries.some((e) => e.itemId === id) || bag.requirements.some((q) => q.slots.some((s) => s.itemId === id));
+    };
+    const inBag = inBagOf('Camera tee') && inBagOf('Olive chinos');
+    return bag.days.length === 4 && bag.days[1].looks.length === 2 && bag.days[1].looks[0].itemIds.length === 2 && inBag;
+  }, 'trip plan synced with the planned tee in the bag');
+  // The packing list is still one tap away.
+  await page.getByRole('tab', { name: 'Packing list' }).click();
+  await page.getByRole('button', { name: 'Add clothes' }).waitFor();
+
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.
     (e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|^INFO: Created TensorFlow Lite/.test(e),

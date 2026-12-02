@@ -139,6 +139,16 @@ worn (or saved try-on results), as `{ photo, thumb }` pairs.
       ],
       "entries": [{ "itemId": "2026-12-01-9c8d7e6f", "qty": 1, "packed": false }],
       "extras": [{ "id": "x-1", "text": "Charger", "packed": false }],
+      "days": [
+        {
+          "id": "day-1",
+          "note": "Museum, dinner at 9",
+          "looks": [
+            { "id": "look-1", "label": "", "itemIds": ["2026-12-01-1a2b3c4d", "2026-12-01-9c8d7e6f"] },
+            { "id": "look-2", "label": "Evening", "itemIds": ["2026-12-01-9c8d7e6f"] }
+          ]
+        }
+      ],
       "createdAt": "2026-12-02T08:00:00.000Z",
       "updatedAt": "2026-12-02T08:00:00.000Z"
     }
@@ -151,6 +161,8 @@ worn (or saved try-on results), as `{ photo, thumb }` pairs.
   With `soft: true` it's *just a reminder*: no garments, one `packed` tick for the whole line.
 - `entries`: garments added directly (or from an outfit), with a quantity.
 - `extras`: anything that isn't clothing.
+- `days`: the optional day-by-day plan. Day N is `startDate` + N−1 when the trip has dates; each
+  day has a note and one or more looks (`label` is empty for a single look) listing garment `id`s.
 
 ## Photos
 

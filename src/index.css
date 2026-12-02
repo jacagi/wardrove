@@ -2919,3 +2919,145 @@ html.scroll-locked body {
   background: rgb(255 255 255 / 25%);
   color: #ffd23f;
 }
+
+/* ---- Trip plan (bag → Days) ------------------------------------------------ */
+.bag-tabs {
+  flex: none;
+  margin: 12px 0;
+}
+.bag-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.trip-plan {
+  display: grid;
+  gap: 12px;
+}
+.plan-empty .btn {
+  margin-top: 6px;
+}
+.plan-check {
+  display: grid;
+  gap: 8px;
+  border-left: 4px solid var(--warn);
+}
+.plan-check.ok {
+  border-left-color: var(--ok);
+}
+.plan-summary {
+  margin: 0;
+}
+.plan-line {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+p.plan-line {
+  display: block;
+}
+.plan-line.warn {
+  color: var(--warn);
+}
+.plan-line.ok {
+  color: var(--ok);
+}
+.plan-line.muted {
+  color: var(--muted);
+}
+.plan-line .btn,
+.plan-check > .btn {
+  justify-self: start;
+}
+.day-card {
+  display: grid;
+  gap: 10px;
+}
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -4px -8px -4px 0;
+}
+.day-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.look {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.look-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.look-label {
+  flex: 1;
+  min-height: 36px;
+  font-weight: 600;
+}
+.look-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.look-piece {
+  position: relative;
+  width: 64px;
+  height: 80px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.look-pieces.small .look-piece {
+  width: 48px;
+  height: 60px;
+}
+.look-piece img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.look-piece.not-in-bag {
+  border-color: var(--warn);
+  border-style: dashed;
+}
+.look-piece-flag {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--warn);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.look-gap {
+  margin: 0;
+  font-size: 13px;
+  color: var(--warn);
+}
+.look-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.add-look {
+  justify-self: start;
+  font-size: 14px;
+}
+.day-note {
+  min-height: 38px;
+}

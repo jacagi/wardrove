@@ -78,6 +78,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | **Organising** | |
 | `src/lib/goesWith.ts` | "Goes with" styling rules |
 | `src/lib/requirements.ts` | Bag requirements ("5 × T-shirts"): presets, matching, slots |
+| `src/lib/tripPlan.ts` | Day-by-day trip plans: days from dates, looks, plan vs bag checks, adding planned clothes to the bag |
 | `src/lib/vocab.ts`, `src/lib/tags.ts` | Tag groups and garment types: synonyms, spelling, tidy-up rules, rename/merge, guidance text for Claude |
 | `src/lib/tryon/` | Virtual try-on: engines (fal.ai Bria/FASHN, Gemini), dressing order |
 | `src/lib/appearance.ts` | Theme, accent colour, grid size |
@@ -91,7 +92,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `TagsPage.tsx` | Tags and types: tidy-up, rename, merge, remove |
 | `Similar.tsx`, `GoesWith.tsx` | Duplicate warning, similar and goes-with sections |
 | `Outfits.tsx`, `ItemPicker.tsx` | Outfits list and editor, clothes picker |
-| `Luggage.tsx`, `Requirements.tsx`, `useUndo.tsx` | Bags, requirements, undo snackbar |
+| `Luggage.tsx`, `Requirements.tsx`, `TripPlan.tsx`, `useUndo.tsx` | Bags, requirements, day-by-day plan, undo snackbar |
 | `TryOn.tsx` | Try-on panel |
 | `AddFromWeb.tsx`, `ImportPage.tsx`, `importNav.ts`, `usePaste.ts` | Shop websites, Paste from Claude, clipboard |
 | `SettingsPage.tsx` | Setup and settings |

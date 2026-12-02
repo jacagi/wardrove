@@ -4,6 +4,9 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-02
 
+- **Trip plan by day**: a *Days* tab in each bag to plan what you'll wear each day (several looks
+  per day, outfits, "same as yesterday"), checked against the bag: clothes you'll wear but haven't
+  packed (one tap to add them), days without shoes or a top, days not planned yet, and spares.
 - **Smarter camera**: the outline follows the garment as you move; torch and zoom where the phone
   allows; full-resolution photos where the browser allows; a capture flash. Better first guess
   (tries other spots when the aimed one looks like floor or sofa), background colours that crept

@@ -16,7 +16,8 @@ each garment, and everything is stored as plain files in **your own private GitH
   tidy-up, favourites, quantities, condition (needs repair, at the tailor), clothes to sell or
   donate, duplicate warning, "goes with" suggestions.
 - **Outfits**: save combinations, with photos of you wearing them.
-- **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders and packing progress.
+- **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders, packing progress, and a
+  day-by-day plan of what to wear that tells you what you haven't packed yet.
 - **Virtual try-on**: see a garment or an outfit on you (fal.ai or Google Gemini, your own keys).
 - **Your data**: JSON + JPEGs in a private repo, with full git history. Saves made offline are
   synced later. Dark mode and accent colours.
