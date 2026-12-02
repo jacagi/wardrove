@@ -853,10 +853,33 @@ async function main() {
   await page.getByRole('button', { name: 'T-shirts 1: Navy crew-neck t-shirt (packed)' }).waitFor();
   await page.getByRole('button', { name: 'Fewer T-shirts' }).click();
   await page.getByText('2/4 chosen').waitFor();
+  // Removing a requirement happens straight away, with Undo instead of a confirm dialog.
+  await page.getByRole('button', { name: 'Add a requirement' }).click();
+  await page.getByRole('button', { name: 'Socks', exact: true }).click();
+  await page.getByRole('button', { name: 'One fewer' }).click();
+  await page.getByRole('button', { name: 'One fewer' }).click();
+  await page.getByRole('button', { name: 'Add 1 socks' }).click();
+  let dialogShown = false;
+  const onDialog = (d) => {
+    dialogShown = true;
+    void d.dismiss();
+  };
+  page.on('dialog', onDialog);
+  await page.getByRole('button', { name: 'Remove Socks' }).click();
+  await page.getByText('Socks removed').waitFor();
+  await shot('33-undo');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Remove Socks' }).waitFor();
+  await page.getByRole('button', { name: 'Remove Socks' }).click();
+  await page.getByText('Socks removed').waitFor();
+  page.off('dialog', onDialog);
+  assert.equal(dialogShown, false, 'no confirm dialog');
+  assert.equal(await page.getByRole('button', { name: 'Remove Socks' }).count(), 0);
   await page.getByRole('region', { name: 'What to pack' }).scrollIntoViewIfNeeded();
   await shot('32-requirements');
   await synced();
   luggage = JSON.parse(gh.readFile('luggage.json').toString());
+  assert.deepEqual(luggage.bags.find((b) => b.name === 'Lisbon weekend').requirements.map((r) => r.label), ['T-shirts']);
   const req = luggage.bags.find((b) => b.name === 'Lisbon weekend').requirements[0];
   assert.equal(req.label, 'T-shirts');
   const navyId = w.items.find((i) => i.name === 'Navy crew-neck t-shirt').id;

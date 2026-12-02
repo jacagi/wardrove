@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   REQUIREMENT_PRESETS,
   fillSlots,
@@ -23,6 +23,30 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState<Picking | null>(null);
   const [sheet, setSheet] = useState<{ reqId: string; index: number } | null>(null);
+  // Last removed requirement, so it can be put back ("Undo").
+  const [removed, setRemoved] = useState<{ req: BagRequirement; index: number } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+
+  const removeReq = (q: BagRequirement) => {
+    const index = bag.requirements.findIndex((r) => r.id === q.id);
+    update((b) => ({ ...b, requirements: b.requirements.filter((r) => r.id !== q.id) }));
+    setRemoved({ req: q, index });
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setRemoved(null), 6000);
+  };
+  const undoRemove = () => {
+    if (!removed) return;
+    const { req, index } = removed;
+    update((b) => {
+      if (b.requirements.some((r) => r.id === req.id)) return b;
+      const requirements = [...b.requirements];
+      requirements.splice(Math.min(index, requirements.length), 0, req);
+      return { ...b, requirements };
+    });
+    setRemoved(null);
+    clearTimeout(undoTimer.current);
+  };
 
   const updateReq = (reqId: string, fn: (q: BagRequirement) => BagRequirement | null) =>
     update((b) => ({
@@ -71,7 +95,7 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
                   aria-label={q.slots.length > 1 ? `Fewer ${q.label}` : `Remove ${q.label}`}
                   onClick={() => {
                     if (q.slots.length > 1) updateReq(q.id, (r) => resizeSlots(r, r.slots.length - 1));
-                    else if (confirm(`Remove “${q.label}” from this bag?`)) updateReq(q.id, () => null);
+                    else removeReq(q);
                   }}
                 >
                   <Icon name={q.slots.length > 1 ? 'minus' : 'x'} size={16} />
@@ -135,6 +159,15 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
         <button className="btn add-req" onClick={() => setAdding(true)}>
           <Icon name="plus" /> Add a requirement
         </button>
+      )}
+
+      {removed && (
+        <div className="snackbar" role="status">
+          <span>{removed.req.label} removed</span>
+          <button className="link" onClick={undoRemove}>
+            Undo
+          </button>
+        </div>
       )}
 
       {picking && pickReq && (

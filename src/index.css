@@ -2021,3 +2021,28 @@ fieldset.analysing {
 .scrim.sheet-scrim {
   z-index: 24;
 }
+
+.snackbar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 10px 10px 10px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+  font-size: 15px;
+}
+.snackbar .link {
+  padding: 6px 10px;
+  color: var(--accent-soft);
+  font-size: 15px;
+}
