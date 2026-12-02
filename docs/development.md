@@ -73,7 +73,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | **Organising** | |
 | `src/lib/goesWith.ts` | "Goes with" styling rules |
 | `src/lib/requirements.ts` | Bag requirements ("5 × T-shirts"): presets, matching, slots |
-| `src/lib/tags.ts` | Tag suggestions |
+| `src/lib/vocab.ts`, `src/lib/tags.ts` | Tag groups and garment types: synonyms, spelling, tidy-up rules, rename/merge, guidance text for Claude |
 | `src/lib/tryon/` | Virtual try-on: engines (fal.ai Bria/FASHN, Gemini), dressing order |
 | `src/lib/appearance.ts` | Theme, accent colour, grid size |
 | `src/lib/platform.ts`, `src/lib/bytes.ts` | iOS / standalone detection, base64 helpers |
@@ -82,7 +82,8 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `ScanPages.tsx`, `Capture.tsx` | Scan / review screens, photo inputs |
 | `CameraPage.tsx`, `Cutout.tsx` | Smart camera and cut-out editor |
 | `PhotoEditor.tsx`, `Photos.tsx` | Photo editor, photo gallery strip (add, main, edit, cut out, remove) |
-| `ItemPage.tsx`, `ItemForm.tsx`, `TagInput.tsx` | Garment page and its form |
+| `ItemPage.tsx`, `ItemForm.tsx`, `TagInput.tsx`, `TypeInput.tsx` | Garment page and its form, tag and type pickers |
+| `TagsPage.tsx` | Tags and types: tidy-up, rename, merge, remove |
 | `Similar.tsx`, `GoesWith.tsx` | Duplicate warning, similar and goes-with sections |
 | `Outfits.tsx`, `ItemPicker.tsx` | Outfits list and editor, clothes picker |
 | `Luggage.tsx`, `Requirements.tsx`, `useUndo.tsx` | Bags, requirements, undo snackbar |

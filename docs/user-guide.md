@@ -11,7 +11,7 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
 - [2. Photos](#2-photos)
   - [Several photos per item](#several-photos-per-item) · [Cut out](#cut-out) · [Edit](#edit)
 - [3. Your wardrobe](#3-your-wardrobe)
-  - [Search and filters](#search-and-filters) · [Tags](#tags) · [Several of the same](#several-of-the-same) ·
+  - [Search and filters](#search-and-filters) · [Types and tags](#types-and-tags) · [Several of the same](#several-of-the-same) ·
     [Condition](#condition) · [Keep or let go](#keep-or-let-go) · [Goes with](#goes-with)
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage)
@@ -171,11 +171,43 @@ Bottoms, Outerwear…). The header counts items and pieces.
   sell, donate or throw away", "N scanned photos waiting for review".
 - **Favourite** (at the bottom of a garment's details) puts a ♥ on it.
 
-### Tags
+### Types and tags
 
-Type a tag and press **Add** (or Enter) to turn it into a chip; tap × to remove it. Tags you
-already use (and a few common style words) appear as suggestions. Filter by tag under
-*Filters → Tags*.
+Every garment has a **type** (what it is: t-shirt, chinos, sneakers) and **tags** (what it's like).
+Keeping both consistent is what makes search, filters, the duplicate warning and *Goes with* work.
+
+**Type**: the field suggests the names your wardrobe already uses for that category, plus common
+ones. If you type a synonym or a typo ("khakis", "t-shrit"), it offers a one-tap fix ("Use
+“chinos”"). Details don't belong in the type: "embroidered t-shirt" becomes type *t-shirt* + tag
+*embroidered*.
+
+**Tags** come in groups (tap **Browse all tags** to see them all):
+
+| Group | Tags |
+| --- | --- |
+| Style (the look) | classic, minimal, preppy, streetwear, sporty, elegant, rugged, workwear, vintage, nautical, bohemian, edgy, techwear |
+| Role (how you use it) | basic, statement, layering, everyday, special occasion |
+| Feel (how it wears) | cozy, lightweight, soft, structured, stretchy, waterproof, breathable |
+| Details (what stands out) | embroidered, ribbed, quilted, hooded, zip-up, collared, distressed, cropped, pleated, faded |
+| Your tags | any other word you add (e.g. *gift*) |
+
+Type a tag and press **Add** (or Enter), or tap a suggestion; tap × to remove one. Synonyms and
+typos are corrected ("cosy" → *cozy*). Words that already have their own field aren't tags:
+"casual" or "smart casual" go to **Occasions**, "summer" to **Seasons**, and colours, patterns and
+fits are left out. Filter by tag under *Filters → Tags*.
+
+**Settings → Tags and types** (or *Manage* next to Tags in the filters) shows every tag and type
+with how many garments use it:
+
+- **Tidy up** lists garments with misspelt or duplicate types, or tags that repeat another field,
+  with the exact changes. **Apply** one by one or **Apply all**.
+- Tap a **tag** to rename it, merge it into another (type an existing name) or remove it from every
+  garment. Tap a **type** to rename or merge it (types that look misspelt have a ⚠). Every change
+  can be undone from the bar at the bottom.
+
+Claude uses the same lists when tagging new clothes (and reuses the types and tags you already
+have), with fixed scales for **formality** (1 gym/lounge · 2 everyday casual · 3 smart casual ·
+4 business · 5 formal) and **warmth** (1 hot weather only … 5 heavy winter).
 
 ### Several of the same
 

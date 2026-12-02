@@ -12,7 +12,7 @@ each garment, and everything is stored as plain files in **your own private GitH
   websites; or let Claude fill in details in the Claude app, with no API key.
 - **Clean photos**: several photos per garment, cut-out, and a simple editor (rotate, straighten,
   crop, light).
-- **Organise**: search and filters, tags, favourites, quantities, condition (needs repair, at the
+- **Organise**: search and filters, a tag system (style, role, feel, details) with one-tap tidy-up, favourites, quantities, condition (needs repair, at the
   tailor), clothes to sell or donate, duplicate warning, "goes with" suggestions.
 - **Outfits**: save combinations, with photos of you wearing them.
 - **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders and packing progress.

@@ -4,6 +4,12 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-02
 
+- **Tagging system**: tags in groups (style, role, feel, details, your own) with synonyms and typos
+  corrected; garment types with one name per thing and suggestions; **Settings → Tags and types**
+  to tidy up the wardrobe and rename, merge or remove a tag or type everywhere (with Undo). Claude
+  uses the same lists and fixed formality/warmth scales.
+- **Data clean-up** of the existing wardrobe: consistent types, new tags, recalibrated formality
+  and warmth, occasions trimmed, spelling of materials and brands fixed.
 - **Fix**: full-screen screens (photo editor, cut-out, camera, pickers, try-on) no longer let the
   page behind them scroll or show its scroll bar.
 - **Photo editor**: Edit on any photo: rotate, flip, straighten, shape (3:4, square…), size and
