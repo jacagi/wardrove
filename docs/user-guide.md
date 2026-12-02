@@ -1,0 +1,310 @@
+# Wardrove user guide
+
+How to use the app, by task. Setup is in the [README](../README.md#quick-start).
+
+- [1. Adding clothes](#1-adding-clothes)
+  - [Smart camera](#smart-camera) · [Photos you already have](#photos-you-already-have) ·
+    [Paste from the clipboard](#paste-from-the-clipboard) · [From a shop website](#from-a-shop-website) ·
+    [Paste from Claude (no API key)](#paste-from-claude-no-api-key)
+  - [Reviewing new clothes](#reviewing-new-clothes) · [Duplicate warning](#duplicate-warning) ·
+    [Scanning tips](#scanning-tips)
+- [2. Photos](#2-photos)
+  - [Several photos per item](#several-photos-per-item) · [Cut out](#cut-out) · [Edit](#edit)
+- [3. Your wardrobe](#3-your-wardrobe)
+  - [Search and filters](#search-and-filters) · [Tags](#tags) · [Several of the same](#several-of-the-same) ·
+    [Condition](#condition) · [Keep or let go](#keep-or-let-go) · [Goes with](#goes-with)
+- [4. Outfits](#4-outfits)
+- [5. Luggage](#5-luggage)
+- [6. Virtual try-on](#6-virtual-try-on)
+- [7. Settings](#7-settings)
+- [8. Privacy and costs](#8-privacy-and-costs)
+
+---
+
+## 1. Adding clothes
+
+### Smart camera
+
+The round camera button (or **Take photo** on the Scan screen) opens Wardrove's own camera. It
+recognises the piece of clothing in front of it and **outlines it live**. If it picks the wrong
+thing (the sofa instead of the jumper), tap the garment.
+
+After the shutter, the **cut-out editor** opens:
+
+- **Pick**: tap the garment to select it.
+- **Add**: tap a part that is missing (a sleeve, a strap).
+- **Remove**: tap something that should not be there (a bit of sofa or floor).
+- **Undo** and **Preview** (shows exactly what will be saved: the garment on white, framed 3:4).
+
+**Use cut-out** saves the cut-out as the main photo and keeps the original as the second photo.
+**Keep original** skips it. The camera stays open so you can go through a pile of clothes; the
+counter at the bottom left ("3 to review") takes you to the review screen.
+
+- **Cut-out on/off** (top right) switches it for this session; **Settings → Camera → Smart camera**
+  switches it off for good (then the button opens the iPhone camera directly).
+- **iPhone** (bottom right) takes one photo with the iPhone camera, e.g. to use zoom or flash.
+- It runs entirely on the phone: free, private, works offline. The recogniser downloads once
+  (about 10 MB) the first time.
+- It works best with the garment on a background of a different colour. For the most precise
+  results on many photos at once, see [bulk background cleaning](development.md#cleaning-photo-backgrounds-in-bulk).
+
+### Photos you already have
+
+**+ → From gallery** picks one or more photos from your library. Each photo becomes a new item;
+with several, Claude tags them all in the background and you can use **Save all**.
+
+### Paste from the clipboard
+
+Copied a photo somewhere (Photos, Safari, Instagram, WhatsApp…)? Tap **+ → Paste from clipboard**
+(or **Paste** on the Scan screen). On iPhone, also tap the small "Paste" bubble iOS shows.
+
+- Several copied photos become several items.
+- A copied **Claude answer** is imported (see [Paste from Claude](#paste-from-claude-no-api-key)).
+- An **image address** is downloaded (when the site allows it).
+- A **product page link** opens *From a shop website* with the link filled in.
+- With a keyboard, Cmd/Ctrl+V on the main and Scan screens does the same.
+
+Tip: iPhone's Photos app can lift a garment off its background (press and hold it, then
+**Copy**). Pasting that gives you a clean photo straight away.
+
+### From a shop website
+
+For clothes you bought online, without photographing them. Tap **+ → From a shop website**:
+
+1. *(Optional)* paste the **product link**. It's saved with the item, and Claude uses it as a hint
+   (shop URLs usually contain the product name and brand).
+2. Add the **photo**:
+   - **Paste image**: on the shop page, press and hold the product photo, tap **Copy**, then go
+     back to Wardrove and tap *Paste image* (and the "Paste" bubble on iPhone).
+   - **Choose from photos**: a saved image or a screenshot of the product.
+   - **Image address**: press and hold the photo, *Copy image address*, paste it. Only works when
+     the shop allows other sites to download its images; otherwise the app says to use Paste image.
+   - **Android only**: install Wardrove to the home screen, then in Chrome *Share* the product
+     photo (or the page) to **Wardrove**. iOS doesn't let web apps appear in the share sheet.
+
+Product photos often show a model wearing a whole outfit: Claude is told to describe only the
+product being sold.
+
+### Paste from Claude (no API key)
+
+Let Claude fill in the details in the **Claude app**, which is included in your plan, instead of
+paying for the API:
+
+1. **+ → Paste from Claude chat → Copy instructions for Claude**. Paste them into a Claude chat,
+   or better, once into a Claude **Project's instructions**.
+2. Send Claude a product link (or several, a screenshot, or a photo of the garment).
+3. Copy Claude's answer, go back to Wardrove and tap **Paste answer**.
+
+The items appear on the review screen with everything filled in, marked *Needs a photo*. Add the
+photos yourself: take one, pick one, or copy one from the shop page (there's an *Open product page*
+button) and use *Paste image*.
+
+### Reviewing new clothes
+
+New photos land on the **Scan** screen ("To review"). With an Anthropic key, Claude fills in the
+name, category, colours, pattern, material, brand, fit, seasons, occasions, formality, warmth and
+tags. Open each one to check and correct it:
+
+- **Save**, or **Save & scan next** (opens the camera for the next garment).
+- **Save all** saves every ready item at once. Those are marked **?** ("needs review") so you can
+  go through them later (*Filters → Needs review*).
+- Adding more photos during review (back, care label) makes Claude look again: a photo of the label
+  can fill in brand, material and size.
+- **Discard** (bin, top right) drops the scan.
+
+### Duplicate warning
+
+When you add a garment, the review screen compares it with your wardrobe: same category, a similar
+type (t-shirt = tee, jumper = sweater, trainers = sneakers…) and the same main colour. If it's
+probably the same garment, it says *Looks like you already have this* and offers **Same item:
+count one more**, which raises the existing item's *How many?* instead of adding a copy. Every
+garment's page also lists *Similar in your wardrobe*.
+
+### Scanning tips
+
+- One garment per photo, laid flat on a bed or the floor, or hanging on a door.
+- A background of a different colour than the garment helps the cut-out (dark clothes on a light
+  sheet, light clothes on a dark floor).
+- Good, even light gives truer colours.
+
+---
+
+## 2. Photos
+
+### Several photos per item
+
+The strip under the photo shows all of an item's photos. **+ Add** adds more (back, care label, a
+detail) from the camera, your library, or by pasting. Tap a thumbnail to view it, **Make main** to
+use it in the grid, or the bin to remove it. The main photo is the one shown in the grid.
+
+### Cut out
+
+**Cut out** on any photo (an item, or a scan in review) opens the
+[cut-out editor](#smart-camera) for that photo. The cut-out becomes the main photo and the
+original stays as the second one.
+
+### Edit
+
+**Edit** on any photo (an item, a scan in review, or an outfit) opens the photo editor:
+
+- **Frame**: rotate left/right, flip, shape (Original, 3:4, Square, 4:3), **Size** (zoom in, or
+  below 100% to shrink the photo inside a white border), **Straighten** (±15°, with a grid).
+  Drag the photo to move it, pinch to resize; **Centre** puts it back in the middle.
+- **Light**: brightness, contrast and colour. Tap a value to reset it.
+
+**Save photo** replaces that photo with the edited copy. On an item or outfit, press **Save
+changes** to keep it (like any other change). **Reset** undoes everything in the editor.
+
+---
+
+## 3. Your wardrobe
+
+### Search and filters
+
+The main screen shows your clothes as a grid, newest first, with category tabs (All, Tops,
+Bottoms, Outerwear…). The header counts items and pieces.
+
+- **Search** matches name, type, brand, material, colours, tags and notes.
+- **Filters**: colours, seasons, occasions, condition, tags, *♥ Favourites*, *Needs review*,
+  *To let go* and *Archived*.
+- Shortcuts appear above the grid when something needs attention: "N items to fix", "N items to
+  sell, donate or throw away", "N scanned photos waiting for review".
+- **Favourite** (at the bottom of a garment's details) puts a ♥ on it.
+
+### Tags
+
+Type a tag and press **Add** (or Enter) to turn it into a chip; tap × to remove it. Tags you
+already use (and a few common style words) appear as suggestions. Filter by tag under
+*Filters → Tags*.
+
+### Several of the same
+
+If you own identical units of something (a pack of socks, three plain white t-shirts), keep them
+as one item and set **How many?** on its page. The grid shows ×3, the header counts pieces, and
+bags warn when you pack more than you own. A Claude answer for a "5-pack" comes in with quantity 5.
+
+### Condition
+
+Every garment has a **condition**: *Good*, *Worn*, *Needs repair* or *At the tailor*, plus a short
+note on what's wrong ("missing button").
+
+- Garments that need fixing get a wrench badge and a "N items to fix" shortcut.
+- The garment's page shows the problem with quick **At the tailor** and **Fixed** buttons.
+- Outfits and bags flag pieces that need repair or are at the tailor.
+
+### Keep or let go
+
+Mark garments you want to get rid of as **To sell**, **To donate** or **To throw away**
+(*Keep or let go?* on the garment's page). They get a red strip in the grid and their own
+shortcut. Once it's gone, tap **Gone**: it's archived (hidden, but kept in the history and in old
+outfits). **Keep it** clears the plan.
+
+### Goes with
+
+Every garment's page has a **Goes with** section: pieces from other categories that pair well with
+it, best first. It uses simple styling rules, no AI:
+
+- formality close enough (sneakers still go with chinos);
+- at least one season in common;
+- colours: neutrals and denim go with anything, classic pairs score higher (blue + brown,
+  green + beige, navy + white…), clashing bright colours are left out;
+- at most one busy pattern (no stripes with checks);
+- pieces already combined in one of your outfits rank first (★);
+- anything that needs repair, is at the tailor or is marked to let go is skipped.
+
+---
+
+## 4. Outfits
+
+Switch to **Outfits** at the top and tap **+** (or **Create outfit with this** on a garment):
+
+1. **Choose pieces** (search and category tabs). The picker shows ★ on pieces that go with what
+   you've already picked, lists them first, and dims the ones that clash. Pieces are laid out
+   head to toe.
+2. Seasons and occasions are pre-filled from what the pieces have in common.
+3. Optionally add a name (one is suggested), photos of you wearing it, tags and notes.
+
+Each garment's page lists the outfits that use it. Deleting a garment removes it from its outfits;
+archived garments stay, marked "archived".
+
+---
+
+## 5. Luggage
+
+The **Luggage** tab holds packing lists. Tap **+** to make a bag (name, optional dates, or start
+from a copy of an earlier bag). Inside a bag:
+
+- **Add clothes** searches your wardrobe; **Add an outfit** adds an outfit's pieces. Clothes are
+  grouped head to toe; − / + change quantities.
+- **What to pack**: requirements like *5 × T-shirts* or *2 × Trousers & jeans* (presets or your
+  own label). Each one gets a button per unit: tap an empty one to choose a garment (only matching
+  clothes are offered, with *Show all clothes* as a fallback), or *Choose N at once*. Tap a filled
+  one to mark it packed, change it or empty it. A "!" warns when a garment is used more times than
+  you own it.
+- **Just a reminder**: for things you don't want to pick one by one (*7 × Socks*), a single line
+  to tick. Switch a requirement between *pick each one* and *just a reminder* at any time (while
+  nothing is chosen in it). Removing a requirement can be undone.
+- **Other things**: a free list (charger, passport, toiletries…).
+- **Packing**: tap the box (or the circle on a garment's photo) to mark it packed. The bar shows
+  **"2 of 8 packed"** (what is actually going in the bag) and **"5 still to choose"** (empty
+  slots). **Pack all** ticks everything, **Unpack all** resets the bag for the trip home (both with
+  Undo), and *Hide packed* shows what's left.
+- **Notes** for the trip (weather, dress code).
+
+Changes save as you go. Deleting a garment also removes it from your bags.
+
+---
+
+## 6. Virtual try-on
+
+See a garment or a whole outfit on you before wearing it. It uses your own keys for two services
+that charge per image (Wardrove itself is free):
+
+| Option | Service | Price (approx.) | Good for |
+| --- | --- | --- | --- |
+| **Quick** | fal.ai: Bria virtual try-on | $0.04 per image | Up to 3 pieces at once, cheapest |
+| **Best quality** | fal.ai: FASHN v1.6 | $0.075 per piece | Tops, bottoms, dresses; keeps logos and prints best |
+| **Whole outfit** | Google Gemini (Nano Banana 2 / 2.1) | $0.03–0.07 per image | Everything in one image, shoes and accessories too |
+
+Setup (once), in **Settings**:
+
+1. **Your try-on photos**: full-body photos of you, facing the camera, in fitted clothes. Up to 8
+   poses; tap one to make it the default. They stay on your phone (not saved to GitHub).
+2. **fal.ai key** from <https://fal.ai/dashboard/keys> (needs credit; the key needs no special
+   permissions) and/or **Gemini API key** from <https://aistudio.google.com/apikey> (image output
+   needs billing enabled).
+
+Then tap **Try it on** on a garment, or **Try on this outfit** on an outfit, pick a pose and an
+option. Save the result to the garment's or outfit's photos, share it, or try again. Photos
+uploaded to fal.ai expire after one hour.
+
+---
+
+## 7. Settings
+
+- **Sync**: the pill at the top shows *Synced*, *Saving N…* or *N not synced* (offline or an error). Changes are queued on the
+  phone and pushed to GitHub in the background, several at a time in one commit; nothing is lost
+  offline. Settings shows the last commit.
+- **Appearance** (per device): theme (Automatic / Light / Dark), accent colour (Forest, Navy,
+  Terracotta, Plum, Rose, Graphite) and grid size (Comfortable, 2 columns, or Compact, 3 columns).
+- **Camera**: switch the smart camera on or off.
+- **GitHub storage**: owner, repository and token.
+- **AI tagging**: Anthropic API key and model (Opus 5.5 best, Sonnet 5.5 cheaper, Haiku 5.5
+  cheapest).
+- **Virtual try-on**: fal.ai and Gemini keys, Gemini model, your try-on photos.
+- **Data**: *Export wardrobe.json*, *Clear image cache* (photos are downloaded again when needed),
+  *Disconnect this device* (removes the keys and local data from this phone; GitHub is untouched).
+
+---
+
+## 8. Privacy and costs
+
+| What | Where it goes | Cost |
+| --- | --- | --- |
+| Your clothes (details + photos) | Your private `wardrove-data` GitHub repo | Free |
+| Tokens and API keys | Only this phone's browser storage, never committed | – |
+| Auto-tagging | A small copy of each new photo to Anthropic (your key) | ~1–2 cents per photo with Opus, less with Sonnet/Haiku |
+| Smart camera, cut-out, photo editor, Goes with, duplicates | Nothing leaves the phone | Free |
+| Paste from Claude | Whatever you send in the Claude app | Included in your Claude plan |
+| Virtual try-on | Your photo + garment photos to fal.ai or Google (your keys) | See the table above |
+| Try-on photos of you | Only this phone | – |

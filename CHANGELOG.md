@@ -1,0 +1,41 @@
+# Changelog
+
+What changed, newest first. Details of each feature are in the [user guide](docs/user-guide.md).
+
+## 2026-12-02
+
+- **Fix**: full-screen screens (photo editor, cut-out, camera, pickers, try-on) no longer let the
+  page behind them scroll or show its scroll bar.
+- **Photo editor**: Edit on any photo: rotate, flip, straighten, shape (3:4, square…), size and
+  position (pinch and drag), brightness, contrast and colour.
+- **Smart camera**: Wardrove's own camera outlines the garment live and cuts it out of the
+  background on the phone (free, offline). Cut-out editor with Pick / Add / Remove, undo and
+  preview. *Cut out* on any existing photo. Can be switched off in Settings → Camera.
+- **Appearance**: dark mode (automatic or fixed), six accent colours, compact 3-column grid.
+- **Try-on poses**: up to 8 photos of you to choose from when trying clothes on.
+- **Virtual try-on** with your own fal.ai (Bria, FASHN) and Google Gemini keys, for a garment or a
+  whole outfit; save or share the result.
+- **Luggage**: clearer packing progress ("2 of 8 packed", "5 still to choose"), one-tap ticks,
+  **Pack all** / **Unpack all** with Undo.
+- **Bag requirements**: "5 × T-shirts" with one slot per garment, matching clothes only;
+  "just a reminder" requirements (7 × Socks); removing one can be undone without a confirm dialog.
+
+## 2026-12-01
+
+- **Paste from clipboard**: start a new item from a copied photo, Claude answer, image address or
+  product link.
+- **Goes with**: rule-based pairing suggestions on each garment, ★ in the outfit picker.
+- **Duplicate warning** when adding something you probably already own, with "count one more".
+- **Bulk background cleaning** script for the data repo (two models combined, per-item options).
+- **Quantity**: several identical units of one garment.
+- **Keep or let go**: mark clothes to sell, donate or throw away; archive them when gone.
+- **Condition**: good, worn, needs repair, at the tailor, with a note.
+- **Luggage**: packing lists built from the wardrobe and outfits.
+- **Paste from Claude**: let Claude fill in the details in the Claude app (no API key); add the
+  photos yourself.
+- **Outfits**: save combinations of garments, with photos.
+- **Several photos per item**, chip-style tags.
+- **iPhone-friendly** setup and photo flow.
+- **Add from shop websites** without scanning (paste image, image address, Android share).
+- **First version**: scan clothes with the phone, Claude fills in the details, everything is stored
+  in a private GitHub repository; works offline.

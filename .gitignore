@@ -25,3 +25,6 @@ dist-ssr
 
 # MediaPipe runtime, copied from node_modules by scripts/copy-segmenter.mjs
 public/segment/vision_wasm_internal.*
+
+# Python caches
+__pycache__/
