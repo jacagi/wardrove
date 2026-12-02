@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CutMode, Mask, Tap } from '../lib/mask';
 import { applyTap, blobToCanvas, paintOverlay, renderCutout, toCanvas, WORK_EDGE } from '../lib/segment';
-import { useBlobUrl } from './hooks';
+import { useBlobUrl, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
 const MODES: { id: CutMode; label: string; icon: string; hint: string }[] = [
@@ -26,6 +26,7 @@ export function CutoutEditor(props: {
   onClose?: () => void;
 }) {
   const { photo, start } = props;
+  useScrollLock();
   const url = useBlobUrl(photo);
   const overlay = useRef<HTMLCanvasElement>(null);
   const [full, setFull] = useState<HTMLCanvasElement>();

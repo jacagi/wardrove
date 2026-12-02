@@ -13,7 +13,7 @@ import {
   type Aspect,
   type Edits,
 } from '../lib/photoEdit';
-import { useBlobUrl } from './hooks';
+import { useBlobUrl, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
 const ASPECTS: { id: Aspect; label: string }[] = [
@@ -76,6 +76,7 @@ export function PhotoEditor(props: {
   onSave: (blob: Blob) => Promise<void> | void;
   onCancel: () => void;
 }) {
+  useScrollLock();
   const url = useBlobUrl(props.photo);
   const [img, setImg] = useState<HTMLImageElement>();
   const [e, setE] = useState<Edits>(NO_EDITS);

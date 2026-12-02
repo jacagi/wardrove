@@ -3,7 +3,7 @@ import { loadPoses, type Pose } from '../lib/local';
 import { ENGINES, TryOnError, type EngineId } from '../lib/tryon/types';
 import type { Item, Outfit } from '../lib/types';
 import { app } from '../state/app';
-import { go, useApp, useBlobUrl } from './hooks';
+import { go, useApp, useBlobUrl, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
 /** Where a result can be saved. */
@@ -67,13 +67,9 @@ export function TryOnPanel(props: { items: Item[]; target: TryOnTarget; onClose:
   const meUrl = useBlobUrl(me ?? undefined);
   const resultUrl = useBlobUrl(result?.image);
 
+  useScrollLock();
   useEffect(() => {
     void loadPoses().then(setPoses);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
   }, []);
 
   const run = async () => {

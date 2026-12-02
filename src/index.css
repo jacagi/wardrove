@@ -2734,3 +2734,18 @@ fieldset.analysing {
   font-size: 13px;
   color: var(--muted);
 }
+
+/* Full-screen overlays open: the page behind neither scrolls nor shows a scroll bar (see useScrollLock). */
+html.scroll-locked,
+html.scroll-locked body {
+  overflow: hidden;
+}
+.cutout,
+.camera,
+.picker {
+  overscroll-behavior: contain;
+}
+.cutout,
+.camera {
+  overflow: hidden;
+}

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CATEGORIES, CATEGORY_LABELS, LAYER_ORDER, type Category, type Item } from '../lib/types';
 import { ItemImage } from './ItemThumb';
 import { fitsWithAll, isGoodMatch } from '../lib/goesWith';
-import { useApp } from './hooks';
+import { useApp, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -35,13 +35,7 @@ export function ItemPicker(props: {
   const [q, setQ] = useState('');
   const [showAll, setShowAll] = useState(false);
 
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
+  useScrollLock();
 
   const { filter } = props;
   const filtered = Boolean(filter) && !showAll;

@@ -92,3 +92,18 @@ export function back(fallback = '/') {
   if (window.history.length > 1) window.history.back();
   else go(fallback, true);
 }
+
+let scrollLocks = 0;
+
+/**
+ * Stop the page behind a full-screen overlay (editor, camera, picker) from
+ * scrolling and showing its scroll bar. Counted, so nested overlays work.
+ */
+export function useScrollLock() {
+  useEffect(() => {
+    if (scrollLocks++ === 0) document.documentElement.classList.add('scroll-locked');
+    return () => {
+      if (--scrollLocks === 0) document.documentElement.classList.remove('scroll-locked');
+    };
+  }, []);
+}

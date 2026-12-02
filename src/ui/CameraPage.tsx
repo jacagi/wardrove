@@ -3,7 +3,7 @@ import { blobAt, type Tap } from '../lib/mask';
 import { confidenceAt, loadSegmenter, paintOverlay, smartCameraOn, setSmartCamera, toCanvas } from '../lib/segment';
 import { app } from '../state/app';
 import { CutoutEditor } from './Cutout';
-import { go, useApp } from './hooks';
+import { go, useApp, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
 /** Long edge of the frames used for the live outline: small is fast, and the model works at 512px anyway. */
@@ -20,6 +20,7 @@ type Stage = { kind: 'live' } | { kind: 'edit'; photo: Blob; tap: Tap };
  */
 export function CameraPage() {
   const { drafts } = useApp();
+  useScrollLock();
   const video = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const fallback = useRef<HTMLInputElement>(null);

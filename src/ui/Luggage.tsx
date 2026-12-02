@@ -27,7 +27,7 @@ import { useUndo } from './useUndo';
 import { unitsInBag } from '../lib/requirements';
 import { TopBar } from './TopBar';
 import { SyncPill } from './SyncPill';
-import { go, useApp } from './hooks';
+import { go, useApp, useScrollLock } from './hooks';
 import { Icon } from './Icon';
 
 function useItemsById() {
@@ -575,6 +575,7 @@ function BagNotes({ bag, onSave }: { bag: Bag; onSave: (notes: string) => void }
 
 function OutfitPicker(props: { bag: Bag; byId: Map<string, Item>; onPick: (o: Outfit) => void; onCancel: () => void }) {
   const { outfits } = useApp();
+  useScrollLock();
   const inBag = new Set(props.bag.entries.map((e) => e.itemId));
   return (
     <div className="picker" role="dialog" aria-label="Add an outfit">

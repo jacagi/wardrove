@@ -1147,6 +1147,17 @@ async function main() {
   await page.getByText('Rotated test').click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByTestId('edit-frame').waitFor();
+  // The page behind is locked: no scrolling, no scroll bar; everything fits on a small phone.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'hidden');
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => window.scrollY), scrollBefore, 'page behind the editor does not scroll');
+  await page.setViewportSize({ width: 375, height: 667 });
+  const saveBox = await page.getByRole('button', { name: 'Save photo' }).boundingBox();
+  assert.ok(saveBox.y + saveBox.height <= 667, `Save photo visible on a small phone (${saveBox.y})`);
+  await shot('30-photo-editor-small');
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('radio', { name: 'Square' }).click();
   await page.getByRole('button', { name: 'Rotate right' }).click();
   await page.getByRole('slider', { name: /Size/ }).fill('0.8');
@@ -1164,6 +1175,7 @@ async function main() {
   await shot('30b-photo-editor-light');
   await page.getByRole('button', { name: 'Save photo' }).click();
   await page.locator('.photo-editor').waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('scroll-locked')), false);
   await page.getByRole('button', { name: 'Save changes' }).click();
   await synced();
   w = JSON.parse(gh.readFile('wardrobe.json').toString());
