@@ -116,7 +116,8 @@ tags. Open each one to check and correct it:
 
 When you add a garment, the review screen compares it with your wardrobe: same category, a similar
 type (t-shirt = tee, jumper = sweater, trainers = sneakers…) and the same main colour. If it's
-probably the same garment, it says *Looks like you already have this* and offers **Same item:
+the same brand, pattern and size (or no size is set), it's
+probably the same garment: it says *Looks like you already have this* and offers **Same item:
 count one more**, which raises the existing item's *How many?* instead of adding a copy. Every
 garment's page also lists *Similar in your wardrobe*.
 

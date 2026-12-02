@@ -35,6 +35,14 @@ describe('findSimilar', () => {
     expect(findSimilar(striped, wardrobe).similar.map((i) => i.id)).toContain('navy-tee');
   });
 
+  it('treats another size as a separate garment', () => {
+    const m = item('m', { name: 'Basic T-Shirt', category: 'top', subcategory: 't-shirt', colors: ['white'], brand: 'Sepiia', size: 'M' });
+    const l = item('l', { ...m, id: 'l', size: 'L' });
+    expect(findSimilar(l, [m]).same).toEqual([]);
+    expect(findSimilar(l, [m]).similar.map((i) => i.id)).toEqual(['m']);
+    expect(findSimilar({ ...l, size: '' }, [m]).same.map((i) => i.id)).toEqual(['m']);
+  });
+
   it('works without colours (e.g. details pasted from Claude)', () => {
     const r = findSimilar(item('new', { name: 'White T-shirt', category: 'top', subcategory: 't-shirt' }), wardrobe);
     expect(r.same.map((i) => i.id)).toEqual(['white-tee']);

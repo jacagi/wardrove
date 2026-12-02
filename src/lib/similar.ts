@@ -83,8 +83,11 @@ export function findSimilar(item: Item, items: readonly Item[]): SimilarItems {
     if (!sameType && nameSimilarity < 0.5) continue;
 
     const sameBrand = !item.brand || !other.brand || item.brand.toLowerCase() === other.brand.toLowerCase();
+    // The same shirt in another size is a separate garment (e.g. M and L), not one more unit.
+    const sameSize = !item.size || !other.size || item.size.trim().toLowerCase() === other.size.trim().toLowerCase();
     const same =
       sameBrand &&
+      sameSize &&
       item.pattern === other.pattern &&
       (nameSimilarity >= 0.75 || (sameType && sameMainColour === true && nameSimilarity >= 0.5));
     const score =
