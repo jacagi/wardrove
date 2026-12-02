@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   REQUIREMENT_PRESETS,
   fillSlots,
@@ -20,33 +20,28 @@ type Update = (fn: (b: Bag) => Bag) => void;
 type Picking = { kind: 'slot'; reqId: string; index: number } | { kind: 'fill'; reqId: string };
 
 /** "What to pack": requirements like "5 × T-shirts", one button per unit. */
-export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string, Item>; update: Update }) {
+export function Requirements(props: {
+  bag: Bag;
+  byId: Map<string, Item>;
+  update: Update;
+  /** Show "… · Undo". */
+  notify: (text: string, undo: () => void) => void;
+}) {
+  const { bag, byId, update, notify } = props;
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState<Picking | null>(null);
   const [sheet, setSheet] = useState<{ reqId: string; index: number } | null>(null);
-  // Last removed requirement, so it can be put back ("Undo").
-  const [removed, setRemoved] = useState<{ req: BagRequirement; index: number } | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(undoTimer.current), []);
-
   const removeReq = (q: BagRequirement) => {
     const index = bag.requirements.findIndex((r) => r.id === q.id);
     update((b) => ({ ...b, requirements: b.requirements.filter((r) => r.id !== q.id) }));
-    setRemoved({ req: q, index });
-    clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setRemoved(null), 6000);
-  };
-  const undoRemove = () => {
-    if (!removed) return;
-    const { req, index } = removed;
-    update((b) => {
-      if (b.requirements.some((r) => r.id === req.id)) return b;
-      const requirements = [...b.requirements];
-      requirements.splice(Math.min(index, requirements.length), 0, req);
-      return { ...b, requirements };
-    });
-    setRemoved(null);
-    clearTimeout(undoTimer.current);
+    notify(`${q.label} removed`, () =>
+      update((b) => {
+        if (b.requirements.some((r) => r.id === q.id)) return b;
+        const requirements = [...b.requirements];
+        requirements.splice(Math.min(index, requirements.length), 0, q);
+        return { ...b, requirements };
+      }),
+    );
   };
 
   const updateReq = (reqId: string, fn: (q: BagRequirement) => BagRequirement | null) =>
@@ -75,6 +70,9 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
   return (
     <section className="requirements" aria-label="What to pack">
       <h2 className="section">What to pack</h2>
+      {bag.requirements.some((q) => !q.soft && q.slots.some((sl) => sl.itemId)) && (
+        <p className="hint-block">Tap the circle on a garment when it&rsquo;s in the bag.</p>
+      )}
       {bag.requirements.length === 0 && !adding && (
         <p className="hint-block">Set what you need, like 5 t-shirts or 2 trousers, then pick one garment for each.</p>
       )}
@@ -130,6 +128,7 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
                 <b>{q.label}</b>
                 <span className="sub">
                   {chosen}/{q.slots.length} chosen
+                  {chosen > 0 && ` · ${q.slots.filter((sl) => sl.itemId && sl.packed).length} packed`}
                 </span>
               </div>
               {stepper}
@@ -139,20 +138,25 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
                 const item = sl.itemId ? byId.get(sl.itemId) : undefined;
                 const over = item && (units.get(item.id) ?? 0) > item.quantity;
                 return item ? (
-                  <button
-                    key={index}
-                    className={`slot filled ${sl.packed ? 'packed' : ''}`}
-                    aria-label={`${q.label} ${index + 1}: ${item.name}${sl.packed ? ' (packed)' : ''}`}
-                    onClick={() => setSheet({ reqId: q.id, index })}
-                  >
-                    <ItemImage item={item} />
-                    {sl.packed && (
-                      <span className="slot-packed">
-                        <Icon name="check" size={16} />
-                      </span>
-                    )}
+                  <div key={index} className={`slot filled ${sl.packed ? 'packed' : ''}`}>
+                    <button
+                      className="slot-open"
+                      aria-label={`${q.label} ${index + 1}: ${item.name}${sl.packed ? ' (packed)' : ''}`}
+                      onClick={() => setSheet({ reqId: q.id, index })}
+                    >
+                      <ItemImage item={item} />
+                    </button>
+                    {/* One tap to tick it off. */}
+                    <button
+                      className="slot-check"
+                      aria-pressed={sl.packed}
+                      aria-label={`Packed: ${item.name}`}
+                      onClick={() => setSlot(q.id, index, sl.itemId, !sl.packed)}
+                    >
+                      {sl.packed && <Icon name="check" size={16} />}
+                    </button>
                     {over && <span className="slot-warn" title={`You have ${item.quantity}`}>!</span>}
-                  </button>
+                  </div>
                 ) : (
                   <button
                     key={index}
@@ -194,15 +198,6 @@ export function Requirements({ bag, byId, update }: { bag: Bag; byId: Map<string
         <button className="btn add-req" onClick={() => setAdding(true)}>
           <Icon name="plus" /> Add a requirement
         </button>
-      )}
-
-      {removed && (
-        <div className="snackbar" role="status">
-          <span>{removed.req.label} removed</span>
-          <button className="link" onClick={undoRemove}>
-            Undo
-          </button>
-        </div>
       )}
 
       {picking && pickReq && (

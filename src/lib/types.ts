@@ -609,12 +609,54 @@ export function serializeLuggage(l: Luggage): string {
 }
 
 /** Packed / total counts (quantities count once per line). */
-export function bagProgress(bag: Bag): { packed: number; total: number } {
-  // Every slot counts, so an empty slot is "not packed yet"; a reminder is one line.
-  const lines = [
-    ...bag.requirements.flatMap((q) => (q.soft ? [{ packed: q.packed === true }] : q.slots)),
-    ...bag.entries,
-    ...bag.extras,
-  ];
-  return { packed: lines.filter((l) => l.packed).length, total: lines.length };
+/**
+ * Packing progress. "total" is what is actually going in the bag (chosen
+ * garments, reminders, other clothes and other things); empty requirement
+ * slots are not packable yet and are counted separately as "toChoose".
+ */
+export function bagProgress(bag: Bag): { packed: number; total: number; toChoose: number } {
+  const lines: { packed: boolean }[] = [...bag.entries, ...bag.extras];
+  let toChoose = 0;
+  for (const q of bag.requirements) {
+    if (q.soft) lines.push({ packed: q.packed === true });
+    else
+      for (const sl of q.slots) {
+        if (sl.itemId) lines.push(sl);
+        else toChoose++;
+      }
+  }
+  return { packed: lines.filter((l) => l.packed).length, total: lines.length, toChoose };
+}
+
+/** Mark everything that is going in the bag as packed (or not). Empty slots stay empty. */
+export function setAllPacked(bag: Bag, packed: boolean): Bag {
+  return {
+    ...bag,
+    requirements: bag.requirements.map((q) =>
+      q.soft ? { ...q, packed } : { ...q, slots: q.slots.map((sl) => (sl.itemId ? { ...sl, packed } : sl)) },
+    ),
+    entries: bag.entries.map((e) => ({ ...e, packed })),
+    extras: bag.extras.map((x) => ({ ...x, packed })),
+  };
+}
+
+/** Put back the packed ticks of an earlier version of the bag (for Undo). */
+export function restorePacked(bag: Bag, before: Bag): Bag {
+  const reqs = new Map(before.requirements.map((q) => [q.id, q]));
+  const entries = new Map(before.entries.map((e) => [e.itemId, e.packed]));
+  const extras = new Map(before.extras.map((x) => [x.id, x.packed]));
+  return {
+    ...bag,
+    requirements: bag.requirements.map((q) => {
+      const old = reqs.get(q.id);
+      if (!old) return q;
+      if (q.soft) return { ...q, packed: old.packed === true };
+      return {
+        ...q,
+        slots: q.slots.map((sl, i) => (sl.itemId && old.slots[i]?.itemId === sl.itemId ? { ...sl, packed: old.slots[i].packed } : sl)),
+      };
+    }),
+    entries: bag.entries.map((e) => ({ ...e, packed: entries.get(e.itemId) ?? e.packed })),
+    extras: bag.extras.map((x) => ({ ...x, packed: extras.get(x.id) ?? x.packed })),
+  };
 }

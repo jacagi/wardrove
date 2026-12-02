@@ -7,6 +7,8 @@ import {
   needsFixing,
   bagProgress,
   blankBag,
+  restorePacked,
+  setAllPacked,
   newBagId,
   newItemId,
   sortByLayer,
@@ -21,6 +23,7 @@ import { ItemImage } from './ItemThumb';
 import { PageBar } from './ItemPage';
 import { Collage } from './Outfits';
 import { Requirements } from './Requirements';
+import { useUndo } from './useUndo';
 import { unitsInBag } from '../lib/requirements';
 import { TopBar } from './TopBar';
 import { SyncPill } from './SyncPill';
@@ -47,17 +50,24 @@ function formatDates(bag: Bag): string {
   return '';
 }
 
-function Progress({ bag }: { bag: Bag }) {
-  const { packed, total } = bagProgress(bag);
+function Progress({ bag, detailed = false }: { bag: Bag; detailed?: boolean }) {
+  const { packed, total, toChoose } = bagProgress(bag);
   const pct = total ? Math.round((packed / total) * 100) : 0;
+  const label =
+    total === 0 ? 'Nothing to pack yet' : packed === total ? `All ${total} packed` : `${packed} of ${total} packed`;
   return (
-    <div className="progress" aria-label={`${packed} of ${total} packed`}>
-      <div className="progress-bar">
-        <span style={{ width: `${pct}%` }} />
+    <div className="progress-wrap">
+      <div className="progress" aria-label={label}>
+        <div className="progress-bar">
+          <span style={{ width: `${pct}%` }} />
+        </div>
+        <span className={`progress-text ${total && packed === total ? 'done' : ''}`}>{label}</span>
       </div>
-      <span className="progress-text">
-        {total === 0 ? 'Empty' : packed === total ? 'All packed' : `${packed} / ${total} packed`}
-      </span>
+      {toChoose > 0 && (
+        <div className="to-choose">
+          {toChoose} still to choose{detailed && ' in What to pack'}
+        </div>
+      )}
     </div>
   );
 }
@@ -271,6 +281,7 @@ function BagView({ bag }: { bag: Bag }) {
   })).filter((g) => g.rows.length);
   const extras = bag.extras.filter((x) => !(hidePacked && x.packed));
   const { packed, total } = bagProgress(bag);
+  const { notify, bar } = useUndo();
 
   return (
     <div className="page bag-page">
@@ -296,32 +307,41 @@ function BagView({ bag }: { bag: Bag }) {
 
       <section className="card bag-head">
         <BagDetails bag={bag} onChange={(patch) => update((b) => ({ ...b, ...patch }))} />
-        <Progress bag={bag} />
+        <Progress bag={bag} detailed />
         {total > 0 && (
           <div className="btn-row">
-            <button className={`chip ${hidePacked ? 'on' : ''}`} onClick={() => setHidePacked(!hidePacked)}>
-              Hide packed
-            </button>
+            {packed < total && (
+              <button
+                className="chip pack-all"
+                onClick={() => {
+                  const before = bag;
+                  update((b) => setAllPacked(b, true));
+                  notify('Everything marked as packed', () => update((b) => restorePacked(b, before)));
+                }}
+              >
+                <Icon name="check" size={16} /> Pack all
+              </button>
+            )}
             {packed > 0 && (
               <button
                 className="chip"
                 onClick={() => {
-                  if (!confirm('Mark everything as not packed?')) return;
-                  update((b) => ({
-                    ...b,
-                    entries: b.entries.map((e) => ({ ...e, packed: false })),
-                    extras: b.extras.map((x) => ({ ...x, packed: false })),
-                  }));
+                  const before = bag;
+                  update((b) => setAllPacked(b, false));
+                  notify('Everything marked as not packed', () => update((b) => restorePacked(b, before)));
                 }}
               >
                 Unpack all
               </button>
             )}
+            <button className={`chip ${hidePacked ? 'on' : ''}`} onClick={() => setHidePacked(!hidePacked)}>
+              Hide packed
+            </button>
           </div>
         )}
       </section>
 
-      <Requirements bag={bag} byId={byId} update={update} />
+      <Requirements bag={bag} byId={byId} update={update} notify={notify} />
 
       <h2 className="section">
         {bag.requirements.length ? 'Other clothes' : 'Clothes'} <span className="count">({bag.entries.length})</span>
@@ -449,6 +469,8 @@ function BagView({ bag }: { bag: Bag }) {
       </form>
 
       <BagNotes bag={bag} onSave={(notes) => update((b) => ({ ...b, notes }))} />
+
+      {bar}
 
       {picking === 'items' && (
         <ItemPicker

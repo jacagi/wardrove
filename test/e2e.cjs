@@ -614,7 +614,7 @@ async function main() {
   await page.getByLabel('Add something else').fill('Charger');
   await page.getByLabel('Add something else').press('Enter');
   await page.getByRole('button', { name: 'Packed: Charger' }).click();
-  await page.getByText('2 / 4 packed').waitFor();
+  await page.getByText('2 of 4 packed').waitFor();
   await shot('22-bag');
   await synced();
   let luggage = JSON.parse(gh.readFile('luggage.json').toString());
@@ -630,11 +630,18 @@ async function main() {
   await page.getByRole('button', { name: 'Hide packed' }).click();
   assert.equal(await page.getByRole('button', { name: 'Packed: Black chelsea boots' }).count(), 0);
   await page.getByRole('button', { name: 'Hide packed' }).click();
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Unpack all' }).click();
-  await page.getByText('0 / 4 packed').waitFor();
+  await page.getByRole('button', { name: 'Unpack all' }).click(); // no confirm dialog any more
+  await page.getByText('0 of 4 packed').waitFor();
+  await page.getByText('Everything marked as not packed').waitFor();
   await page.getByRole('button', { name: 'Remove Grey wool coat' }).click();
-  await page.getByText('0 / 3 packed').waitFor();
+  await page.getByText('0 of 3 packed').waitFor();
+  // Pack all, then undo it.
+  await page.getByRole('button', { name: 'Pack all' }).click();
+  await page.getByText('All 3 packed').waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('34-bag-head');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByText('0 of 3 packed').waitFor();
 
   // A second bag copied from the first, then deleted.
   await page.goto(BASE + '#/luggage');
@@ -644,7 +651,7 @@ async function main() {
   await page.getByLabel('Name').fill('Porto');
   await page.getByLabel('Start from').selectOption({ label: 'A copy of “Lisbon weekend”' });
   await page.getByRole('button', { name: 'Create bag' }).click();
-  await page.getByText('0 / 3 packed').waitFor();
+  await page.getByText('0 of 3 packed').waitFor();
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Delete bag' }).click();
   await page.getByText('1 bag', { exact: true }).waitFor();
@@ -847,6 +854,12 @@ async function main() {
   await tPicker.getByRole('button', { name: 'Teal linen shirt' }).click();
   await tPicker.getByRole('button', { name: 'Done (1/4)' }).click();
   await page.getByText('2/5 chosen').waitFor();
+  await page.getByText('3 still to choose').waitFor();
+  // One tap on the slot's circle ticks it off; tap again to untick.
+  await page.getByRole('button', { name: 'Packed: Teal linen shirt' }).click();
+  await page.getByRole('button', { name: 'Packed: Teal linen shirt', pressed: true }).waitFor();
+  await page.getByRole('button', { name: 'Packed: Teal linen shirt' }).click();
+  await page.getByRole('button', { name: 'Packed: Teal linen shirt', pressed: false }).waitFor();
   // Mark the first one packed from its slot.
   await page.getByRole('button', { name: 'T-shirts 1: Navy crew-neck t-shirt' }).click();
   await page.getByRole('dialog', { name: 'Navy crew-neck t-shirt' }).getByRole('button', { name: 'Packed' }).click();

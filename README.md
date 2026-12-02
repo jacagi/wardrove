@@ -62,8 +62,10 @@ start from a copy of an earlier bag). Inside a bag:
 
 - **Add clothes** searches your wardrobe; **Add an outfit** adds an outfit's pieces.
 - Clothes are grouped head to toe. Use − / + for quantities (− on 1 removes the piece).
-- Tap the box to mark something packed; the bar shows your progress. *Hide packed* shows what's
-  left; *Unpack all* resets the bag for the trip home.
+- Tap the box (or the circle on a chosen garment's photo) to mark it packed. The bar shows
+  **"2 of 8 packed"**, counting only what is actually going in the bag; empty requirement slots are
+  shown separately as **"5 still to choose"**. **Pack all** ticks everything at once, *Unpack all*
+  resets the bag for the trip home (both with Undo), and *Hide packed* shows what's left.
 - **What to pack**: add requirements like *5 × T-shirts* or *2 × Trousers & jeans* (presets or
   your own label). Each one gets a button per unit: tap an empty one to choose a garment (only
   matching clothes are offered, with *Show all clothes* as a fallback), or *Choose N at once*. Tap a

@@ -30,7 +30,8 @@ describe('requirements', () => {
   it('counts slots in progress and units in the bag', () => {
     const req = { ...newRequirement(preset('T-shirts'), 3), slots: [{ itemId: 'x', packed: true }, { itemId: 'x', packed: false }, { itemId: null, packed: false }] };
     const bag = { ...blankBag('b'), requirements: [req], entries: [{ itemId: 'x', qty: 1, packed: false }] };
-    expect(bagProgress(bag)).toEqual({ packed: 1, total: 4 });
+    // Chosen slots and the clothes-list entry are packable; the empty slot is still to choose.
+    expect(bagProgress(bag)).toEqual({ packed: 1, total: 3, toChoose: 1 });
     expect(unitsInBag(bag).get('x')).toBe(3);
   });
 
@@ -54,12 +55,31 @@ describe('reminders', () => {
     expect(socks).toMatchObject({ soft: true, packed: false });
     expect(socks.slots).toHaveLength(7);
     const bag = { ...blankBag('b'), requirements: [{ ...socks, packed: true }] };
-    expect(bagProgress(bag)).toEqual({ packed: 1, total: 1 });
+    expect(bagProgress(bag)).toEqual({ packed: 1, total: 1, toChoose: 0 });
     const picked = setSoft(socks, false);
     expect(picked.soft).toBeUndefined();
-    expect(bagProgress({ ...bag, requirements: [picked] })).toEqual({ packed: 0, total: 7 });
+    expect(bagProgress({ ...bag, requirements: [picked] })).toEqual({ packed: 0, total: 0, toChoose: 7 });
     const back = normalizeBag(JSON.parse(JSON.stringify({ ...bag, requirements: [setSoft(fillSlots(picked, ['x']), true)] })))!;
     expect(back.requirements[0]).toMatchObject({ soft: true, packed: false });
     expect(back.requirements[0].slots.every((s) => s.itemId === null)).toBe(true);
+  });
+});
+
+describe('pack all / unpack all', () => {
+  it('ticks everything going in the bag and can be undone', async () => {
+    const { setAllPacked, restorePacked } = await import('./types');
+    const tees = { ...fillSlots(newRequirement(preset('T-shirts'), 3), ['x']), id: 'tees' };
+    const socks = { ...newRequirement(preset('Socks'), 5, true), id: 'socks' };
+    const bag = {
+      ...blankBag('b'),
+      requirements: [tees, socks],
+      entries: [{ itemId: 'y', qty: 1, packed: false }],
+      extras: [{ id: 'c', text: 'Charger', packed: true }],
+    };
+    const all = setAllPacked(bag, true);
+    expect(bagProgress(all)).toEqual({ packed: 4, total: 4, toChoose: 2 });
+    expect(all.requirements[0].slots.map((s) => s.packed)).toEqual([true, false, false]);
+    expect(bagProgress(setAllPacked(bag, false))).toMatchObject({ packed: 0 });
+    expect(restorePacked(all, bag)).toEqual(bag);
   });
 });

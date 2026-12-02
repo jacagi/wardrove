@@ -78,7 +78,7 @@ describe('bags', () => {
       { itemId: 'b', qty: 4, packed: false },
     ]);
     expect(bag.extras.map((e) => e.text)).toEqual(['Charger']);
-    expect(bagProgress(bag)).toEqual({ packed: 1, total: 3 });
+    expect(bagProgress(bag)).toEqual({ packed: 1, total: 3, toChoose: 0 });
   });
 });
 
