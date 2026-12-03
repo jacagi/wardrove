@@ -1280,6 +1280,57 @@ async function main() {
   await page.getByRole('tab', { name: 'Packing list' }).click();
   await page.getByRole('button', { name: 'Add clothes' }).waitFor();
 
+  // 33. Wear log: worn today (with Undo), another day, an outfit, the diary, filters and sorting.
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const todayYmd = ymd(new Date());
+  const yesterdayYmd = ymd(new Date(Date.now() - 86400000));
+  await page.goto(BASE);
+  await page.getByText('Olive chinos').first().click();
+  await page.getByText('Not worn yet').waitFor();
+  await page.getByRole('button', { name: 'Wear today' }).click();
+  await page.getByText('Logged as worn today').waitFor();
+  await page.getByText('Worn once · last today').waitFor();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByText('Not worn yet').waitFor();
+  await page.getByRole('button', { name: 'Wear today' }).click();
+  await page.getByRole('button', { name: 'Another day…' }).click();
+  await page.getByLabel('Day worn').fill(yesterdayYmd);
+  await page.getByRole('button', { name: 'Log', exact: true }).click();
+  await page.getByText('Worn 2 times · last today').waitFor();
+  await shot('33a-worn-item');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Outfits' }).click();
+  await page.getByText('Weekend basics').first().click();
+  await page.getByRole('button', { name: 'Wearing it today' }).click();
+  await page.getByText('Worn once · last today').waitFor();
+  // Tapping again un-marks it; Undo brings it back.
+  await page.getByRole('button', { name: 'Worn today' }).click();
+  await page.getByText('No longer marked as worn today').waitFor();
+  await page.getByText('Not worn yet').waitFor();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByText('Worn once · last today').waitFor();
+  await page.goto(BASE + '#/worn');
+  await page.getByRole('region', { name: 'Today' }).or(page.locator('.worn-day')).first().waitFor();
+  assert.equal(await page.locator('.worn-day .wear-row').count(), 2, 'two looks today');
+  await page.locator('.worn-day').getByText('Weekend basics').waitFor();
+  await shot('33b-worn-diary');
+  await page.getByRole('button', { name: /never worn →/ }).click();
+  await page.getByText('Never worn').first().waitFor();
+  const neverNames = await page.locator('.tile-name').allTextContents();
+  assert.ok(!neverNames.some((n) => n.startsWith('Olive chinos')), 'worn chinos not in "never worn"');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: 'Never worn', exact: true }).click();
+  await page.getByRole('radio', { name: 'Most worn' }).click();
+  assert.match(await page.locator('.tile-name').first().textContent(), /^Olive chinos/);
+  await page.locator('.tile-worn').first().getByText('Worn 2× · today').waitFor();
+  await shot('33c-most-worn');
+  await page.getByRole('radio', { name: 'Newest' }).click();
+  await synced();
+  await waitFor(() => {
+    const log = JSON.parse(gh.readFile('wears.json')?.toString() ?? '{"wears":[]}').wears;
+    return log.length === 3 && log.filter((x) => x.date === todayYmd).length === 2 && log.some((x) => x.date === yesterdayYmd) && log.some((x) => x.outfitId);
+  }, 'wear log committed');
+
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.
     (e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|^INFO: Created TensorFlow Lite/.test(e),

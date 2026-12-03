@@ -24,6 +24,8 @@ import { PhotoGallery } from './Photos';
 import { TagInput } from './TagInput';
 import { ItemPicker } from './ItemPicker';
 import { TryOnPanel } from './TryOn';
+import { WornButton } from './Worn';
+import { wearStats } from '../lib/wears';
 import { TopBar } from './TopBar';
 import { back, go, useApp, useRepoImage } from './hooks';
 import { Icon } from './Icon';
@@ -185,7 +187,12 @@ export function Collage({ pieces }: { pieces: Item[] }) {
 
 function OutfitCard({ outfit, byId, pending }: { outfit: Outfit; byId: Map<string, Item>; pending: boolean }) {
   const pieces = piecesOf(outfit, byId);
-  const meta = [`${pieces.length} piece${pieces.length === 1 ? '' : 's'}`, ...outfit.occasions.slice(0, 2)];
+  const { wears } = useApp();
+  const worn = useMemo(() => wearStats(wears, 'outfit').get(outfit.id), [wears, outfit.id]);
+  const meta = [
+    `${pieces.length} piece${pieces.length === 1 ? '' : 's'}`,
+    ...(worn ? [`worn ${worn.count}×`] : outfit.occasions.slice(0, 2)),
+  ];
   return (
     <button className="outfit-card" onClick={() => go(`/outfit/${encodeURIComponent(outfit.id)}`)}>
       <div className="outfit-visual">
@@ -373,6 +380,9 @@ function OutfitEditor({ stored, withItem, onTryOn }: { stored?: Outfit; withItem
             <span>{pieces.length ? 'Add pieces' : 'Choose pieces'}</span>
           </button>
         </div>
+        {stored && pieces.length > 0 && (
+          <WornButton itemIds={pieces.map((p) => p.id)} outfitId={stored.id} label="Wearing it today" />
+        )}
         {stored && pieces.length > 0 && (
           <button className="btn tryon-btn" onClick={onTryOn}>
             <Icon name="sparkle" /> Try on this outfit

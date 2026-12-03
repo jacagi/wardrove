@@ -9,6 +9,7 @@ import { SimilarSection } from './Similar';
 import { GoesWithSection } from './GoesWith';
 import { TryOnPanel } from './TryOn';
 import { Icon } from './Icon';
+import { WornButton } from './Worn';
 
 export function ItemPage({ id }: { id: string }) {
   const { items, status } = useApp();
@@ -98,6 +99,7 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
           setItem((it) => withMainPhoto({ ...it, extraPhotos: [...it.extraPhotos, ...refs] }, allPhotos(it).length));
         }}
       />
+      <WornButton itemIds={[stored.id]} />
       <button className="btn tryon-btn" onClick={onTryOn}>
         <Icon name="sparkle" /> Try it on
       </button>

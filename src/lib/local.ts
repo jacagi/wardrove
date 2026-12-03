@@ -2,7 +2,7 @@
 // scan drafts. Everything here is a cache or a queue: GitHub is the source of truth.
 
 import { createStore, del, get, set, clear } from 'idb-keyval';
-import type { Bag, Item, Outfit } from './types';
+import type { Bag, Item, Outfit, Wear } from './types';
 
 const blobs = createStore('wardrove-blobs', 'blobs');
 const state = createStore('wardrove-state', 'state');
@@ -42,7 +42,9 @@ export type PendingOp =
     }
   | { kind: 'outfit-delete'; id: string; paths: string[]; at: number }
   | { kind: 'bag-upsert'; bag: Bag; at: number }
-  | { kind: 'bag-delete'; id: string; at: number };
+  | { kind: 'bag-delete'; id: string; at: number }
+  | { kind: 'wear-upsert'; wear: Wear; at: number }
+  | { kind: 'wear-delete'; id: string; at: number };
 
 export async function loadOutbox(): Promise<PendingOp[]> {
   return (await get<PendingOp[]>('outbox', state).catch(() => undefined)) ?? [];

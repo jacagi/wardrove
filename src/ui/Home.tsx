@@ -23,6 +23,7 @@ import { Icon } from './Icon';
 import { TopBar } from './TopBar';
 import { pasteNewItem, usePasteToAdd } from './usePaste';
 import { tagsByUse } from '../lib/tags';
+import { ago, daysBetween, localDate, wearStats, type WearStat } from '../lib/wears';
 
 interface Filters {
   q: string;
@@ -36,7 +37,20 @@ interface Filters {
   favorites: boolean;
   review: boolean;
   archived: boolean;
+  /** Wear log: never worn, or not worn for 3 months (never worn included). */
+  worn: '' | 'never' | 'stale';
+  sort: SortBy;
 }
+
+type SortBy = 'new' | 'most' | 'least' | 'stale';
+const SORTS: { id: SortBy; label: string }[] = [
+  { id: 'new', label: 'Newest' },
+  { id: 'most', label: 'Most worn' },
+  { id: 'least', label: 'Least worn' },
+  { id: 'stale', label: 'Longest unworn' },
+];
+/** "Not worn lately" means not in this many days. */
+const STALE_DAYS = 90;
 
 const NO_FILTERS: Filters = {
   q: '',
@@ -50,6 +64,8 @@ const NO_FILTERS: Filters = {
   favorites: false,
   review: false,
   archived: false,
+  worn: '',
+  sort: 'new',
 };
 
 function loadFilters(): Filters {
@@ -60,8 +76,13 @@ function loadFilters(): Filters {
   }
 }
 
-function matches(i: Item, f: Filters, ignoreCategory = false) {
+function matches(i: Item, f: Filters, worn: ReadonlyMap<string, WearStat>, ignoreCategory = false) {
   if ((i.status === 'archived') !== f.archived) return false;
+  if (f.worn === 'never' && worn.has(i.id)) return false;
+  if (f.worn === 'stale') {
+    const last = worn.get(i.id)?.last;
+    if (last && daysBetween(last, localDate()) < STALE_DAYS) return false;
+  }
   if (!ignoreCategory && f.category !== 'all' && i.category !== f.category) return false;
   if (f.colors.length && !f.colors.some((c) => i.colors.includes(c))) return false;
   if (f.seasons.length && !f.seasons.some((s) => i.seasons.includes(s))) return false;
@@ -81,7 +102,8 @@ function matches(i: Item, f: Filters, ignoreCategory = false) {
 }
 
 export function Home() {
-  const { items, status, loadError, drafts, pendingIds } = useApp();
+  const { items, status, loadError, drafts, pendingIds, wears } = useApp();
+  const worn = useMemo(() => wearStats(wears), [wears]);
   const [f, setF] = useState<Filters>(loadFilters);
   const [showFilters, setShowFilters] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -110,19 +132,28 @@ export function Home() {
   const counts = useMemo(() => {
     const c = new Map<string, number>();
     for (const i of items) {
-      if (!matches(i, f, true)) continue;
+      if (!matches(i, f, worn, true)) continue;
       c.set(i.category, (c.get(i.category) ?? 0) + 1);
       c.set('all', (c.get('all') ?? 0) + 1);
     }
     return c;
-  }, [items, f]);
+  }, [items, f, worn]);
 
   const visible = useMemo(
     () =>
       items
-        .filter((i) => matches(i, f))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-    [items, f],
+        .filter((i) => matches(i, f, worn))
+        .sort((a, b) => {
+          const wa = worn.get(a.id);
+          const wb = worn.get(b.id);
+          const newest = b.createdAt.localeCompare(a.createdAt);
+          if (f.sort === 'most') return (wb?.count ?? 0) - (wa?.count ?? 0) || newest;
+          if (f.sort === 'least') return (wa?.count ?? 0) - (wb?.count ?? 0) || -newest;
+          // Longest unworn: never worn first (oldest additions first), then by last worn.
+          if (f.sort === 'stale') return (wa?.last ?? '').localeCompare(wb?.last ?? '') || -newest;
+          return newest;
+        }),
+    [items, f, worn],
   );
   const allTags = useMemo(() => {
     const used = tagsByUse(items);
@@ -141,7 +172,7 @@ export function Home() {
   const activeCount = active.length;
   const pieceCount = active.reduce((n, i) => n + i.quantity, 0);
   const extraFilters =
-    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.letGo ? 1 : 0) + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0);
+    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.letGo ? 1 : 0) + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0) + (f.worn ? 1 : 0);
 
   return (
     <div className="page home">
@@ -274,7 +305,38 @@ export function Home() {
               Archived
             </button>
           </div>
-          <button className="link" onClick={() => update({ ...NO_FILTERS, category: f.category })}>
+          <div className="field-label">Worn</div>
+          <div className="chips">
+            <button
+              className={`chip ${f.worn === 'never' ? 'on' : ''}`}
+              aria-pressed={f.worn === 'never'}
+              onClick={() => update({ worn: f.worn === 'never' ? '' : 'never' })}
+            >
+              Never worn
+            </button>
+            <button
+              className={`chip ${f.worn === 'stale' ? 'on' : ''}`}
+              aria-pressed={f.worn === 'stale'}
+              onClick={() => update({ worn: f.worn === 'stale' ? '' : 'stale' })}
+            >
+              Not worn in 3 months
+            </button>
+          </div>
+          <div className="field-label">Sort</div>
+          <div className="chips" role="radiogroup" aria-label="Sort">
+            {SORTS.map((s) => (
+              <button
+                key={s.id}
+                role="radio"
+                aria-checked={f.sort === s.id}
+                className={`chip ${f.sort === s.id ? 'on' : ''}`}
+                onClick={() => update({ sort: s.id })}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <button className="link" onClick={() => update({ ...NO_FILTERS, category: f.category, sort: f.sort })}>
             Clear filters
           </button>
         </section>
@@ -289,7 +351,12 @@ export function Home() {
       ) : visible.length ? (
         <div className="grid">
           {visible.map((i) => (
-            <Tile key={i.id} item={i} pending={pendingIds.has(i.id)} />
+            <Tile
+              key={i.id}
+              item={i}
+              pending={pendingIds.has(i.id)}
+              note={f.sort !== 'new' || f.worn ? wornNote(worn.get(i.id)) : undefined}
+            />
           ))}
         </div>
       ) : items.length === 0 ? (
@@ -366,7 +433,12 @@ export function Home() {
   );
 }
 
-function Tile({ item, pending }: { item: Item; pending: boolean }) {
+/** Under a tile when sorting or filtering by wear: "Worn 5× · 3 days ago" / "Never worn". */
+function wornNote(s: WearStat | undefined) {
+  return s ? `Worn ${s.count}× · ${ago(s.last)}` : 'Never worn';
+}
+
+function Tile({ item, pending, note }: { item: Item; pending: boolean; note?: string }) {
   const url = useRepoImage(item.thumb, item.updatedAt);
   return (
     <button className="tile" onClick={() => go(`/item/${encodeURIComponent(item.id)}`)}>
@@ -399,6 +471,7 @@ function Tile({ item, pending }: { item: Item; pending: boolean }) {
           ))}
           <span>{item.subcategory || item.category}</span>
         </div>
+        {note && <div className="tile-worn">{note}</div>}
       </div>
     </button>
   );

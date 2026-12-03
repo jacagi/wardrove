@@ -2,6 +2,12 @@
 
 What changed, newest first. Details of each feature are in the [user guide](docs/user-guide.md).
 
+## 2026-12-03
+
+- **Wear log**: *Wear today* on garments and outfits (tap again to un-mark, Undo, or log another
+  day), a **Worn** tab with a month diary, *Never worn* / *Not worn in 3 months* filters, sorting
+  by most / least / longest unworn, and wear counts on outfits. Stored in `wears.json`.
+
 ## 2026-12-02
 
 - **Trip plan by day**: a *Days* tab in each bag to plan what you'll wear each day (several looks

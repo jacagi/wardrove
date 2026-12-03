@@ -361,6 +361,7 @@ export interface Data {
   wardrobe: Wardrobe;
   outfits: OutfitBook;
   luggage: Luggage;
+  wears: WearLog;
 }
 
 export function newOutfitId(now = new Date()): string {
@@ -706,4 +707,56 @@ export function restorePacked(bag: Bag, before: Bag): Bag {
     entries: bag.entries.map((e) => ({ ...e, packed: entries.get(e.itemId) ?? e.packed })),
     extras: bag.extras.map((x) => ({ ...x, packed: extras.get(x.id) ?? x.packed })),
   };
+}
+
+// ---- wear log (wears.json) -------------------------------------------------------
+
+/** One look worn on one day: the garments, and the outfit if it was a saved one. */
+export interface Wear {
+  id: string;
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  itemIds: string[];
+  /** The saved outfit worn, if any. */
+  outfitId: string;
+  createdAt: string;
+}
+
+export interface WearLog {
+  version: 1;
+  wears: Wear[];
+}
+
+export const emptyWears = (): WearLog => ({ version: 1, wears: [] });
+
+export function newWearId(): string {
+  return `wear-${newItemId()}`;
+}
+
+export function normalizeWear(raw: unknown): Wear | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = str(r.id);
+  const date = isoDate(r.date);
+  if (!id || !date) return null;
+  const itemIds = [...new Set((Array.isArray(r.itemIds) ? r.itemIds : []).filter((i): i is string => typeof i === 'string' && !!i))];
+  if (!itemIds.length) return null;
+  return { id, date, itemIds, outfitId: str(r.outfitId), createdAt: str(r.createdAt, new Date(0).toISOString()) };
+}
+
+export function parseWears(text: string): WearLog {
+  const data = JSON.parse(text) as unknown;
+  const raw =
+    data && typeof data === 'object' && Array.isArray((data as { wears?: unknown }).wears)
+      ? (data as { wears: unknown[] }).wears
+      : [];
+  return { version: 1, wears: raw.map(normalizeWear).filter((w): w is Wear => w !== null) };
+}
+
+/** Oldest first, so new days append at the end of the file (small diffs). */
+export function serializeWears(l: WearLog): string {
+  const wears = [...l.wears].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+  );
+  return JSON.stringify({ version: 1, wears }, null, 2) + '\n';
 }

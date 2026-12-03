@@ -18,6 +18,7 @@ each garment, and everything is stored as plain files in **your own private GitH
 - **Outfits**: save combinations, with photos of you wearing them.
 - **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders, packing progress, and a
   day-by-day plan of what to wear that tells you what you haven't packed yet.
+- **Wear log**: one tap to log what you wore, a month diary, and never-worn / most-worn filters.
 - **Virtual try-on**: see a garment or an outfit on you (fal.ai or Google Gemini, your own keys).
 - **Your data**: JSON + JPEGs in a private repo, with full git history. Saves made offline are
   synced later. Dark mode and accent colours.
@@ -54,7 +55,7 @@ the app sets it up on first run). Create a
   photo with Claude Opus 5.5; Sonnet or Haiku (in Settings) are cheaper. Without a key you fill in
   details by hand or use *Paste from Claude*.
 - **fal.ai** and/or **Google Gemini** (virtual try-on): see the
-  [user guide](docs/user-guide.md#6-virtual-try-on).
+  [user guide](docs/user-guide.md#7-virtual-try-on).
 
 ### 4. Open the app on your phone
 
@@ -64,7 +65,7 @@ the app sets it up on first run). Create a
 own storage, separate from Safari, and doesn't clear it like it does for websites.
 
 > Tokens and keys are stored only in that phone's browser storage. They are never committed and are
-> sent only to the services they belong to. See [Privacy and costs](docs/user-guide.md#8-privacy-and-costs).
+> sent only to the services they belong to. See [Privacy and costs](docs/user-guide.md#9-privacy-and-costs).
 
 ## Roadmap
 

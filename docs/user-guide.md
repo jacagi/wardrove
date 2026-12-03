@@ -15,9 +15,10 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
     [Condition](#condition) · [Keep or let go](#keep-or-let-go) · [Goes with](#goes-with)
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
-- [6. Virtual try-on](#6-virtual-try-on)
-- [7. Settings](#7-settings)
-- [8. Privacy and costs](#8-privacy-and-costs)
+- [6. Wear log](#6-wear-log)
+- [7. Virtual try-on](#7-virtual-try-on)
+- [8. Settings](#8-settings)
+- [9. Privacy and costs](#9-privacy-and-costs)
 
 ---
 
@@ -324,7 +325,25 @@ underwear are best kept as *just a reminder* requirements on the packing list.
 
 ---
 
-## 6. Virtual try-on
+## 6. Wear log
+
+Keep track of what you actually wear, with one tap and no selfies.
+
+- **Wear today** on a garment's page logs it as worn today; on an outfit's page, **Wearing it
+  today** logs the whole outfit. The line next to it says how often and when it was last worn
+  ("Worn 5 times · last 3 days ago"). Tap **Worn today** again to un-mark it; every log has Undo.
+- **Another day…** logs a past day (pick the date, then **Log**).
+- The **Worn** tab is your diary: a month calendar with a thumbnail of what you wore each day
+  (+1 when you changed during the day). Tap a day to see its looks, remove one, or **Log clothes** /
+  **Log an outfit** for that day. It also links to the garments you've never worn.
+- In the wardrobe, **Filters → Worn** shows *Never worn* or *Not worn in 3 months*, and **Sort**
+  orders by *Most worn*, *Least worn* or *Longest unworn* (tiles then show "Worn 5× · 3 days ago").
+- Outfit cards show how many times you've worn them.
+
+Several looks on the same day count as one wear per garment. The log is saved in `wears.json` in
+your data repo.
+
+## 7. Virtual try-on
 
 See a garment or a whole outfit on you before wearing it. It uses your own keys for two services
 that charge per image (Wardrove itself is free):
@@ -349,7 +368,7 @@ uploaded to fal.ai expire after one hour.
 
 ---
 
-## 7. Settings
+## 8. Settings
 
 - **Sync**: the pill at the top shows *Synced*, *Saving N…* or *N not synced* (offline or an error). Changes are queued on the
   phone and pushed to GitHub in the background, several at a time in one commit; nothing is lost
@@ -366,7 +385,7 @@ uploaded to fal.ai expire after one hour.
 
 ---
 
-## 8. Privacy and costs
+## 9. Privacy and costs
 
 | What | Where it goes | Cost |
 | --- | --- | --- |

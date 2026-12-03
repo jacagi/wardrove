@@ -8,6 +8,7 @@ import { BagPage, LuggagePage } from './ui/Luggage';
 import { SettingsPage, SetupPage } from './ui/SettingsPage';
 import { CameraPage } from './ui/CameraPage';
 import { TagsPage } from './ui/TagsPage';
+import { WornPage } from './ui/Worn';
 import { useApp, useRoute } from './ui/hooks';
 
 export default function App() {
@@ -35,6 +36,8 @@ export default function App() {
       return <OutfitsPage />;
     case 'outfit':
       return <OutfitEditorPage key={route.id + (route.withItem ?? '')} id={route.id} withItem={route.withItem} />;
+    case 'worn':
+      return <WornPage />;
     case 'tags':
       return <TagsPage />;
     case 'camera':

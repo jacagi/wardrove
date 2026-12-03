@@ -18,6 +18,7 @@ import { processPhoto } from '../lib/images';
 import { itemFromImport, type ImportedItem } from '../lib/importText';
 import { tagsByUse } from '../lib/tags';
 import { typesInUse } from '../lib/vocab';
+import { localDate } from '../lib/wears';
 import {
   allPhotos,
   blankItem,
@@ -30,6 +31,8 @@ import {
   type Bag,
   type Outfit,
   type PhotoRef,
+  type Wear,
+  newWearId,
 } from '../lib/types';
 
 export type LoadStatus = 'unconfigured' | 'loading' | 'ready' | 'error';
@@ -43,6 +46,8 @@ export interface AppState {
   items: Item[];
   outfits: Outfit[];
   bags: Bag[];
+  /** Wear log, oldest first. */
+  wears: Wear[];
   pendingIds: ReadonlySet<string>;
   outboxSize: number;
   syncing: boolean;
@@ -75,6 +80,7 @@ export class App {
       items: [],
       outfits: [],
       bags: [],
+      wears: [],
       pendingIds: new Set(),
       outboxSize: 0,
       syncing: false,
@@ -104,7 +110,9 @@ export class App {
             ? o.outfit.id
             : o.kind === 'bag-upsert'
               ? o.bag.id
-              : o.id,
+              : o.kind === 'wear-upsert'
+                ? o.wear.id
+                : o.id,
       ),
     );
     this.set({
@@ -112,6 +120,9 @@ export class App {
       items: data?.wardrobe.items ?? [],
       outfits: data?.outfits.outfits ?? [],
       bags: data?.luggage.bags ?? [],
+      wears: [...(data?.wears.wears ?? [])].sort(
+        (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
+      ),
       pendingIds,
       outboxSize: this.outbox.length,
     });
@@ -233,6 +244,30 @@ export class App {
   async saveItem(item: Item, files?: Record<string, Blob>, removed?: string[]) {
     const updated = { ...item, updatedAt: new Date().toISOString() };
     await this.enqueue({ kind: 'upsert', item: updated, files, removed, at: Date.now() });
+  }
+
+  // ---- wear log -------------------------------------------------------------
+  /** Log a look as worn on a day (today by default). Returns the new entry. */
+  async logWear(itemIds: string[], opts: { date?: string; outfitId?: string } = {}): Promise<Wear | undefined> {
+    const ids = [...new Set(itemIds)];
+    if (!ids.length) return undefined;
+    const wear: Wear = {
+      id: newWearId(),
+      date: opts.date ?? localDate(),
+      itemIds: ids,
+      outfitId: opts.outfitId ?? '',
+      createdAt: new Date().toISOString(),
+    };
+    await this.enqueue({ kind: 'wear-upsert', wear, at: Date.now() });
+    return wear;
+  }
+
+  async saveWear(wear: Wear) {
+    await this.enqueue({ kind: 'wear-upsert', wear, at: Date.now() });
+  }
+
+  async deleteWear(id: string) {
+    await this.enqueue({ kind: 'wear-delete', id, at: Date.now() });
   }
 
   /** Save several garments at once (tidy-up, renaming a tag). They sync in as few commits as possible. */

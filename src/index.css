@@ -3061,3 +3061,159 @@ p.plan-line {
 .day-note {
   min-height: 38px;
 }
+
+/* ---- Wear log ------------------------------------------------------------- */
+.sections {
+  grid-template-columns: repeat(4, 1fr);
+}
+.sections button {
+  gap: 4px;
+  font-size: 14px;
+  padding: 0 2px;
+}
+.worn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.worn-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.worn-line {
+  font-size: 14px;
+  font-weight: 600;
+}
+.worn-row .small-link {
+  margin: 0;
+  justify-self: start;
+}
+.worn-date {
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.worn-row .btn {
+  flex: none;
+}
+.tile-worn {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.calendar {
+  padding: 10px 10px 12px;
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cal-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.flip-x svg {
+  transform: scaleX(-1);
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.cal-weekday {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cal-day {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+}
+.cal-day:disabled {
+  opacity: 0.35;
+}
+.cal-day img,
+.cal-day .skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cal-num {
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.cal-day.has .cal-num {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 85%);
+  color: #222;
+}
+.cal-day.today {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.cal-day.on {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.cal-more {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+.cal-summary {
+  margin: 10px 2px 0;
+}
+.worn-day {
+  display: grid;
+  gap: 10px;
+}
+.worn-day h2 {
+  margin: 0;
+}
+.wear-row {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.wear-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wear-row-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.worn-other {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}

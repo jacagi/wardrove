@@ -8,6 +8,7 @@ on your phone.
 wardrobe.json        # every garment
 outfits.json         # saved outfits
 luggage.json         # packing lists (bags)
+wears.json           # wear log: what you wore on which day
 photos/<id>.jpg      # main photo of a garment, max 1600 px
 photos/<id>-<rand>.jpg   # extra photos (back, label, cut-out original, edited copies…)
 photos/fit-<id>-<rand>.jpg  # outfit photos
@@ -163,6 +164,28 @@ worn (or saved try-on results), as `{ photo, thumb }` pairs.
 - `extras`: anything that isn't clothing.
 - `days`: the optional day-by-day plan. Day N is `startDate` + N−1 when the trip has dates; each
   day has a note and one or more looks (`label` is empty for a single look) listing garment `id`s.
+
+## `wears.json`
+
+```json
+{
+  "version": 1,
+  "wears": [
+    {
+      "id": "wear-2026-12-03-4d5e6f7a",
+      "date": "2026-12-03",
+      "itemIds": ["2026-12-01-1a2b3c4d", "2026-12-01-9c8d7e6f"],
+      "outfitId": "fit-2026-12-01-5e6f7a8b",
+      "createdAt": "2026-12-03T08:12:00.000Z"
+    }
+  ]
+}
+```
+
+One entry per look worn: the local `date` (YYYY-MM-DD), the garments, and the outfit if it was a
+saved one (`""` otherwise). Several entries can share a date (changing for the evening); a garment
+worn twice on one day counts as one wear. Entries are kept oldest first, so each day appends to the
+end of the file. Deleting a garment removes it from the log.
 
 ## Photos
 

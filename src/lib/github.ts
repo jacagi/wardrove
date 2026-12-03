@@ -4,6 +4,7 @@
 //   wardrobe.json        all item metadata (see types.ts)
 //   outfits.json         outfits (combinations of items)
 //   luggage.json         packing lists
+//   wears.json           wear log (what was worn on which day)
 //   photos/<id>.jpg      full photo (~1600px)
 //   thumbs/<id>.jpg      grid thumbnail (~400px)
 //   README.md
@@ -15,23 +16,28 @@
 import { base64ToBytes, blobToBase64 } from './bytes';
 import {
   emptyLuggage,
+  emptyWears,
   emptyOutfits,
   emptyWardrobe,
   parseLuggage,
+  parseWears,
   parseOutfits,
   parseWardrobe,
   serializeLuggage,
+  serializeWears,
   serializeOutfits,
   serializeWardrobe,
   type Data,
   type Luggage,
   type OutfitBook,
   type Wardrobe,
+  type WearLog,
 } from './types';
 
 export const WARDROBE_PATH = 'wardrobe.json';
 export const OUTFITS_PATH = 'outfits.json';
 export const LUGGAGE_PATH = 'luggage.json';
+export const WEARS_PATH = 'wears.json';
 const API = 'https://api.github.com';
 
 export class GitHubError extends Error {
@@ -54,6 +60,7 @@ export interface Snapshot {
   wardrobe: Wardrobe;
   outfits: OutfitBook;
   luggage: Luggage;
+  wears: WearLog;
 }
 
 export interface RepoInfo {
@@ -86,6 +93,7 @@ This repository is managed by the **Wardrove** app. Each scan adds a commit.
 - \`wardrobe.json\`: every garment and its details (category, colours, seasons, ...)
 - \`outfits.json\`: saved outfits (which garments go together)
 - \`luggage.json\`: packing lists
+- \`wears.json\`: what was worn on which day
 - \`photos/<id>.jpg\`: full-size photo
 - \`thumbs/<id>.jpg\`: thumbnail
 
@@ -220,16 +228,18 @@ export class GitHubStore {
       const sha = paths.get(path);
       return sha ? new TextDecoder().decode(await this.blobBytes(sha)) : undefined;
     };
-    const [wText, oText, lText] = await Promise.all([
+    const [wText, oText, lText, rText] = await Promise.all([
       text(WARDROBE_PATH),
       text(OUTFITS_PATH),
       text(LUGGAGE_PATH),
+      text(WEARS_PATH),
     ]);
     const wardrobe = wText ? parseWardrobe(wText) : emptyWardrobe();
     const outfits = oText ? parseOutfits(oText) : emptyOutfits();
     const luggage = lText ? parseLuggage(lText) : emptyLuggage();
+    const wears = rText ? parseWears(rText) : emptyWears();
 
-    this.snapshot = { branch, headSha, treeSha: commit.tree.sha, paths, wardrobe, outfits, luggage };
+    this.snapshot = { branch, headSha, treeSha: commit.tree.sha, paths, wardrobe, outfits, luggage, wears };
     return this.snapshot;
   }
 
@@ -291,7 +301,7 @@ export class GitHubStore {
           : await this.loadAt(branch, head);
 
       const next = mutate(
-        structuredClone({ wardrobe: snap.wardrobe, outfits: snap.outfits, luggage: snap.luggage }),
+        structuredClone({ wardrobe: snap.wardrobe, outfits: snap.outfits, luggage: snap.luggage, wears: snap.wears }),
       );
 
       const changes = new Map(uploaded);
@@ -304,6 +314,9 @@ export class GitHubStore {
       const lText = serializeLuggage(next.luggage);
       if (lText !== serializeLuggage(snap.luggage) && (next.luggage.bags.length || snap.paths.has(LUGGAGE_PATH)))
         changes.set(LUGGAGE_PATH, await this.createBlob(lText));
+      const rText = serializeWears(next.wears);
+      if (rText !== serializeWears(snap.wears) && (next.wears.wears.length || snap.paths.has(WEARS_PATH)))
+        changes.set(WEARS_PATH, await this.createBlob(rText));
 
       const entries: { path: string; mode: '100644'; type: 'blob'; sha: string | null }[] = [];
       for (const [path, sha] of changes) {
@@ -348,6 +361,7 @@ export class GitHubStore {
         wardrobe: next.wardrobe,
         outfits: next.outfits,
         luggage: next.luggage,
+        wears: next.wears,
       };
       return this.snapshot;
     }

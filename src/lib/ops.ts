@@ -8,6 +8,7 @@ export function applyOps(d: Data, ops: readonly PendingOp[]): Data {
   const items = new Map(d.wardrobe.items.map((i) => [i.id, i]));
   const outfits = new Map(d.outfits.outfits.map((o) => [o.id, o]));
   const bags = new Map(d.luggage.bags.map((b) => [b.id, b]));
+  const wears = new Map((d.wears?.wears ?? []).map((w) => [w.id, w])); // older data has no wear log
   const deletedItems = new Set<string>();
   for (const op of ops) {
     switch (op.kind) {
@@ -30,6 +31,12 @@ export function applyOps(d: Data, ops: readonly PendingOp[]): Data {
         break;
       case 'bag-delete':
         bags.delete(op.id);
+        break;
+      case 'wear-upsert':
+        wears.set(op.wear.id, op.wear);
+        break;
+      case 'wear-delete':
+        wears.delete(op.id);
         break;
     }
   }
@@ -58,11 +65,19 @@ export function applyOps(d: Data, ops: readonly PendingOp[]): Data {
           })),
         });
     }
+    // …and from the wear log (a look with nothing left is dropped).
+    for (const [id, w] of wears) {
+      if (!w.itemIds.some((i) => deletedItems.has(i))) continue;
+      const itemIds = w.itemIds.filter((i) => !deletedItems.has(i));
+      if (itemIds.length) wears.set(id, { ...w, itemIds });
+      else wears.delete(id);
+    }
   }
   return {
     wardrobe: { version: 1, items: [...items.values()] },
     outfits: { version: 1, outfits: [...outfits.values()] },
     luggage: { version: 1, bags: [...bags.values()] },
+    wears: { version: 1, wears: [...wears.values()] },
   };
 }
 
@@ -91,8 +106,15 @@ export function commitMessage(ops: readonly PendingOp[], before: Data): string {
   let removedOutfits = 0;
   const bagNames: string[] = [];
   let removedBags = 0;
+  // Looks logged and then undone in the same batch never reach the repo: don't mention them.
+  const newWears = new Map<string, string>();
+  let removedWears = 0;
   for (const op of ops) {
-    if (op.kind === 'delete') removed++;
+    if (op.kind === 'wear-upsert') newWears.set(op.wear.id, op.wear.date);
+    else if (op.kind === 'wear-delete') {
+      if (!newWears.delete(op.id)) removedWears++;
+    }
+    else if (op.kind === 'delete') removed++;
     else if (op.kind === 'outfit-delete') removedOutfits++;
     else if (op.kind === 'bag-delete') removedBags++;
     else if (op.kind === 'bag-upsert') bagNames.push(op.bag.name || 'bag');
@@ -115,5 +137,8 @@ export function commitMessage(ops: readonly PendingOp[], before: Data): string {
   if (removedOutfits) parts.push(`Remove ${removedOutfits} outfit${removedOutfits > 1 ? 's' : ''}`);
   if (bagNames.length) parts.push(`Update luggage "${[...new Set(bagNames)].join('", "')}"`);
   if (removedBags) parts.push(`Remove ${removedBags} bag${removedBags > 1 ? 's' : ''}`);
+  const wornDays = [...new Set(newWears.values())].sort();
+  if (wornDays.length) parts.push(`Log worn ${wornDays.join(', ')}`);
+  if (removedWears) parts.push(`Remove ${removedWears} worn look${removedWears > 1 ? 's' : ''}`);
   return parts.join('; ') || 'Update wardrobe';
 }
