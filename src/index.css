@@ -3615,3 +3615,81 @@ p.plan-line {
   font-size: 11px;
   font-weight: 600;
 }
+
+/* ---- Re-classify with Claude ------------------------------------------------- */
+.item-ai-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.item-ai-row .tryon-btn {
+  margin: 0;
+}
+.item-ai-full {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+}
+.retag-review {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.retag-review .hint-block {
+  margin: 0;
+}
+.retag-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.retag-change {
+  display: grid;
+  grid-template-columns: 22px 84px 1fr;
+  align-items: start;
+  gap: 8px;
+  font-size: 14px;
+}
+.retag-change input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.retag-field {
+  font-weight: 600;
+}
+.retag-from {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.retag-to {
+  font-weight: 600;
+}
+.retag-card {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.retag-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.retag-progress {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.retag-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.retag-link {
+  margin-bottom: 12px;
+}

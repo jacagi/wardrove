@@ -11,6 +11,9 @@ import { TryOnPanel } from './TryOn';
 import { Icon } from './Icon';
 import { WornButton } from './Worn';
 import { LaundryControl } from './Laundry';
+import { RetagReview } from './Retag';
+import { applySuggestion } from '../lib/reclassify';
+import type { TagResult } from '../lib/tagger';
 
 export function ItemPage({ id }: { id: string }) {
   const { items, status } = useApp();
@@ -102,9 +105,12 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
       />
       <WornButton itemIds={[stored.id]} price={stored.price * stored.quantity} />
       <LaundryControl item={item} onSave={(patch) => void save(patch)} />
-      <button className="btn tryon-btn" onClick={onTryOn}>
-        <Icon name="sparkle" /> Try it on
-      </button>
+      <div className="item-ai-row">
+        <button className="btn tryon-btn" onClick={onTryOn}>
+          <Icon name="sparkle" /> Try it on
+        </button>
+        <ReclassifyButton item={item} onApply={(next) => setItem(next)} />
+      </div>
       {needsFixing(stored.condition) && (
         <div className="banner warn repair-banner">
           <Icon name="wrench" />
@@ -230,5 +236,47 @@ export function PageBar({ title, right }: { title: string; right?: React.ReactNo
       <h1>{title}</h1>
       <div className="pagebar-right">{right}</div>
     </header>
+  );
+}
+
+/** "Re-classify with Claude" for one garment: the suggestion goes into the form (you still Save). */
+function ReclassifyButton({ item, onApply }: { item: Item; onApply: (next: Item) => void }) {
+  const { config } = useApp();
+  const [state, setState] = useState<{ busy?: boolean; result?: TagResult; error?: string }>({});
+  if (!config.anthropicKey) return null;
+  return (
+    <>
+      <button
+        className="btn tryon-btn"
+        disabled={state.busy}
+        onClick={async () => {
+          setState({ busy: true });
+          try {
+            setState({ result: await app.reclassify(item) });
+          } catch (e) {
+            const { describeTagError } = await import('../lib/tagger');
+            setState({ error: describeTagError(e) });
+          }
+        }}
+      >
+        {state.busy ? <span className="spinner" /> : <Icon name="tag" />} {state.busy ? 'Claude is looking…' : 'Re-classify'}
+      </button>
+      {state.error && <p className="hint-block text-warn item-ai-full">{state.error}</p>}
+      {state.result && (
+        <div className="item-ai-full">
+          <RetagReview
+            item={item}
+            result={state.result}
+            applyLabel="Use"
+            onApply={(fields) => {
+              onApply(applySuggestion(item, state.result!, fields));
+              setState({});
+            }}
+            onDismiss={() => setState({})}
+          />
+          <p className="hint">Accepted changes go into the form below: press Save changes to keep them.</p>
+        </div>
+      )}
+    </>
   );
 }

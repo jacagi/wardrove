@@ -32,6 +32,9 @@ export function TagsPage() {
         Types say what a garment is (t-shirt, chinos); tags say what it&rsquo;s like (preppy, cozy, quilted). Keeping
         them consistent makes search, filters, the duplicate warning and &ldquo;Goes with&rdquo; work better.
       </p>
+      <button className="btn retag-link" onClick={() => go('/reclassify')}>
+        <Icon name="sparkle" /> Re-classify garments with Claude
+      </button>
       <TidyCard items={items} save={saveWithUndo} />
       <TagsCard items={items} save={saveWithUndo} />
       <TypesCard items={items} save={saveWithUndo} />

@@ -389,9 +389,14 @@ function TagsCard() {
       <p className="hint-block">
         Rename, merge or remove tags and garment types everywhere at once, and tidy up spelling and duplicates.
       </p>
-      <button className="btn" onClick={() => go('/tags')}>
-        <Icon name="tag" /> Manage tags and types{toTidy ? ` · ${toTidy} to tidy` : ''}
-      </button>
+      <div className="btn-row">
+        <button className="btn" onClick={() => go('/tags')}>
+          <Icon name="tag" /> Manage tags and types{toTidy ? ` · ${toTidy} to tidy` : ''}
+        </button>
+        <button className="btn" onClick={() => go('/reclassify')}>
+          <Icon name="sparkle" /> Re-classify with Claude
+        </button>
+      </div>
     </section>
   );
 }

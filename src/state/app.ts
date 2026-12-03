@@ -270,6 +270,44 @@ export class App {
     await this.enqueue({ kind: 'wear-delete', id, at: Date.now() });
   }
 
+  /**
+   * Ask Claude to classify a saved garment again from its photos (up to 3),
+   * with what you wrote as a hint. Returns the suggestion; nothing is saved.
+   */
+  async reclassify(item: Item, signal?: AbortSignal) {
+    const { anthropicKey, model } = this.state.config;
+    if (!anthropicKey) throw new Error('Add an Anthropic API key in Settings first.');
+    const images: Blob[] = [];
+    for (const ref of allPhotos(item).slice(0, 3)) {
+      const url = await this.imageUrl(ref.photo);
+      if (!url) continue;
+      const blob = await (await fetch(url)).blob();
+      images.push((await processPhoto(blob)).aiImage);
+    }
+    if (!images.length) throw new Error('This garment has no photo to look at.');
+    const others = this.state.items.filter((i) => i.id !== item.id);
+    const hint = [
+      `name: ${item.name}`,
+      item.brand && `brand: ${item.brand}`,
+      item.size && `size: ${item.size}`,
+      item.material && `material: ${item.material}`,
+      item.subcategory && `type: ${item.subcategory}`,
+      item.notes && `notes: ${item.notes}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    const { tagPhoto } = await import('../lib/tagger');
+    return tagPhoto(images, {
+      apiKey: anthropicKey,
+      model,
+      signal,
+      link: item.link,
+      hint,
+      knownTypes: typesInUse(others).map((t) => t.type),
+      knownTags: tagsByUse(others),
+    });
+  }
+
   /** Save several garments at once (tidy-up, renaming a tag). They sync in as few commits as possible. */
   async saveItems(items: Item[]) {
     if (!items.length) return;

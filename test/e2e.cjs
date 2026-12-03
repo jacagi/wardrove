@@ -1443,6 +1443,40 @@ async function main() {
     return by('Black chelsea boots').laundry === '' && by('Grey wool coat').laundry === 'lent' && by('Grey wool coat').laundryNote === 'Ana' && !items.some((i) => i.laundry === 'wash');
   }, 'laundry saved');
 
+  // 37. Re-classify with Claude: one garment into the form (review, untick, save), then the whole wardrobe.
+  await page.goto(BASE);
+  await page.getByText('Olive chinos').first().click();
+  const retagCallsBefore = claudeCalls.length;
+  await page.getByRole('button', { name: 'Re-classify' }).click();
+  const review = page.getByRole('group', { name: 'Claude’s suggestion' }).or(page.getByRole('group', { name: "Claude's suggestion" }));
+  await review.first().waitFor({ timeout: 20000 });
+  assert.match(claudeCalls[retagCallsBefore].body.messages[0].content.find((c) => c.type === 'text').text, /The owner already described this garment[\s\S]*name: Olive chinos/);
+  const tagsBox = review.first().locator('label').filter({ hasText: 'Tags' }).locator('input');
+  const hadTags = await tagsBox.count();
+  if (hadTags) await tagsBox.uncheck();
+  await shot('37a-reclassify-one');
+  await review.first().getByRole('button', { name: /^Use \d+ change/ }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  let chinos3 = JSON.parse(gh.readFile('wardrobe.json').toString()).items.find((i) => i.name === 'Olive chinos');
+  assert.equal(chinos3.material, 'cotton', 'Claude’s material applied');
+  if (hadTags) assert.ok(chinos3.tags.includes('preppy'), 'unticked tags kept');
+  assert.equal(chinos3.price, 79.95, 'price untouched');
+
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('button', { name: 'Re-classify with Claude' }).click();
+  await page.getByText(/about \$\d/).waitFor();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByText(/(\d+) of \1 done/).waitFor({ timeout: 60000 });
+  await shot('37b-reclassify-all');
+  const commitsBefore = gh.log().length;
+  const applyAll = page.getByRole('button', { name: /Apply all ticked changes/ });
+  if (await applyAll.count()) await applyAll.click();
+  else for (const b of await page.getByRole('button', { name: /^Apply \d+ change/ }).all()) await b.click();
+  await page.getByText(/7 of 7 done · \d+ updated/).waitFor();
+  await waitFor(() => gh.log().length > commitsBefore, 'bulk re-classify committed');
+  assert.match(gh.log()[0], /^Update .*\+\d+$|^Update .*, .*/, `one commit for several garments: ${gh.log()[0]}`);
+
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.
     (e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|^INFO: Created TensorFlow Lite/.test(e),

@@ -55,7 +55,8 @@ export type Route =
   | { name: 'camera' }
   | { name: 'tags' }
   | { name: 'worn' }
-  | { name: 'stats' };
+  | { name: 'stats' }
+  | { name: 'reclassify' };
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -66,6 +67,7 @@ function parse(hash: string): Route {
   if (parts[0] === 'camera') return { name: 'camera' };
   if (parts[0] === 'tags') return { name: 'tags' };
   if (parts[0] === 'stats') return { name: 'stats' };
+  if (parts[0] === 'reclassify') return { name: 'reclassify' };
   // #/today, and #/worn from before the tab was renamed.
   if (parts[0] === 'worn' || parts[0] === 'today') return { name: 'worn' };
   if (parts[0] === 'add') return { name: 'add', shared: parts[1] === 'shared' };

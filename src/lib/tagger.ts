@@ -124,6 +124,8 @@ interface PromptOptions {
   /** Types and tags already used in the wardrobe, so Claude reuses them. */
   knownTypes?: string[];
   knownTags?: string[];
+  /** What the owner already wrote about this garment (re-classifying). */
+  hint?: string;
 }
 
 function buildPrompt(opts: PromptOptions): string {
@@ -136,6 +138,12 @@ ${tagGuide(opts.knownTags)}
 ${FORMALITY_GUIDE}
 
 ${WARMTH_GUIDE}`;
+  if (opts.hint) {
+    text += `
+
+The owner already described this garment (written by hand: it may be incomplete or wrong; keep facts you can't see, like the brand or size, unless the photos show otherwise):
+${opts.hint.slice(0, 1500)}`;
+  }
   if (opts.photoCount > 1) {
     text += `
 
@@ -176,6 +184,7 @@ export async function tagPhoto(
     fromWeb?: boolean;
     knownTypes?: string[];
     knownTags?: string[];
+    hint?: string;
   },
 ): Promise<TagResult> {
   if (!images.length) throw new Error('No photo to analyse.');
