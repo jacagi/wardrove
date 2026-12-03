@@ -13,13 +13,14 @@ each garment, and everything is stored as plain files in **your own private GitH
 - **Clean photos**: several photos per garment, cut-out, and a simple editor (rotate, straighten,
   crop, light).
 - **Organise**: search and filters, a tag system (style, role, feel, details) with one-tap
-  tidy-up, favourites, quantities, condition (needs repair, at the tailor), clothes to sell or
-  donate, duplicate warning, "goes with" suggestions.
+  tidy-up and re-classifying with Claude, favourites, quantities, condition (needs repair, at the
+  tailor), clothes to sell or donate, duplicate warning, "goes with" suggestions.
 - **Outfits**: save combinations, with photos of you wearing them.
 - **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders, packing progress, and a
   day-by-day plan of what to wear that tells you what you haven't packed yet.
 - **Today**: an outfit suggestion from your clothes for today's weather and occasion, rotating
-  what you haven't worn lately; keep a piece, shuffle, swap.
+  what you haven't worn lately; keep a piece, shuffle, swap. Or **Ask Claude** in your own words
+  ("dinner somewhere nice tonight") and it picks from your wardrobe.
 - **Wear log and stats**: one tap to log what you wore, a month diary, never-worn / most-worn
   filters, cost per wear, a stats page (wardrobe value, most and never worn, gaps), and laundry
   status so suggestions skip what's in the wash.
@@ -81,4 +82,4 @@ Ideas being considered:
 
 - [ ] Packing suggestions for a trip from the destination's weather
 - [ ] Wishlist with a "does it go with what I have?" check
-- [ ] Ask Claude for an outfit in plain words, or recreate a look from a photo
+- [ ] Recreate a look from a photo with your own clothes

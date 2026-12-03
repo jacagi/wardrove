@@ -181,6 +181,31 @@ async function main() {
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
       const body = JSON.parse(req.postData());
       claudeCalls.push({ headers: await req.allHeaders(), body });
+      const reply = (answer) =>
+        route.fulfill({
+          status: 200,
+          headers: { ...cors(req), 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: 'msg_test',
+            type: 'message',
+            role: 'assistant',
+            model: body.model,
+            content: [{ type: 'text', text: JSON.stringify(answer) }],
+            stop_reason: 'end_turn',
+            stop_sequence: null,
+            usage: { input_tokens: 3000, output_tokens: 300 },
+          }),
+        });
+      // "Ask Claude": pick a top, bottoms and shoes that aren't away, plus one made-up id.
+      if (typeof body.system === 'string' && body.system.includes('personal stylist')) {
+        const lines = body.messages[0].content.split('\n').filter((l) => l.includes(' | ') && !l.includes('AWAY') && !l.includes('NEEDS REPAIR'));
+        const pick = (cat) => lines.find((l) => l.split(' | ')[2].startsWith(cat + '/'))?.split(' | ')[0];
+        const ids = [pick('top'), pick('bottom'), pick('shoes'), 'made-up-id'].filter(Boolean);
+        return reply({
+          outfits: [{ title: 'Smart dinner', item_ids: ids, why: 'Clean lines for a nice dinner; the boots keep it relaxed.' }],
+          note: 'A blazer would make this dressier.',
+        });
+      }
       const img = body.messages[0].content.find((c) => c.type === 'image');
       const b64 = img.source.data;
       // Pick the fake answer by sampling the uploaded image's colour on the server side.
@@ -1476,6 +1501,21 @@ async function main() {
   await page.getByText(/7 of 7 done · \d+ updated/).waitFor();
   await waitFor(() => gh.log().length > commitsBefore, 'bulk re-classify committed');
   assert.match(gh.log()[0], /^Update .*\+\d+$|^Update .*, .*/, `one commit for several garments: ${gh.log()[0]}`);
+
+  // 38. Ask Claude for an outfit in your own words; only real, available garments come back.
+  await page.goto(BASE + '#/today');
+  const ask = page.getByRole('region', { name: 'Ask Claude' });
+  await ask.getByLabel("What's the plan?").fill('Dinner somewhere nice tonight');
+  await ask.getByRole('button', { name: 'Ask' }).click();
+  await ask.getByText('Smart dinner').waitFor({ timeout: 20000 });
+  await ask.getByText('A blazer would make this dressier.').waitFor();
+  const askCall = claudeCalls[claudeCalls.length - 1].body;
+  assert.match(askCall.messages[0].content, /<wardrobe>[\s\S]*Weather in Lisbon today: 9–16°C, 60% chance of rain[\s\S]*The plan: Dinner somewhere nice tonight/);
+  assert.equal(askCall.output_config.format.type, 'json_schema');
+  await ask.locator('.ask-outfit').first().scrollIntoViewIfNeeded();
+  await shot('38-ask-claude');
+  await ask.getByRole('button', { name: 'Save' }).first().click();
+  await waitFor(() => JSON.parse(gh.readFile('outfits.json').toString()).outfits.some((o) => o.name === 'Smart dinner' && !o.itemIds.includes('made-up-id')), 'Claude outfit saved without made-up ids');
 
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.

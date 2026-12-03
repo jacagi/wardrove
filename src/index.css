@@ -3693,3 +3693,65 @@ p.plan-line {
 .retag-link {
   margin-bottom: 12px;
 }
+
+/* ---- Ask Claude -------------------------------------------------------------- */
+.ask-claude {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ask-claude h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ask-claude .hint-block {
+  margin: 0;
+}
+.ask-form {
+  display: grid;
+  gap: 8px;
+}
+.ask-form textarea {
+  resize: vertical;
+}
+.ask-results {
+  display: grid;
+  gap: 12px;
+}
+.ask-outfit {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ask-visual {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.ask-text {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+}
+.ask-text p {
+  margin: 0;
+  font-size: 14px;
+}
+.ask-pieces {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ask-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 14px;
+}

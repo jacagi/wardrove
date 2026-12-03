@@ -4,6 +4,11 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-03
 
+- **Ask Claude** (Today tab): describe your plans in your own words and Claude picks up to three
+  outfits from your wardrobe, knowing the weather, what's in the wash and what you wore lately;
+  wear or save them. Only real garments are ever shown.
+- **Re-classify with Claude**: on a garment, or the whole wardrobe at once, with a cost estimate
+  and a field-by-field review of what changes.
 - **Laundry**: clean / in the wash / at the cleaner's / lent (to whom) on each garment. Clothes
   that are away aren't suggested, bags and day plans warn about them, the wardrobe labels and
   filters them, and a basket on *Today* puts today's clothes in the wash and brings everything back

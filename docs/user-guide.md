@@ -16,7 +16,7 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
 - [6. Today and the wear log](#6-today-and-the-wear-log)
-  - [What to wear today](#what-to-wear-today) · [Wear log](#wear-log) · [Laundry](#laundry) ·
+  - [What to wear today](#what-to-wear-today) · [Ask Claude](#ask-claude) · [Wear log](#wear-log) · [Laundry](#laundry) ·
     [Stats and cost per wear](#stats-and-cost-per-wear)
 - [7. Virtual try-on](#7-virtual-try-on)
 - [8. Settings](#8-settings)
@@ -221,6 +221,16 @@ with how many garments use it:
   garment. Tap a **type** to rename or merge it (types that look misspelt have a ⚠). Every change
   can be undone from the bar at the bottom.
 
+**Re-classify with Claude**: on a garment's page, **Re-classify** asks Claude to look at its photos
+again (up to three), with what you wrote as a hint (name, brand, size, notes). The changes it
+suggests are listed field by field (*Type: khakis → chinos*), ticked except the name; untick what
+you disagree with and **Use**: they go into the form, and you press **Save changes**. To do the
+whole wardrobe (or a selection), use **Settings → Tags and types → Re-classify with Claude**: it
+shows the estimated cost first (about 3–4 cents per garment with Opus 5.5), works three at a time
+in the background (Stop / Continue), then lets you review each garment or **Apply all ticked
+changes**. It never blanks a field Claude couldn't read, and never touches price, condition,
+laundry, notes or photos.
+
 Claude uses the same lists when tagging new clothes (and reuses the types and tags you already
 have), with fixed scales for **formality** (1 gym/lounge · 2 everyday casual · 3 smart casual ·
 4 business · 5 formal) and **warmth** (1 hot weather only … 5 heavy winter).
@@ -352,6 +362,20 @@ On the suggestion:
 - A short line says why: "A light layer for 9–16° · Take an umbrella · Navy jumper not worn for
   3+ weeks".
 
+### Ask Claude
+
+Below the suggestion, **Ask Claude** takes your plans in your own words: "dinner somewhere nice
+tonight", "job interview tomorrow", "something with the green khakis", or tap one of the ideas.
+Claude gets your wardrobe as text (types, colours, formality, warmth, tags, when each piece was
+last worn, what's in the wash or needs repair), your saved outfits and today's weather, and
+answers with up to three outfits, why they work, and a tip or what's missing.
+
+Every garment it names is checked against your wardrobe, so you only see real clothes with your own
+photos. **Wear this** logs an outfit, **Save** adds it to your outfits.
+
+It uses your Anthropic key and the model in **Settings → AI tagging**: a few cents per question
+with Claude Opus 5.5, about half with Sonnet 5.5, a fraction of a cent with Haiku 5.5.
+
 ### Wear log
 
 Keep track of what you actually wear, with one tap and no selfies.
@@ -457,7 +481,8 @@ uploaded to fal.ai expire after one hour.
 | --- | --- | --- |
 | Your clothes (details + photos) | Your private `wardrove-data` GitHub repo | Free |
 | Tokens and API keys | Only this phone's browser storage, never committed | – |
-| Auto-tagging | A small copy of each new photo to Anthropic (your key) | ~1–2 cents per photo with Opus, less with Sonnet/Haiku |
+| Auto-tagging and re-classifying | A small copy of each photo to Anthropic (your key) | ~1–4 cents per garment with Opus, less with Sonnet/Haiku |
+| Ask Claude | Your wardrobe as text, saved outfits, the weather and your question to Anthropic (your key) | A few cents per question with Opus |
 | Smart camera, cut-out, photo editor, Goes with, duplicates, outfit suggestions | Nothing leaves the phone | Free |
 | Weather for *Today* | A rounded location (about 1 km) to Open-Meteo | Free |
 | Paste from Claude | Whatever you send in the Claude app | Included in your Claude plan |
