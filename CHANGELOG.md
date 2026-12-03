@@ -4,8 +4,12 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-03
 
+- **Today / Dress me**: the *Worn* tab becomes **Today**, with an outfit suggestion from your own
+  clothes for today's weather (Open-Meteo, by location or city), the occasion, and what you wore
+  lately. Keep a piece and shuffle around it, swap one piece, wear it (logged) or save it as an
+  outfit, or pick one of two other ideas.
 - **Wear log**: *Wear today* on garments and outfits (tap again to un-mark, Undo, or log another
-  day), a **Worn** tab with a month diary, *Never worn* / *Not worn in 3 months* filters, sorting
+  day), a month diary (now in the **Today** tab), *Never worn* / *Not worn in 3 months* filters, sorting
   by most / least / longest unworn, and wear counts on outfits. Stored in `wears.json`.
 
 ## 2026-12-02

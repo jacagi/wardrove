@@ -760,3 +760,10 @@ export function serializeWears(l: WearLog): string {
   );
   return JSON.stringify({ version: 1, wears }, null, 2) + '\n';
 }
+
+/** "Navy shirt + Olive chinos + White sneakers" */
+export function autoOutfitName(pieces: Item[]): string {
+  const names = pieces.map((i) => i.name).filter(Boolean);
+  if (!names.length) return '';
+  return names.length <= 3 ? names.join(' + ') : `${names.slice(0, 3).join(' + ')} +${names.length - 3}`;
+}

@@ -5,7 +5,6 @@ import { app } from '../state/app';
 import { ItemPicker } from './ItemPicker';
 import { ItemImage } from './ItemThumb';
 import { OutfitPicker } from './Luggage';
-import { TopBar } from './TopBar';
 import { go, useApp } from './hooks';
 import { Icon } from './Icon';
 import { useUndo } from './useUndo';
@@ -110,8 +109,8 @@ export function WornButton(props: { itemIds: string[]; outfitId?: string; label?
 }
 
 /** The wear diary: a month calendar of what you wore, and logging for any day. */
-export function WornPage() {
-  const { wears, items, outfits, status } = useApp();
+export function WornDiary() {
+  const { wears, items, outfits } = useApp();
   const today = localDate();
   const [month, setMonth] = useState(() => {
     const [y, m] = today.split('-').map(Number);
@@ -144,12 +143,7 @@ export function WornPage() {
   };
 
   return (
-    <div className="page worn-page">
-      <TopBar
-        section="worn"
-        subtitle={status === 'ready' ? `${new Set(wears.map((w) => w.date)).size} days logged` : 'Loading…'}
-      />
-
+    <div className="worn-diary">
       <section className="card calendar" aria-label="Calendar">
         <header className="cal-head">
           <button className="icon-btn" aria-label="Previous month" onClick={() => shift(-1)}>

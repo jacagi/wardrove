@@ -15,7 +15,8 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
     [Condition](#condition) · [Keep or let go](#keep-or-let-go) · [Goes with](#goes-with)
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
-- [6. Wear log](#6-wear-log)
+- [6. Today and the wear log](#6-today-and-the-wear-log)
+  - [What to wear today](#what-to-wear-today) · [Wear log](#wear-log)
 - [7. Virtual try-on](#7-virtual-try-on)
 - [8. Settings](#8-settings)
 - [9. Privacy and costs](#9-privacy-and-costs)
@@ -325,7 +326,32 @@ underwear are best kept as *just a reminder* requirements on the packing list.
 
 ---
 
-## 6. Wear log
+## 6. Today and the wear log
+
+### What to wear today
+
+The **Today** tab suggests an outfit from your own clothes. It's rule-based (no AI, free) and uses:
+
+- **the weather**: today's high, low and chance of rain where you are. Tap **Use my location** or
+  type your city once (from Open-Meteo, free; only a rounded location is sent). Cold days get a
+  coat, mild ones an optional jacket, rainy ones a layer (waterproof if you have one), hot ones no
+  knits. Without a location it goes by the season.
+- **the occasion**: Casual, Work, Smart, Formal, Sport… (remembered).
+- **what goes together**: the same rules as *Goes with* (formality, colours, patterns, seasons), and
+  pieces you've combined in your outfits.
+- **what you wore lately**: yesterday's clothes go to the back, forgotten ones come forward.
+- It leaves out clothes that need repair, are at the tailor or are marked to let go.
+
+On the suggestion:
+
+- **Keep** (padlock) a piece you want to wear; **Shuffle** finds a new outfit around it.
+- **Swap** (arrows) one piece for the next best that goes with the rest.
+- **Wear this** logs it in your wear log; **Save** adds it to your outfits.
+- **Other ideas** shows two alternatives; tap one to use it.
+- A short line says why: "A light layer for 9–16° · Take an umbrella · Navy jumper not worn for
+  3+ weeks".
+
+### Wear log
 
 Keep track of what you actually wear, with one tap and no selfies.
 
@@ -333,7 +359,7 @@ Keep track of what you actually wear, with one tap and no selfies.
   today** logs the whole outfit. The line next to it says how often and when it was last worn
   ("Worn 5 times · last 3 days ago"). Tap **Worn today** again to un-mark it; every log has Undo.
 - **Another day…** logs a past day (pick the date, then **Log**).
-- The **Worn** tab is your diary: a month calendar with a thumbnail of what you wore each day
+- Below the suggestion, the **Today** tab is your diary: a month calendar with a thumbnail of what you wore each day
   (+1 when you changed during the day). Tap a day to see its looks, remove one, or **Log clothes** /
   **Log an outfit** for that day. It also links to the garments you've never worn.
 - In the wardrobe, **Filters → Worn** shows *Never worn* or *Not worn in 3 months*, and **Sort**
@@ -392,7 +418,8 @@ uploaded to fal.ai expire after one hour.
 | Your clothes (details + photos) | Your private `wardrove-data` GitHub repo | Free |
 | Tokens and API keys | Only this phone's browser storage, never committed | – |
 | Auto-tagging | A small copy of each new photo to Anthropic (your key) | ~1–2 cents per photo with Opus, less with Sonnet/Haiku |
-| Smart camera, cut-out, photo editor, Goes with, duplicates | Nothing leaves the phone | Free |
+| Smart camera, cut-out, photo editor, Goes with, duplicates, outfit suggestions | Nothing leaves the phone | Free |
+| Weather for *Today* | A rounded location (about 1 km) to Open-Meteo | Free |
 | Paste from Claude | Whatever you send in the Claude app | Included in your Claude plan |
 | Virtual try-on | Your photo + garment photos to fal.ai or Google (your keys) | See the table above |
 | Try-on photos of you | Only this phone | – |

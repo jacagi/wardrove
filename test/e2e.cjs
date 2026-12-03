@@ -158,6 +158,24 @@ async function main() {
       await route.fulfill({ status, headers: { ...cors(req), 'content-type': 'application/json' }, body: JSON.stringify(body) });
     });
 
+    // Open-Meteo: a city search and a mild, rainy day.
+    await c.route('https://geocoding-api.open-meteo.com/**', (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+        body: JSON.stringify({ results: [{ name: 'Lisbon', latitude: 38.7167, longitude: -9.1333, admin1: 'Lisbon', country: 'Portugal' }] }),
+      }),
+    );
+    await c.route('https://api.open-meteo.com/**', (route) =>
+      route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          daily: { temperature_2m_max: [16.4], temperature_2m_min: [9.1], precipitation_probability_max: [60], weather_code: [61] },
+          current: { temperature_2m: 12.3 },
+        }),
+      }),
+    );
     await c.route('https://api.anthropic.com/**', async (route) => {
       const req = route.request();
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors(req) });
@@ -1330,6 +1348,43 @@ async function main() {
     const log = JSON.parse(gh.readFile('wears.json')?.toString() ?? '{"wears":[]}').wears;
     return log.length === 3 && log.filter((x) => x.date === todayYmd).length === 2 && log.some((x) => x.date === yesterdayYmd) && log.some((x) => x.outfitId);
   }, 'wear log committed');
+
+  // 34. Today / Dress me: weather for a city, suggestion, keep a piece, shuffle, swap, wear it, save it.
+  await page.goto(BASE + '#/today');
+  await page.getByRole('button', { name: /Today/ }).first().waitFor();
+  await page.getByLabel('City').fill('Lisbon');
+  await page.getByRole('button', { name: 'Find' }).click();
+  await page.getByRole('button', { name: 'Lisbon, Portugal' }).click();
+  await page.getByText('16° / 9°').waitFor();
+  await page.getByText(/60% rain · Lisbon/).waitFor();
+  const suggested = page.getByRole('list', { name: 'Suggested outfit' });
+  await suggested.waitFor();
+  const firstNames = await suggested.locator('.dress-name').allTextContents();
+  assert.ok(firstNames.length >= 3, `an outfit with at least 3 pieces: ${firstNames.join(' + ')}`);
+  await shot('34a-dress-me');
+  // Keep the first piece, shuffle: it stays.
+  await suggested.getByRole('button', { name: `Keep ${firstNames[0]}` }).click();
+  await page.getByRole('button', { name: 'Shuffle' }).click();
+  await suggested.getByRole('button', { name: `Unlock ${firstNames[0]}` }).waitFor();
+  const afterShuffle = await suggested.locator('.dress-name').allTextContents();
+  assert.ok(afterShuffle.includes(firstNames[0]), 'kept piece survives the shuffle');
+  await page.getByRole('button', { name: 'Wear this' }).click();
+  await page.getByText('Logged as worn today').waitFor();
+  await page.getByRole('button', { name: 'Logged' }).waitFor();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByText('Saved to your outfits').waitFor();
+  await shot('34b-dress-me-kept');
+  await synced();
+  await waitFor(() => {
+    const log = JSON.parse(gh.readFile('wears.json').toString()).wears;
+    const fits = JSON.parse(gh.readFile('outfits.json').toString()).outfits;
+    const ids = (names) => {
+      const items = JSON.parse(gh.readFile('wardrobe.json').toString()).items;
+      return names.map((n) => items.find((i) => i.name === n)?.id).sort().join();
+    };
+    const want = ids(afterShuffle);
+    return log.some((w) => [...w.itemIds].sort().join() === want) && fits.some((f) => [...f.itemIds].sort().join() === want);
+  }, 'suggested outfit logged and saved');
 
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.

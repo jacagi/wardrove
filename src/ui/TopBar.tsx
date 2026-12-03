@@ -2,8 +2,8 @@ import { go } from './hooks';
 import { Icon } from './Icon';
 import { SyncPill } from './SyncPill';
 
-/** Main header with the Clothes / Outfits / Luggage / Worn switch. */
-export function TopBar({ section, subtitle }: { section: 'clothes' | 'outfits' | 'luggage' | 'worn'; subtitle: string }) {
+/** Main header with the Clothes / Outfits / Luggage / Today switch. */
+export function TopBar({ section, subtitle }: { section: 'clothes' | 'outfits' | 'luggage' | 'today'; subtitle: string }) {
   return (
     <>
       <header className="topbar">
@@ -41,11 +41,11 @@ export function TopBar({ section, subtitle }: { section: 'clothes' | 'outfits' |
           <Icon name="suitcase" size={18} /> Luggage
         </button>
         <button
-          className={section === 'worn' ? 'on' : ''}
-          aria-current={section === 'worn' ? 'page' : undefined}
-          onClick={() => section !== 'worn' && go('/worn', true)}
+          className={section === 'today' ? 'on' : ''}
+          aria-current={section === 'today' ? 'page' : undefined}
+          onClick={() => section !== 'today' && go('/today', true)}
         >
-          <Icon name="calendar" size={18} /> Worn
+          <Icon name="sun" size={18} /> Today
         </button>
       </nav>
     </>

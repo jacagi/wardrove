@@ -64,7 +64,8 @@ function parse(hash: string): Route {
   if (parts[0] === 'settings') return { name: 'settings' };
   if (parts[0] === 'camera') return { name: 'camera' };
   if (parts[0] === 'tags') return { name: 'tags' };
-  if (parts[0] === 'worn') return { name: 'worn' };
+  // #/today, and #/worn from before the tab was renamed.
+  if (parts[0] === 'worn' || parts[0] === 'today') return { name: 'worn' };
   if (parts[0] === 'add') return { name: 'add', shared: parts[1] === 'shared' };
   if (parts[0] === 'outfits') return { name: 'outfits' };
   if (parts[0] === 'import') return { name: 'import' };

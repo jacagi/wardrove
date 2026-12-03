@@ -18,6 +18,8 @@ each garment, and everything is stored as plain files in **your own private GitH
 - **Outfits**: save combinations, with photos of you wearing them.
 - **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders, packing progress, and a
   day-by-day plan of what to wear that tells you what you haven't packed yet.
+- **Today**: an outfit suggestion from your clothes for today's weather and occasion, rotating
+  what you haven't worn lately; keep a piece, shuffle, swap.
 - **Wear log**: one tap to log what you wore, a month diary, and never-worn / most-worn filters.
 - **Virtual try-on**: see a garment or an outfit on you (fal.ai or Google Gemini, your own keys).
 - **Your data**: JSON + JPEGs in a private repo, with full git history. Saves made offline are
@@ -70,11 +72,13 @@ own storage, separate from Safari, and doesn't clear it like it does for website
 ## Roadmap
 
 Done: scanning and tagging, outfits, luggage, condition and let go, quantities, duplicate warning,
-goes with, virtual try-on, appearance, smart camera with cut-out, photo editor.
+goes with, virtual try-on, appearance, smart camera with cut-out, photo editor, tag system,
+trip plan by day, wear log, outfit suggestions for today's weather.
 
 Ideas being considered:
 
-- [ ] Wear log ("worn today") and wear statistics
-- [ ] Outfit recommender (weather, occasion, what you've worn recently)
+- [ ] Wear statistics and cost per wear
 - [ ] Packing suggestions for a trip from the destination's weather
 - [ ] Laundry status (clean / in the wash), so suggestions only use what's available
+- [ ] Wishlist with a "does it go with what I have?" check
+- [ ] Ask Claude for an outfit in plain words, or recreate a look from a photo

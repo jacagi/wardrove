@@ -78,6 +78,8 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | **Organising** | |
 | `src/lib/goesWith.ts` | "Goes with" styling rules |
 | `src/lib/requirements.ts` | Bag requirements ("5 × T-shirts"): presets, matching, slots |
+| `src/lib/dressMe.ts` | Outfit suggestions: weather → warmth and layers, occasion, Goes with pair scores, rotation by wear log, shuffle, keep, swap |
+| `src/lib/weather.ts` | Open-Meteo forecast and city search, location, one-hour cache |
 | `src/lib/wears.ts` | Wear log: local dates, per-garment and per-outfit stats, month calendar |
 | `src/lib/tripPlan.ts` | Day-by-day trip plans: days from dates, looks, plan vs bag checks, adding planned clothes to the bag |
 | `src/lib/vocab.ts`, `src/lib/tags.ts` | Tag groups and garment types: synonyms, spelling, tidy-up rules, rename/merge, guidance text for Claude |
@@ -90,7 +92,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `CameraPage.tsx`, `Cutout.tsx` | Smart camera and cut-out editor |
 | `PhotoEditor.tsx`, `Photos.tsx` | Photo editor, photo gallery strip (add, main, edit, cut out, remove) |
 | `ItemPage.tsx`, `ItemForm.tsx`, `TagInput.tsx`, `TypeInput.tsx` | Garment page and its form, tag and type pickers |
-| `Worn.tsx` | Wear log: Worn tab (calendar diary) and the Worn today button |
+| `Today.tsx`, `Worn.tsx` | Today tab: outfit suggestion and weather; wear diary (calendar) and the Worn today button |
 | `TagsPage.tsx` | Tags and types: tidy-up, rename, merge, remove |
 | `Similar.tsx`, `GoesWith.tsx` | Duplicate warning, similar and goes-with sections |
 | `Outfits.tsx`, `ItemPicker.tsx` | Outfits list and editor, clothes picker |

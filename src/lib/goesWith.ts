@@ -125,7 +125,7 @@ export function pairScore(a: Item, b: Item, outfits: readonly Outfit[] = []): nu
 }
 
 /** Can this piece be suggested right now? */
-const wearable = (i: Item) => i.status === 'active' && !i.letGo && !needsFixing(i.condition);
+export const wearable = (i: Item) => i.status === 'active' && !i.letGo && !needsFixing(i.condition);
 
 export interface Match {
   item: Item;

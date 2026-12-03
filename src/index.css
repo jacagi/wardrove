@@ -3217,3 +3217,126 @@ p.plan-line {
   gap: 6px;
   align-items: center;
 }
+
+/* ---- Today / Dress me ------------------------------------------------------ */
+.dress-me {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.weather-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.weather-now {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.weather-icon {
+  font-size: 22px;
+  align-self: center;
+}
+.weather-now strong {
+  font-size: 18px;
+}
+.weather-setup {
+  display: grid;
+  gap: 8px;
+}
+.weather-setup .hint-block {
+  margin: 0;
+}
+.occasion-chips {
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.dress-pieces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dress-piece {
+  display: grid;
+  grid-template-columns: 56px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+.dress-piece.locked {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.dress-thumb {
+  position: relative;
+  width: 56px;
+  height: 70px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.dress-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dress-text {
+  display: grid;
+  min-width: 0;
+}
+.dress-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dress-piece .icon-btn.on {
+  color: var(--accent);
+}
+.dress-why {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.dress-actions {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px;
+}
+.dress-actions .btn {
+  justify-content: center;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.dress-others {
+  display: grid;
+  gap: 6px;
+}
+.dress-others-row {
+  display: flex;
+  gap: 8px;
+}
+.dress-other {
+  position: relative;
+  width: 96px;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.worn-diary {
+  display: grid;
+  gap: 12px;
+}

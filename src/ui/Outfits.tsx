@@ -9,6 +9,7 @@ import {
   newOutfitId,
   sortByLayer,
   suggestFromItems,
+  autoOutfitName,
   type Item,
   type Occasion,
   type Outfit,
@@ -41,12 +42,6 @@ function piecesOf(outfit: Outfit, byId: Map<string, Item>): Item[] {
   return sortByLayer(outfit.itemIds.map((id) => byId.get(id)).filter((i): i is Item => !!i));
 }
 
-/** "Navy shirt + Olive chinos + White sneakers" */
-function autoOutfitName(pieces: Item[]): string {
-  const names = pieces.map((i) => i.name).filter(Boolean);
-  if (!names.length) return '';
-  return names.length <= 3 ? names.join(' + ') : `${names.slice(0, 3).join(' + ')} +${names.length - 3}`;
-}
 
 // ---------------------------------------------------------------------------
 // List
