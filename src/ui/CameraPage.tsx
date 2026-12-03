@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { blobAt, blobScore, centroid, type Tap } from '../lib/mask';
-import { confidenceAt, loadSegmenter, paintOverlay, smartCameraOn, setSmartCamera, toCanvas } from '../lib/segment';
+import { blobScore, centroid, type Tap } from '../lib/mask';
+import { liveBlob, paintOverlay, prepareSegmenter, smartCameraOn, setSmartCamera, toCanvas } from '../lib/segment';
 import { app } from '../state/app';
 import { CutoutEditor } from './Cutout';
 import { go, useApp, useScrollLock } from './hooks';
@@ -105,7 +105,7 @@ export function CameraPage() {
   useEffect(() => {
     if (!cut) return;
     let alive = true;
-    loadSegmenter().then(
+    prepareSegmenter().then(
       () => alive && setModel('ready'),
       () => alive && setModel('failed'),
     );
@@ -128,8 +128,10 @@ export function CameraPage() {
           try {
             const frame = toCanvas(v, v.videoWidth, v.videoHeight, LIVE_EDGE, frameCanvas);
             const tap = pointRef.current;
-            const { w, h, conf } = await confidenceAt(frame, tap);
-            const blob = blobAt(conf, w, h, tap);
+            const live = await liveBlob(frame, tap);
+            const w = live?.w ?? frame.width;
+            const h = live?.h ?? frame.height;
+            const blob = live?.alpha ?? null;
             if (!alive) break;
             const c = overlay.current;
             if (c && blob) paintOverlay(c, { w, h, alpha: blob }, 0.45);

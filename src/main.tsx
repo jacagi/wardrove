@@ -5,9 +5,11 @@ import './index.css';
 import App from './App.tsx';
 import { app } from './state/app';
 import { startAppearance } from './lib/appearance';
+import { isNativeApp } from './lib/native';
 
 startAppearance();
-registerSW({ immediate: true });
+// The iPhone app ships its files inside the app: no service worker there.
+if (!isNativeApp()) registerSW({ immediate: true });
 void app.start();
 
 createRoot(document.getElementById('root')!).render(

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
+    "@capacitor/core": "^9.0.0",
     "@fal-ai/client": "^1.11.0",
     "@mediapipe/tasks-vision": "^1.2.3",
     "idb-keyval": "^6.3.0",

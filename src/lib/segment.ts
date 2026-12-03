@@ -18,6 +18,7 @@ import {
   type Mask,
   type Tap,
 } from './mask';
+import { nativeLiftAvailable, nativeMask } from './native';
 
 const ASSETS = `${import.meta.env.BASE_URL}segment`;
 
@@ -117,6 +118,11 @@ const GOOD_ENOUGH = -0.2;
  * background that crept in are then dropped by colour.
  */
 export async function firstGuess(work: HTMLCanvasElement, start: Tap) {
+  if (await nativeLiftAvailable()) {
+    // iPhone app: Apple's subject mask, the object under the point or else everything it sees as the subject.
+    const alpha = (await nativeMask(work, start)) ?? (await nativeMask(work, null));
+    return alpha ? { mask: { w: work.width, h: work.height, alpha }, point: start } : null;
+  }
   let best: { score: number; point: Tap; mask: Mask } | undefined;
   for (const point of candidatePoints(start)) {
     const { w, h, conf } = await confidenceAt(work, point);
@@ -132,8 +138,33 @@ export async function firstGuess(work: HTMLCanvasElement, start: Tap) {
   return { mask: px ? dropBackgroundColours(best.mask, px) : best.mask, point: best.point };
 }
 
+/**
+ * The live camera's outline for one frame: the blob under the point, from
+ * Apple's model in the iPhone app or MediaPipe in the browser.
+ */
+export async function liveBlob(frame: HTMLCanvasElement, tap: Tap) {
+  if (await nativeLiftAvailable()) {
+    const alpha = await nativeMask(frame, tap, true);
+    return alpha ? { w: frame.width, h: frame.height, alpha } : null;
+  }
+  const { w, h, conf } = await confidenceAt(frame, tap);
+  const alpha = blobAt(conf, w, h, tap);
+  return alpha ? { w, h, alpha } : null;
+}
+
+/** Get the recogniser ready: nothing to load in the iPhone app (Apple's model is built in). */
+export async function prepareSegmenter(): Promise<void> {
+  if (await nativeLiftAvailable()) return;
+  await loadSegmenter();
+}
+
 /** Segment at a tap and fold the result into the current mask. Returns null if nothing was found. */
 export async function applyTap(work: HTMLCanvasElement, current: Mask | null, tap: Tap, mode: CutMode) {
+  if (await nativeLiftAvailable()) {
+    const blob = await nativeMask(work, tap);
+    if (!blob) return null;
+    return { w: work.width, h: work.height, alpha: combine(current?.alpha ?? null, blob, mode) } as Mask;
+  }
   const { w, h, conf } = await confidenceAt(work, tap);
   let blob = blobAt(conf, w, h, tap);
   if (!blob) return null;
