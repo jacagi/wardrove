@@ -4,6 +4,9 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-03
 
+- **iPhone app** ([wardrove-app](https://github.com/jacagi/wardrove-app)): the same app as a
+  native iPhone app built on GitHub and installed with AltStore; the cut-out and the live camera
+  outline use Apple's subject detection there.
 - **Wishlist with "Should I buy it?"**: add things you're thinking of buying (shop website, pasted
   image, photo); each gets a free verdict from your wardrobe (duplicates, what it goes with, new
   outfits, gaps it fills, cost per wear), and Claude can give a second opinion with outfits and a

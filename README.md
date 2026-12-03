@@ -30,6 +30,13 @@ each garment, and everything is stored as plain files in **your own private GitH
 - **Your data**: JSON + JPEGs in a private repo, with full git history. Saves made offline are
   synced later. Dark mode and accent colours.
 
+## iPhone app
+
+Besides the web app, Wardrove can run as a native iPhone app (same features, plus Apple's own
+on-device "lift subject" cut-out), built from this code by
+[jacagi/wardrove-app](https://github.com/jacagi/wardrove-app) on GitHub and installed with
+AltStore, with no Mac or paid developer account. See that repo's README.
+
 ## Documentation
 
 | | |

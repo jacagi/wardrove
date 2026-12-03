@@ -77,6 +77,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `src/lib/importText.ts` | "Paste from Claude": instructions for Claude and the answer parser |
 | `src/lib/similar.ts` | Duplicate warning / "Similar in your wardrobe" |
 | `src/lib/segment.ts`, `src/lib/mask.ts` | On-device garment cut-out |
+| `src/lib/native.ts` | iPhone app bridge (Capacitor): Apple's subject lift via the `SubjectLift` plugin of jacagi/wardrove-app |
 | `src/lib/photoEdit.ts` | Photo editor maths |
 | **Organising** | |
 | `src/lib/goesWith.ts` | "Goes with" styling rules |
@@ -115,6 +116,14 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `scripts/remove-backgrounds.py` | Bulk background cleaning for the data repo (below) |
 | `scripts/copy-segmenter.mjs`, `scripts/make-icons.cjs` | Build helpers |
 | `test/e2e.cjs`, `test/fake-github.cjs` | End-to-end test with fake GitHub, Anthropic, Gemini and shops |
+
+## iPhone app
+
+[jacagi/wardrove-app](https://github.com/jacagi/wardrove-app) wraps this web app with Capacitor.
+Its GitHub workflow checks out this repo (the branch with the same name, else `master`), builds it
+with `BASE_PATH=/`, syncs it into the Xcode project and builds an unsigned `.ipa` for AltStore.
+Native features are Capacitor plugins in that repo; the web side reaches them through
+`src/lib/native.ts`, which reports "not available" in the browser so the web versions are used.
 
 ## Tests
 

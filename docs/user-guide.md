@@ -61,6 +61,9 @@ counter at the bottom left ("3 to review") takes you to the review screen.
   lenses.
 - It runs entirely on the phone: free, private, works offline. The recogniser downloads once
   (about 10 MB) the first time.
+- In the **iPhone app** ([wardrove-app](https://github.com/jacagi/wardrove-app)), the outline and
+  the cut-out use Apple's own subject detection (the one behind "lift subject" in Photos, iOS 17+)
+  instead, which is noticeably cleaner; nothing to download.
 - It works best with the garment on a background of a different colour. For the most precise
   results on many photos at once, see [bulk background cleaning](development.md#cleaning-photo-backgrounds-in-bulk).
 
