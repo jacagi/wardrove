@@ -11,7 +11,7 @@ import {
   updateLook,
   withDays,
 } from '../lib/tripPlan';
-import { CONDITION_LABELS, needsFixing, sortByLayer, type Bag, type BagDay, type Item } from '../lib/types';
+import { CONDITION_LABELS, LAUNDRY_LABELS, needsFixing, sortByLayer, type Bag, type BagDay, type Item } from '../lib/types';
 import { unitsInBag } from '../lib/requirements';
 import { ItemPicker } from './ItemPicker';
 import { ItemImage } from './ItemThumb';
@@ -71,6 +71,12 @@ export function TripPlan(props: { bag: Bag; byId: Map<string, Item>; update: Upd
         {allGood && (
           <p className="plan-line ok">
             <Icon name="check" size={16} /> Every day is complete and everything you&rsquo;ll wear is in the bag.
+          </p>
+        )}
+        {check.away.length > 0 && (
+          <p className="plan-line warn">
+            <Icon name="wash" size={16} /> {check.away.map((id) => byId.get(id)?.name).join(', ')}{' '}
+            {check.away.length > 1 ? 'are' : 'is'} in the wash or away.
           </p>
         )}
         {check.notInBag.length > 0 && (
@@ -254,7 +260,13 @@ export function TripPlan(props: { bag: Bag; byId: Map<string, Item>; update: Upd
 }
 
 function Piece({ item, notInBag }: { item: Item; notInBag?: boolean }) {
-  const warn = needsFixing(item.condition) ? CONDITION_LABELS[item.condition] : notInBag ? 'Not in the bag' : '';
+  const warn = needsFixing(item.condition)
+    ? CONDITION_LABELS[item.condition]
+    : item.laundry
+      ? LAUNDRY_LABELS[item.laundry]
+      : notInBag
+        ? 'Not in the bag'
+        : '';
   return (
     <button
       className={`look-piece ${notInBag ? 'not-in-bag' : ''}`}

@@ -1412,6 +1412,37 @@ async function main() {
     return c.price === 79.95 && c.bought === '2026-10';
   }, 'price saved');
 
+  // 36. Laundry: in the wash from the garment page, the basket on Today, "All clean", lent to someone.
+  await page.goto(BASE);
+  await page.getByText('Black chelsea boots').first().click();
+  await page.getByRole('radio', { name: 'Wash' }).click();
+  await page.getByText('In the wash since today').waitFor();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.locator('.tile').filter({ hasText: 'Black chelsea boots' }).getByText('In the wash').waitFor();
+  await page.getByText('Grey wool coat').first().click();
+  await page.getByRole('radio', { name: 'Lent' }).click();
+  await page.getByLabel('Lent to').fill('Ana');
+  await page.getByLabel('Lent to').blur();
+  await page.getByText('Lent since today').waitFor();
+  await page.goto(BASE + '#/today');
+  const laundry = page.getByRole('region', { name: 'Laundry' });
+  await laundry.getByText('In the wash', { exact: true }).waitFor();
+  await laundry.getByText('Lent to Ana').waitFor();
+  await page.getByText(/2 pieces in the wash, at the cleaner.s or lent are/).waitFor();
+  const suggestedNow = await page.getByRole('list', { name: 'Suggested outfit' }).locator('.dress-name').allTextContents();
+  assert.ok(!suggestedNow.some((n) => /Black chelsea boots|Grey wool coat/.test(n)), `away clothes not suggested: ${suggestedNow}`);
+  await laundry.getByRole('button', { name: /Put today.s clothes in the wash/ }).click();
+  await laundry.getByText(/put in the wash/).waitFor();
+  await laundry.scrollIntoViewIfNeeded();
+  await shot('36-laundry');
+  await laundry.getByRole('button', { name: 'All clean' }).click();
+  await laundry.getByText(/back in the wardrobe/).waitFor();
+  await waitFor(() => {
+    const items = JSON.parse(gh.readFile('wardrobe.json').toString()).items;
+    const by = (n) => items.find((i) => i.name === n);
+    return by('Black chelsea boots').laundry === '' && by('Grey wool coat').laundry === 'lent' && by('Grey wool coat').laundryNote === 'Ana' && !items.some((i) => i.laundry === 'wash');
+  }, 'laundry saved');
+
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.
     (e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|^INFO: Created TensorFlow Lite/.test(e),

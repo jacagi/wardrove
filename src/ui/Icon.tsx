@@ -33,6 +33,7 @@ const PATHS: Record<string, string> = {
   unlock: 'M6 11h12v9H6z M8 11V8a4 4 0 0 1 7.6-1.7',
   shuffle: 'M3 7h4l10 10h4 M3 17h4l3-3 M14 10l3-3h4 M18 4l3 3-3 3 M18 14l3 3-3 3',
   chart: 'M4 20h16 M7 16V10 M12 16V5 M17 16v-4',
+  wash: 'M5 3h14v18H5z M5 7h14 M8 5h.01 M12 18a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7Z',
   scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M8.1 7.9 20 18 M8.1 16.1 20 6',
   undo: 'M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',

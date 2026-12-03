@@ -109,6 +109,17 @@ export const CONDITION_LABELS: Record<Condition, string> = {
   'at-repair': 'At the tailor',
 };
 /** Plans to get rid of a garment ('' = keep it). */
+export const LAUNDRY = ['', 'wash', 'cleaner', 'lent'] as const;
+export type Laundry = (typeof LAUNDRY)[number];
+export const LAUNDRY_LABELS: Record<Laundry, string> = {
+  '': 'Clean',
+  wash: 'In the wash',
+  cleaner: 'At the cleaner’s',
+  lent: 'Lent',
+};
+/** Can it be worn or packed right now? */
+export const isAvailable = (i: { laundry: Laundry }) => !i.laundry;
+
 export const LET_GO = ['', 'sell', 'donate', 'discard'] as const;
 export type LetGo = (typeof LET_GO)[number];
 export const LET_GO_LABELS: Record<LetGo, string> = {
@@ -150,6 +161,11 @@ export interface Item {
   price: number;
   /** When it was bought, YYYY-MM (optional). */
   bought: string;
+  /** Where it is if not in the wardrobe: in the wash, at the dry cleaner's, lent to someone. */
+  laundry: Laundry;
+  /** Since when (YYYY-MM-DD), and who it's lent to. */
+  laundrySince: string;
+  laundryNote: string;
   favorite: boolean;
   status: ItemStatus;
   condition: Condition;
@@ -253,6 +269,9 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     link: '',
     price: 0,
     bought: '',
+    laundry: '',
+    laundrySince: '',
+    laundryNote: '',
     favorite: false,
     status: 'active',
     condition: 'good',
@@ -303,6 +322,9 @@ export function normalizeItem(raw: unknown): Item | null {
     link: str(r.link),
     price: typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0 ? Math.round(r.price * 100) / 100 : 0,
     bought: typeof r.bought === 'string' && /^\d{4}-\d{2}$/.test(r.bought) ? r.bought : '',
+    laundry: oneOf(r.laundry, LAUNDRY, ''),
+    laundrySince: r.laundry ? isoDate(r.laundrySince) : '',
+    laundryNote: r.laundry === 'lent' ? str(r.laundryNote) : '',
     favorite: r.favorite === true,
     status: r.status === 'archived' ? 'archived' : 'active',
     condition: oneOf(r.condition, CONDITIONS, 'good'),

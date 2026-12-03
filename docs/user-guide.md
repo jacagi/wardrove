@@ -16,7 +16,8 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
 - [6. Today and the wear log](#6-today-and-the-wear-log)
-  - [What to wear today](#what-to-wear-today) · [Wear log](#wear-log) · [Stats and cost per wear](#stats-and-cost-per-wear)
+  - [What to wear today](#what-to-wear-today) · [Wear log](#wear-log) · [Laundry](#laundry) ·
+    [Stats and cost per wear](#stats-and-cost-per-wear)
 - [7. Virtual try-on](#7-virtual-try-on)
 - [8. Settings](#8-settings)
 - [9. Privacy and costs](#9-privacy-and-costs)
@@ -368,6 +369,22 @@ Keep track of what you actually wear, with one tap and no selfies.
 
 Several looks on the same day count as one wear per garment. The log is saved in `wears.json` in
 your data repo.
+
+### Laundry
+
+Every garment has a **Laundry** switch on its page: **Clean**, **Wash** (in the wash), **Cleaner**
+(at the dry cleaner's) or **Lent** (with who you lent it to). It saves right away and shows since
+when ("In the wash since 2 days ago").
+
+- Clothes that aren't clean aren't suggested on *Today* (a line says how many were left out).
+- Bags and day plans warn when something you'll wear or pack is in the wash or away.
+- In the wardrobe they get a small "In the wash" / "Lent" label, and **Filters → Laundry** shows
+  *Only what's here* or *In the wash or away*.
+- The **Laundry** card on the *Today* tab is the basket: **Put today's clothes in the wash** (what
+  you logged as worn today), **All clean** when the washing is done (dry cleaning and lent things
+  stay out), and **Back** for each thing at the cleaner's or lent. All with Undo.
+
+A garment with several identical units (socks) has one status for all of them.
 
 ### Stats and cost per wear
 

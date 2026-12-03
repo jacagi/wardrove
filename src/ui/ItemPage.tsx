@@ -10,6 +10,7 @@ import { GoesWithSection } from './GoesWith';
 import { TryOnPanel } from './TryOn';
 import { Icon } from './Icon';
 import { WornButton } from './Worn';
+import { LaundryControl } from './Laundry';
 
 export function ItemPage({ id }: { id: string }) {
   const { items, status } = useApp();
@@ -100,6 +101,7 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
         }}
       />
       <WornButton itemIds={[stored.id]} price={stored.price * stored.quantity} />
+      <LaundryControl item={item} onSave={(patch) => void save(patch)} />
       <button className="btn tryon-btn" onClick={onTryOn}>
         <Icon name="sparkle" /> Try it on
       </button>

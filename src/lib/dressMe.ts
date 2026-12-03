@@ -2,7 +2,7 @@
 // and occasion. Rule-based (no AI): the "Goes with" styling rules for how
 // pieces pair, plus weather, occasion, and what you wore recently.
 import { pairScore, wearable } from './goesWith';
-import type { Category, Item, Occasion, Outfit, Season } from './types';
+import { isAvailable, type Category, type Item, type Occasion, type Outfit, type Season } from './types';
 import { daysBetween, type WearStat } from './wears';
 
 /** What the weather asks for. */
@@ -127,7 +127,7 @@ export function dressMe(o: DressOptions): Suggestion[] {
   const avoid = new Set(o.avoid ?? []);
   const random = rng(o.seed ?? 1);
   const pool = o.items.filter(
-    (i) => (wearable(i) || locked.has(i.id)) && !avoid.has(i.id) && SLOT_OF[i.category] !== undefined,
+    (i) => ((wearable(i) && isAvailable(i)) || locked.has(i.id)) && !avoid.has(i.id) && SLOT_OF[i.category] !== undefined,
   );
   const scored = new Map(pool.map((i) => [i.id, pieceScore(i, o, w)]));
 

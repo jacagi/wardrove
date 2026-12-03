@@ -5,6 +5,7 @@ import {
   COLOR_NAMES,
   CONDITIONS,
   CONDITION_LABELS,
+  LAUNDRY_LABELS,
   LET_GO_LABELS,
   needsFixing,
   OCCASIONS,
@@ -39,6 +40,8 @@ interface Filters {
   archived: boolean;
   /** Wear log: never worn, or not worn for 3 months (never worn included). */
   worn: '' | 'never' | 'stale';
+  /** Laundry: hide what's in the wash / away, or show only that. */
+  away: '' | 'hide' | 'only';
   sort: SortBy;
 }
 
@@ -65,6 +68,7 @@ const NO_FILTERS: Filters = {
   review: false,
   archived: false,
   worn: '',
+  away: '',
   sort: 'new',
 };
 
@@ -79,6 +83,8 @@ function loadFilters(): Filters {
 function matches(i: Item, f: Filters, worn: ReadonlyMap<string, WearStat>, ignoreCategory = false) {
   if ((i.status === 'archived') !== f.archived) return false;
   if (f.worn === 'never' && worn.has(i.id)) return false;
+  if (f.away === 'hide' && i.laundry) return false;
+  if (f.away === 'only' && !i.laundry) return false;
   if (f.worn === 'stale') {
     const last = worn.get(i.id)?.last;
     if (last && daysBetween(last, localDate()) < STALE_DAYS) return false;
@@ -169,10 +175,11 @@ export function Home() {
   const letGoCount = items.filter((i) => i.letGo && i.status === 'active').length;
   const reviewCount = items.filter((i) => i.needsReview && i.status === 'active').length;
   const active = items.filter((i) => i.status === 'active');
+  const awayCount = active.filter((i) => i.laundry).length;
   const activeCount = active.length;
   const pieceCount = active.reduce((n, i) => n + i.quantity, 0);
   const extraFilters =
-    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.letGo ? 1 : 0) + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0) + (f.worn ? 1 : 0);
+    f.colors.length + f.seasons.length + f.occasions.length + f.tags.length + f.conditions.length + (f.letGo ? 1 : 0) + (f.favorites ? 1 : 0) + (f.review ? 1 : 0) + (f.archived ? 1 : 0) + (f.worn ? 1 : 0) + (f.away ? 1 : 0);
 
   return (
     <div className="page home">
@@ -322,6 +329,23 @@ export function Home() {
               Not worn in 3 months
             </button>
           </div>
+          <div className="field-label">Laundry</div>
+          <div className="chips">
+            <button
+              className={`chip ${f.away === 'hide' ? 'on' : ''}`}
+              aria-pressed={f.away === 'hide'}
+              onClick={() => update({ away: f.away === 'hide' ? '' : 'hide' })}
+            >
+              Only what&rsquo;s here
+            </button>
+            <button
+              className={`chip ${f.away === 'only' ? 'on' : ''}`}
+              aria-pressed={f.away === 'only'}
+              onClick={() => update({ away: f.away === 'only' ? '' : 'only' })}
+            >
+              In the wash or away{awayCount ? ` (${awayCount})` : ''}
+            </button>
+          </div>
           <div className="field-label">Sort</div>
           <div className="chips" role="radiogroup" aria-label="Sort">
             {SORTS.map((s) => (
@@ -457,6 +481,11 @@ function Tile({ item, pending, note }: { item: Item; pending: boolean; note?: st
         {needsFixing(item.condition) && (
           <span className="tile-badge repair" title={CONDITION_LABELS[item.condition]}>
             <Icon name="wrench" size={14} />
+          </span>
+        )}
+        {item.laundry && (
+          <span className="tile-away" title={LAUNDRY_LABELS[item.laundry]}>
+            <Icon name="wash" size={13} /> {LAUNDRY_LABELS[item.laundry]}
           </span>
         )}
       </div>

@@ -26,6 +26,7 @@ import { ItemImage } from './ItemThumb';
 import { Collage } from './Outfits';
 import { TopBar } from './TopBar';
 import { WornDiary } from './Worn';
+import { LaundryCard } from './Laundry';
 import { go, useApp } from './hooks';
 import { Icon } from './Icon';
 import { useUndo } from './useUndo';
@@ -52,6 +53,7 @@ export function TodayPage() {
         subtitle={status === 'ready' ? `${new Set(wears.map((w) => w.date)).size} days logged` : 'Loading…'}
       />
       <DressMe />
+      <LaundryCard />
       <WornDiary />
     </div>
   );
@@ -145,6 +147,7 @@ function DressMe() {
   };
 
   const activeCount = items.filter((i) => i.status === 'active').length;
+  const awayCount = items.filter((i) => i.status === 'active' && i.laundry).length;
 
   return (
     <section className="card dress-me" aria-label="What to wear today">
@@ -258,6 +261,12 @@ function DressMe() {
                 ))}
               </div>
             </div>
+          )}
+          {awayCount > 0 && (
+            <p className="hint">
+              {awayCount} piece{awayCount > 1 ? 's' : ''} in the wash, at the cleaner&rsquo;s or lent {awayCount > 1 ? 'are' : 'is'}{' '}
+              left out.
+            </p>
           )}
           {locked.length > 0 && (
             <p className="hint">

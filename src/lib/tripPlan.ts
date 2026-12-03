@@ -82,6 +82,8 @@ export interface PlanCheck {
   worn: Map<string, number[]>;
   /** Planned garments that aren't in the bag. */
   notInBag: string[];
+  /** Planned garments that are in the wash, at the cleaner's or lent. */
+  away: string[];
   /** Garments in the bag that no day uses (spares, or forgotten in the plan). */
   unplanned: string[];
   /** Days (1-based) whose looks are missing an essential, with what's missing. */
@@ -119,6 +121,7 @@ export function checkPlan(bag: Bag, byId: ReadonlyMap<string, Item>): PlanCheck 
     plannedDays,
     worn,
     notInBag: [...worn.keys()].filter((id) => !inBag.has(id)),
+    away: [...worn.keys()].filter((id) => !!byId.get(id)?.laundry),
     unplanned: [...inBag.keys()].filter((id) => byId.has(id) && !worn.has(id)),
     gaps,
     emptyDays,

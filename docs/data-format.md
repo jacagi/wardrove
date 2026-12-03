@@ -52,6 +52,9 @@ refer to garments by `id`. The vocabularies below are defined in
       "link": "https://shop.example/oxford-shirt-navy",
       "price": 39.95,
       "bought": "2026-10",
+      "laundry": "",
+      "laundrySince": "",
+      "laundryNote": "",
       "favorite": false,
       "status": "active",
       "condition": "good",
@@ -89,6 +92,7 @@ refer to garments by `id`. The vocabularies below are defined in
 | `photo`, `thumb`, `extraPhotos` | The main photo is the one shown in the grid |
 | `price` | What one unit cost, in the currency chosen in Settings; `0` = not known |
 | `bought` | Month bought, `YYYY-MM`, or `""` |
+| `laundry` | `""` (clean), `wash`, `cleaner`, `lent`; with `laundrySince` (YYYY-MM-DD) and, when lent, `laundryNote` (who has it) |
 | `needsReview` | `true` for items saved with *Save all* and not checked yet |
 
 ## `outfits.json`

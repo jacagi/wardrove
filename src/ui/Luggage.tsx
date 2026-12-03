@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   CATEGORY_LABELS,
   CONDITION_LABELS,
+  LAUNDRY_LABELS,
   LAYER_ORDER,
   LET_GO_LABELS,
   needsFixing,
@@ -413,6 +414,8 @@ function BagView({ bag }: { bag: Bag }) {
                             {CONDITION_LABELS[item.condition]}
                             {item.damage ? `: ${item.damage}` : ''}
                           </span>
+                        ) : item.laundry ? (
+                          <span className="sub text-warn">{LAUNDRY_LABELS[item.laundry]}</span>
                         ) : e.qty > item.quantity ? (
                           <span className="sub text-warn">You have {item.quantity}</span>
                         ) : item.letGo ? (

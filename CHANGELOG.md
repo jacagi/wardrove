@@ -4,6 +4,10 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-03
 
+- **Laundry**: clean / in the wash / at the cleaner's / lent (to whom) on each garment. Clothes
+  that are away aren't suggested, bags and day plans warn about them, the wardrobe labels and
+  filters them, and a basket on *Today* puts today's clothes in the wash and brings everything back
+  with *All clean*.
 - **Stats and cost per wear**: optional price and month bought on each garment; cost per wear on
   its page; a **Stats** page (overview, most worn, never worn and what it cost, best and worst cost
   per wear, by category, main colours, gaps) for this month, 3 months, this year or all time;
