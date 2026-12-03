@@ -196,6 +196,19 @@ async function main() {
             usage: { input_tokens: 3000, output_tokens: 300 },
           }),
         });
+      // "Should I buy it?": an honest skip, with one outfit around the wish.
+      if (typeof body.system === 'string' && body.system.includes('decide whether to buy')) {
+        const text = body.messages[0].content;
+        const wishId = text.split('<wishlist_item>\n')[1].split(' | ')[0];
+        const bottom = text.split('\n').find((l) => l.includes(' | bottom/'))?.split(' | ')[0];
+        return reply({
+          verdict: 'skip',
+          summary: 'You already own almost the same shirt.',
+          reasons: ['Same colour and cut as your teal linen shirt', 'Goes with your chinos'],
+          outfits: [{ title: 'Summer linen', item_ids: [wishId, bottom, 'ghost'], why: 'Breezy.' }],
+          instead: 'A light rain jacket would add more to your wardrobe.',
+        });
+      }
       // "Ask Claude": pick a top, bottoms and shoes that aren't away, plus one made-up id.
       if (typeof body.system === 'string' && body.system.includes('personal stylist')) {
         const lines = body.messages[0].content.split('\n').filter((l) => l.includes(' | ') && !l.includes('AWAY') && !l.includes('NEEDS REPAIR'));
@@ -1516,6 +1529,44 @@ async function main() {
   await shot('38-ask-claude');
   await ask.getByRole('button', { name: 'Save' }).first().click();
   await waitFor(() => JSON.parse(gh.readFile('outfits.json').toString()).outfits.some((o) => o.name === 'Smart dinner' && !o.itemIds.includes('made-up-id')), 'Claude outfit saved without made-up ids');
+
+  // 39. Wishlist: add a wish from a photo, the quick check, ask Claude, then "I bought it".
+  await page.goto(BASE);
+  const gridBefore = await page.locator('.tile').count();
+  await page.getByRole('button', { name: 'Wishlist' }).click();
+  await page.getByText('Nothing on your wishlist').waitFor();
+  await page.getByTestId('wish-photo-input').setInputFiles({ name: 'wish.jpg', mimeType: 'image/jpeg', buffer: images.teal });
+  await page.getByRole('heading', { name: 'Wishlist item' }).waitFor();
+  await page.getByText('Tagged by Claude').waitFor({ timeout: 15000 });
+  await page.getByLabel('Name').fill('Teal linen shirt (shop)');
+  await page.getByLabel(/^Price/).fill('49,90');
+  await page.getByRole('button', { name: 'Save to wishlist' }).click();
+  await page.getByRole('heading', { name: 'Wishlist' }).waitFor();
+  const wishTile = page.locator('.tile').filter({ hasText: 'Teal linen shirt (shop)' });
+  await wishTile.locator('.verdict-badge').waitFor();
+  await shot('39a-wishlist');
+  await wishTile.click();
+  const panel = page.getByRole('region', { name: 'Should I buy it?' });
+  await panel.getByText(/Looks like something you already own: Teal linen shirt|similar piece/).waitFor();
+  await panel.getByRole('button', { name: 'Ask Claude' }).click();
+  await panel.getByText('You already own almost the same shirt.').waitFor({ timeout: 20000 });
+  await panel.getByText('Summer linen').waitFor();
+  await panel.getByText('Instead: A light rain jacket would add more to your wardrobe.').waitFor();
+  await panel.scrollIntoViewIfNeeded();
+  await shot('39b-should-i-buy');
+  await page.goto(BASE);
+  assert.equal(await page.locator('.tile').count(), gridBefore, 'wishes stay out of the wardrobe grid');
+  await synced();
+  let wishSaved = JSON.parse(gh.readFile('wardrobe.json').toString()).items.find((i) => i.name === 'Teal linen shirt (shop)');
+  assert.deepEqual([wishSaved.status, wishSaved.price], ['wish', 49.9]);
+  await page.getByRole('button', { name: 'Wishlist' }).click();
+  await page.locator('.tile').filter({ hasText: 'Teal linen shirt (shop)' }).click();
+  await page.getByRole('button', { name: 'I bought it' }).click();
+  await page.getByText('Not worn yet').waitFor();
+  await waitFor(() => {
+    const w = JSON.parse(gh.readFile('wardrobe.json').toString()).items.find((i) => i.name === 'Teal linen shirt (shop)');
+    return w.status === 'active' && /^\d{4}-\d{2}$/.test(w.bought);
+  }, 'bought: moved to the wardrobe');
 
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.

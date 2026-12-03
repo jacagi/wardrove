@@ -81,6 +81,7 @@ function loadFilters(): Filters {
 }
 
 function matches(i: Item, f: Filters, worn: ReadonlyMap<string, WearStat>, ignoreCategory = false) {
+  if (i.status === 'wish') return false; // the wishlist has its own page
   if ((i.status === 'archived') !== f.archived) return false;
   if (f.worn === 'never' && worn.has(i.id)) return false;
   if (f.away === 'hide' && i.laundry) return false;

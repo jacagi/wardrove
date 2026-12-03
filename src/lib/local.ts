@@ -73,6 +73,8 @@ export interface Draft {
   retagQueued?: boolean;
   /** Image came from a shop website rather than the camera. */
   fromWeb?: boolean;
+  /** Going to the wishlist, not the wardrobe. */
+  wish?: boolean;
   /** Fields the user edited by hand (AI results never overwrite these). */
   touched: string[];
   createdAt: number;

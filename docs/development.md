@@ -71,6 +71,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `src/lib/images.ts` | Resize/compress photos (photo, thumbnail, AI copy), EXIF rotation |
 | `src/lib/tagger.ts` | Claude tagging (also re-classifying, with the owner's details as a hint) |
 | `src/lib/reclassify.ts`, `src/state/reclassify.ts` | Re-classify: field-by-field diff, apply, cost estimate; background queue (3 at a time) |
+| `src/lib/shouldBuy.ts` | Wishlist verdict: duplicates, goes-with count, new outfits, gaps filled, cost per wear |
 | `src/lib/stylist.ts` | Ask Claude: wardrobe as text, JSON-schema answer, ids checked against the wardrobe |
 | `src/lib/webimage.ts`, `public/share-target.js` | Photos from shops: clipboard, image address, Android share target |
 | `src/lib/importText.ts` | "Paste from Claude": instructions for Claude and the answer parser |
@@ -97,6 +98,7 @@ app shell, so the installed app opens offline and updates itself on the next lau
 | `PhotoEditor.tsx`, `Photos.tsx` | Photo editor, photo gallery strip (add, main, edit, cut out, remove) |
 | `ItemPage.tsx`, `ItemForm.tsx`, `TagInput.tsx`, `TypeInput.tsx` | Garment page and its form, tag and type pickers |
 | `StatsPage.tsx` | Stats page |
+| `Wishlist.tsx` | Wishlist page and the Should I buy it? panel |
 | `AskClaude.tsx`, `Retag.tsx`, `ReclassifyPage.tsx` | Ask Claude card; re-classify review and page |
 | `Laundry.tsx` | Laundry switch on a garment, basket card on Today |
 | `Today.tsx`, `Worn.tsx` | Today tab: outfit suggestion and weather; wear diary (calendar) and the Worn today button |

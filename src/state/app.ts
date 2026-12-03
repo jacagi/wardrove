@@ -419,7 +419,7 @@ export class App {
    * Add photos from the camera, gallery or the web. Returns the new draft ids.
    * Throws if none of the images could be read.
    */
-  async addPhotos(files: Blob[], opts: { link?: string; fromWeb?: boolean } = {}): Promise<string[]> {
+  async addPhotos(files: Blob[], opts: { link?: string; fromWeb?: boolean; wish?: boolean } = {}): Promise<string[]> {
     const ids: string[] = [];
     this.set({ processing: this.state.processing + files.length });
     for (const file of files) {
@@ -431,6 +431,7 @@ export class App {
           id,
           item,
           fromWeb: opts.fromWeb || Boolean(opts.link),
+          ...(opts.wish ? { wish: true } : {}),
           files: { [item.photo]: photo, [item.thumb]: thumb },
           aiImages: { [item.photo]: aiImage },
           tagStatus: this.state.config.anthropicKey ? 'pending' : 'skipped',
@@ -626,7 +627,12 @@ export class App {
     const d = this.getDraft(id);
     if (!d) return;
     if (!hasMainPhoto(d)) throw new Error('Add a photo first.');
-    const item: Item = { ...d.item, name: d.item.name.trim() || 'Untitled item', needsReview: false };
+    const item: Item = {
+      ...d.item,
+      name: d.item.name.trim() || 'Untitled item',
+      needsReview: false,
+      status: d.wish ? 'wish' : d.item.status,
+    };
     await this.saveItem(item, d.files);
     this.discardDraft(id);
   }

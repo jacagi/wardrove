@@ -4,6 +4,10 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-03
 
+- **Wishlist with "Should I buy it?"**: add things you're thinking of buying (shop website, pasted
+  image, photo); each gets a free verdict from your wardrobe (duplicates, what it goes with, new
+  outfits, gaps it fills, cost per wear), and Claude can give a second opinion with outfits and a
+  better alternative. *I bought it* moves it to the wardrobe.
 - **Ask Claude** (Today tab): describe your plans in your own words and Claude picks up to three
   outfits from your wardrobe, knowing the weather, what's in the wash and what you wore lately;
   wear or save them. Only real garments are ever shown.

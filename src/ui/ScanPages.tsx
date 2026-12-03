@@ -182,7 +182,7 @@ export function DraftPage({ id }: { id: string }) {
     <div className="page with-actions">
       {captureInputs}
       <PageBar
-        title="Review"
+        title={d.wish ? 'Wishlist item' : 'Review'}
         right={
           <button
             className="icon-btn"
@@ -245,6 +245,20 @@ export function DraftPage({ id }: { id: string }) {
         <ItemForm item={d.item} onChange={(item, field) => app.updateDraft(id, item, field)} />
       </fieldset>
 
+      {d.wish ? (
+        <div className="actions">
+          <button
+            className="btn primary"
+            disabled={!hasPhoto}
+            onClick={async () => {
+              await save();
+              go('/wishlist', true);
+            }}
+          >
+            <Icon name="gift" /> Save to wishlist
+          </button>
+        </div>
+      ) : (
       <div className="actions">
         <button
           className="btn"
@@ -281,6 +295,7 @@ export function DraftPage({ id }: { id: string }) {
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }

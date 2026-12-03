@@ -17,7 +17,7 @@ import { Icon } from './Icon';
 
 type Msg = { kind: 'error' | 'info'; text: string };
 
-export function AddFromWebPage({ shared }: { shared: boolean }) {
+export function AddFromWebPage({ shared, wish = false }: { shared: boolean; wish?: boolean }) {
   // Arriving from "Paste from clipboard" with a product page link.
   const [pendingLink] = useState(() => {
     try {
@@ -54,6 +54,7 @@ export function AddFromWebPage({ shared }: { shared: boolean }) {
       const ids = await app.addPhotos(images, {
         link: isHttpUrl(productLink) ? productLink : '',
         fromWeb: true,
+        wish,
       });
       go(ids.length === 1 ? `/scan/${ids[0]}` : '/scan', true);
     } catch (e) {
@@ -147,7 +148,7 @@ export function AddFromWebPage({ shared }: { shared: boolean }) {
 
   return (
     <div className="page add-web">
-      <PageBar title="Add from the web" />
+      <PageBar title={wish ? "Add to wishlist" : "Add from the web"} />
       <input
         ref={gallery}
         type="file"

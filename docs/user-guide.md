@@ -13,6 +13,7 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
 - [3. Your wardrobe](#3-your-wardrobe)
   - [Search and filters](#search-and-filters) · [Types and tags](#types-and-tags) · [Several of the same](#several-of-the-same) ·
     [Condition](#condition) · [Keep or let go](#keep-or-let-go) · [Goes with](#goes-with)
+  - [Wishlist: should I buy it?](#wishlist-should-i-buy-it)
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
 - [6. Today and the wear log](#6-today-and-the-wear-log)
@@ -272,6 +273,30 @@ it, best first. It uses simple styling rules, no AI:
 
 ---
 
+### Wishlist: should I buy it?
+
+The **Wishlist** (gift icon, top right) is for things you're thinking of buying. Add one **From a
+shop website**, by **Paste image** (copy the product photo first) or from a **Photo**: it goes
+through the same review as new clothes (Claude fills in the details, add the price), then
+**Save to wishlist**. Wishes stay out of your wardrobe, suggestions, stats and bags.
+
+Every wish gets a quick, free verdict (**Good buy**, **Think it over** or **Probably skip**), shown
+on its tile. Open it for the reasons:
+
+- whether you already own something like it (or the same thing);
+- how many of your clothes it goes with, and about how many new outfits it would make;
+- gaps it fills (a rain jacket, smart shoes…), or that you already have many of that type;
+- what it would cost per wear if you wore it twice a month for a year;
+- the pieces it goes with, as thumbnails.
+
+**Ask Claude** (with your Anthropic key) gives a second opinion that also looks at what you
+actually wear: a verdict, the bottom line, reasons for and against, up to two outfits with your
+clothes, and what to buy instead if it's a skip. Add a note first if it helps ("for a wedding in
+June", "my budget is tight").
+
+When you buy it, tap **I bought it**: it moves into your wardrobe with this month as the purchase
+date.
+
 ## 4. Outfits
 
 Switch to **Outfits** at the top and tap **+** (or **Create outfit with this** on a garment):
@@ -482,7 +507,7 @@ uploaded to fal.ai expire after one hour.
 | Your clothes (details + photos) | Your private `wardrove-data` GitHub repo | Free |
 | Tokens and API keys | Only this phone's browser storage, never committed | – |
 | Auto-tagging and re-classifying | A small copy of each photo to Anthropic (your key) | ~1–4 cents per garment with Opus, less with Sonnet/Haiku |
-| Ask Claude | Your wardrobe as text, saved outfits, the weather and your question to Anthropic (your key) | A few cents per question with Opus |
+| Ask Claude, and *Should I buy it?* with Claude | Your wardrobe as text, saved outfits, the weather and your question to Anthropic (your key) | A few cents per question with Opus |
 | Smart camera, cut-out, photo editor, Goes with, duplicates, outfit suggestions | Nothing leaves the phone | Free |
 | Weather for *Today* | A rounded location (about 1 km) to Open-Meteo | Free |
 | Paste from Claude | Whatever you send in the Claude app | Included in your Claude plan |

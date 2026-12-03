@@ -97,7 +97,8 @@ export type Occasion = (typeof OCCASIONS)[number];
 export const FITS = ['', 'slim', 'regular', 'relaxed', 'oversized'] as const;
 export type Fit = (typeof FITS)[number];
 
-export type ItemStatus = 'active' | 'archived';
+/** active = in the wardrobe; archived = gone; wish = on the wishlist (not bought yet). */
+export type ItemStatus = 'active' | 'archived' | 'wish';
 
 /** Physical state of a garment. */
 export const CONDITIONS = ['good', 'worn', 'needs-repair', 'at-repair'] as const;
@@ -326,7 +327,7 @@ export function normalizeItem(raw: unknown): Item | null {
     laundrySince: r.laundry ? isoDate(r.laundrySince) : '',
     laundryNote: r.laundry === 'lent' ? str(r.laundryNote) : '',
     favorite: r.favorite === true,
-    status: r.status === 'archived' ? 'archived' : 'active',
+    status: r.status === 'archived' || r.status === 'wish' ? r.status : 'active',
     condition: oneOf(r.condition, CONDITIONS, 'good'),
     damage: str(r.damage),
     letGo: oneOf(r.letGo, LET_GO, ''),

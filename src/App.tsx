@@ -11,6 +11,7 @@ import { TagsPage } from './ui/TagsPage';
 import { TodayPage } from './ui/Today';
 import { StatsPage } from './ui/StatsPage';
 import { ReclassifyPage } from './ui/ReclassifyPage';
+import { WishlistPage } from './ui/Wishlist';
 import { useApp, useRoute } from './ui/hooks';
 
 export default function App() {
@@ -38,6 +39,10 @@ export default function App() {
       return <OutfitsPage />;
     case 'outfit':
       return <OutfitEditorPage key={route.id + (route.withItem ?? '')} id={route.id} withItem={route.withItem} />;
+    case 'wishlist':
+      return <WishlistPage />;
+    case 'wishAdd':
+      return <AddFromWebPage key="wish" shared={false} wish />;
     case 'reclassify':
       return <ReclassifyPage />;
     case 'stats':

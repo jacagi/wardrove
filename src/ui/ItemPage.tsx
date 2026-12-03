@@ -11,6 +11,7 @@ import { TryOnPanel } from './TryOn';
 import { Icon } from './Icon';
 import { WornButton } from './Worn';
 import { LaundryControl } from './Laundry';
+import { WishPanel } from './Wishlist';
 import { RetagReview } from './Retag';
 import { applySuggestion } from '../lib/reclassify';
 import type { TagResult } from '../lib/tagger';
@@ -103,8 +104,14 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
           setItem((it) => withMainPhoto({ ...it, extraPhotos: [...it.extraPhotos, ...refs] }, allPhotos(it).length));
         }}
       />
-      <WornButton itemIds={[stored.id]} price={stored.price * stored.quantity} />
-      <LaundryControl item={item} onSave={(patch) => void save(patch)} />
+      {stored.status === 'wish' ? (
+        <WishPanel wish={stored} />
+      ) : (
+        <>
+          <WornButton itemIds={[stored.id]} price={stored.price * stored.quantity} />
+          <LaundryControl item={item} onSave={(patch) => void save(patch)} />
+        </>
+      )}
       <div className="item-ai-row">
         <button className="btn tryon-btn" onClick={onTryOn}>
           <Icon name="sparkle" /> Try it on
@@ -176,6 +183,7 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
       </section>
 
       <div className="danger-zone">
+        {stored.status !== 'wish' && (
         <button
           className="btn"
           onClick={async () => {
@@ -185,6 +193,7 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
         >
           <Icon name="archive" /> {stored.status === 'archived' ? 'Restore to wardrobe' : 'Archive (donated / sold)'}
         </button>
+        )}
         <button
           className="btn danger"
           onClick={async () => {

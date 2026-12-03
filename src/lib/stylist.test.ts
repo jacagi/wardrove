@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blankItem, type Item } from './types';
-import { readAnswer, wardrobeLines } from './stylist';
+import { readAnswer, readBuyAnswer, wardrobeLines } from './stylist';
 
 const item = (id: string, patch: Partial<Item> = {}): Item => ({ ...blankItem(id), name: id, ...patch });
 const tee = item('tee', { category: 'top', subcategory: 't-shirt', colors: ['white'] });
@@ -43,5 +43,29 @@ describe('readAnswer', () => {
   });
   it('survives a malformed answer', () => {
     expect(readAnswer(null, [tee])).toEqual({ outfits: [], note: '', unknown: [] });
+  });
+});
+
+describe('readBuyAnswer', () => {
+  it('keeps outfits that include the wish and are made of real garments', () => {
+    const wish = { ...blankItem('wish'), name: 'Rain jacket', category: 'outerwear' as const, status: 'wish' as const };
+    const a = readBuyAnswer(
+      {
+        verdict: 'buy',
+        summary: 'Fills a gap.',
+        reasons: ['No rain jacket yet', 1],
+        outfits: [
+          { title: 'Rainy day', item_ids: ['wish', 'tee', 'jeans'], why: 'Easy.' },
+          { title: 'Without it', item_ids: ['tee', 'jeans'], why: '' },
+        ],
+        instead: '',
+      },
+      wish,
+      [tee, jeans],
+    );
+    expect(a.verdict).toBe('buy');
+    expect(a.reasons).toEqual(['No rain jacket yet']);
+    expect(a.outfits.map((o) => o.title)).toEqual(['Rainy day']);
+    expect(readBuyAnswer({ verdict: 'definitely' }, wish, []).verdict).toBe('maybe');
   });
 });

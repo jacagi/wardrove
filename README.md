@@ -15,6 +15,8 @@ each garment, and everything is stored as plain files in **your own private GitH
 - **Organise**: search and filters, a tag system (style, role, feel, details) with one-tap
   tidy-up and re-classifying with Claude, favourites, quantities, condition (needs repair, at the
   tailor), clothes to sell or donate, duplicate warning, "goes with" suggestions.
+- **Wishlist**: things you're thinking of buying, each with a "should I buy it?" check against
+  what you own (and a second opinion from Claude).
 - **Outfits**: save combinations, with photos of you wearing them.
 - **Luggage**: packing lists with requirements ("5 × T-shirts"), reminders, packing progress, and a
   day-by-day plan of what to wear that tells you what you haven't packed yet.
@@ -76,10 +78,9 @@ own storage, separate from Safari, and doesn't clear it like it does for website
 
 Done: scanning and tagging, outfits, luggage, condition and let go, quantities, duplicate warning,
 goes with, virtual try-on, appearance, smart camera with cut-out, photo editor, tag system,
-trip plan by day, wear log, outfit suggestions for today's weather, stats and cost per wear, laundry status.
+trip plan by day, wear log, outfit suggestions for today's weather, stats and cost per wear, laundry status, Ask Claude, re-classifying with Claude, wishlist.
 
 Ideas being considered:
 
 - [ ] Packing suggestions for a trip from the destination's weather
-- [ ] Wishlist with a "does it go with what I have?" check
 - [ ] Recreate a look from a photo with your own clothes

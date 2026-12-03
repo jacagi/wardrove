@@ -86,7 +86,7 @@ refer to garments by `id`. The vocabularies below are defined in
 | `occasions` | `casual`, `work`, `smart`, `formal`, `sport`, `outdoor`, `party`, `lounge`, `travel` |
 | `formality` | 1 (very casual) – 5 (formal) |
 | `warmth` | 1 (very light) – 5 (very warm) |
-| `status` | `active`, or `archived` (gone, kept for history) |
+| `status` | `active`, `archived` (gone, kept for history) or `wish` (on the wishlist, not bought yet) |
 | `condition` / `damage` | `good`, `worn`, `needs-repair`, `at-repair` / free-text note |
 | `letGo` | `""` (keep), `sell`, `donate`, `discard` |
 | `photo`, `thumb`, `extraPhotos` | The main photo is the one shown in the grid |
