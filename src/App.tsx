@@ -9,6 +9,7 @@ import { SettingsPage, SetupPage } from './ui/SettingsPage';
 import { CameraPage } from './ui/CameraPage';
 import { TagsPage } from './ui/TagsPage';
 import { TodayPage } from './ui/Today';
+import { StatsPage } from './ui/StatsPage';
 import { useApp, useRoute } from './ui/hooks';
 
 export default function App() {
@@ -36,6 +37,8 @@ export default function App() {
       return <OutfitsPage />;
     case 'outfit':
       return <OutfitEditorPage key={route.id + (route.withItem ?? '')} id={route.id} withItem={route.withItem} />;
+    case 'stats':
+      return <StatsPage />;
     case 'worn':
       return <TodayPage />;
     case 'tags':

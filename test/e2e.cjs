@@ -1386,6 +1386,32 @@ async function main() {
     return log.some((w) => [...w.itemIds].sort().join() === want) && fits.some((f) => [...f.itemIds].sort().join() === want);
   }, 'suggested outfit logged and saved');
 
+  // 35. Price, cost per wear and stats.
+  await page.goto(BASE);
+  await page.getByText('Olive chinos').first().click();
+  await page.getByLabel(/^Price/).fill('79,95');
+  await page.getByLabel('Bought').fill('2026-10');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await synced();
+  await page.getByText('Olive chinos').first().click();
+  await page.getByText(/per wear/).waitFor();
+  await shot('35a-cost-per-wear');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Stats' }).click();
+  await page.getByRole('heading', { name: 'Stats' }).waitFor();
+  await page.getByRole('radio', { name: 'All time' }).click();
+  await page.locator('.kpi').filter({ hasText: 'Wardrobe value' }).getByText(/79[.,]95/).waitFor();
+  await page.getByRole('region', { name: 'Most worn' }).getByText('Olive chinos').waitFor();
+  await page.getByRole('region', { name: 'Cost per wear' }).getByText('Olive chinos').first().waitFor();
+  await page.getByRole('region', { name: 'Gaps' }).getByText('No rain jacket.').waitFor();
+  await shot('35b-stats');
+  await page.getByRole('region', { name: 'By category' }).scrollIntoViewIfNeeded();
+  await shot('35c-stats-categories');
+  await waitFor(() => {
+    const c = JSON.parse(gh.readFile('wardrobe.json').toString()).items.find((i) => i.name === 'Olive chinos');
+    return c.price === 79.95 && c.bought === '2026-10';
+  }, 'price saved');
+
   const relevantErrors = errors.filter(
     // MediaPipe logs its start-up info on the error console.
     (e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource|^INFO: Created TensorFlow Lite/.test(e),

@@ -99,7 +99,7 @@ function ItemEditor({ stored, onTryOn }: { stored: Item; onTryOn: () => void }) 
           setItem((it) => withMainPhoto({ ...it, extraPhotos: [...it.extraPhotos, ...refs] }, allPhotos(it).length));
         }}
       />
-      <WornButton itemIds={[stored.id]} />
+      <WornButton itemIds={[stored.id]} price={stored.price * stored.quantity} />
       <button className="btn tryon-btn" onClick={onTryOn}>
         <Icon name="sparkle" /> Try it on
       </button>

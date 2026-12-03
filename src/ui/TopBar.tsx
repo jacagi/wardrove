@@ -13,6 +13,9 @@ export function TopBar({ section, subtitle }: { section: 'clothes' | 'outfits' |
         </div>
         <div className="topbar-actions">
           <SyncPill />
+          <button className="icon-btn" aria-label="Stats" onClick={() => go('/stats')}>
+            <Icon name="chart" />
+          </button>
           <button className="icon-btn" aria-label="Settings" onClick={() => go('/settings')}>
             <Icon name="settings" />
           </button>

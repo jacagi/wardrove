@@ -50,6 +50,8 @@ refer to garments by `id`. The vocabularies below are defined in
       "tags": ["preppy", "classic"],
       "notes": "",
       "link": "https://shop.example/oxford-shirt-navy",
+      "price": 39.95,
+      "bought": "2026-10",
       "favorite": false,
       "status": "active",
       "condition": "good",
@@ -85,6 +87,8 @@ refer to garments by `id`. The vocabularies below are defined in
 | `condition` / `damage` | `good`, `worn`, `needs-repair`, `at-repair` / free-text note |
 | `letGo` | `""` (keep), `sell`, `donate`, `discard` |
 | `photo`, `thumb`, `extraPhotos` | The main photo is the one shown in the grid |
+| `price` | What one unit cost, in the currency chosen in Settings; `0` = not known |
+| `bought` | Month bought, `YYYY-MM`, or `""` |
 | `needsReview` | `true` for items saved with *Save all* and not checked yet |
 
 ## `outfits.json`

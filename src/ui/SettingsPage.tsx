@@ -8,6 +8,7 @@ import { MAX_POSES, clearBlobCache, loadPoses, savePoses, type Pose } from '../l
 import { processPhoto } from '../lib/images';
 import { setSmartCamera, smartCameraOn } from '../lib/segment';
 import { tidyItem } from '../lib/vocab';
+import { CURRENCIES, formatMoney, loadCurrency, saveCurrency, type Currency } from '../lib/money';
 import { serializeWardrobe } from '../lib/types';
 import { app } from '../state/app';
 import { PageBar } from './ItemPage';
@@ -244,6 +245,8 @@ export function SettingsPage() {
 
       <CameraCard />
 
+      <MoneyCard />
+
       <TagsCard />
 
       <ConfigForm initial={config} onSaved={() => undefined} />
@@ -389,6 +392,37 @@ function TagsCard() {
       <button className="btn" onClick={() => go('/tags')}>
         <Icon name="tag" /> Manage tags and types{toTidy ? ` · ${toTidy} to tidy` : ''}
       </button>
+    </section>
+  );
+}
+
+function MoneyCard() {
+  const [currency, setCurrency] = useState<Currency>(loadCurrency);
+  return (
+    <section className="card form" aria-label="Prices">
+      <h2>Prices</h2>
+      <label className="field">
+        <span className="field-label">Currency</span>
+        <select
+          className="input"
+          value={currency}
+          onChange={(e) => {
+            const c = e.target.value as Currency;
+            setCurrency(c);
+            saveCurrency(c);
+          }}
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c} value={c}>
+              {c} ({formatMoney(9.5, c)})
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint-block">
+        Used for the price of each garment, the wardrobe value and the cost per wear in Stats. Prices are stored as plain
+        numbers, so changing this doesn&rsquo;t convert them.
+      </p>
     </section>
   );
 }

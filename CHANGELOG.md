@@ -4,6 +4,10 @@ What changed, newest first. Details of each feature are in the [user guide](docs
 
 ## 2026-12-03
 
+- **Stats and cost per wear**: optional price and month bought on each garment; cost per wear on
+  its page; a **Stats** page (overview, most worn, never worn and what it cost, best and worst cost
+  per wear, by category, main colours, gaps) for this month, 3 months, this year or all time;
+  currency in Settings. *Paste from Claude* also reads the price.
 - **Today / Dress me**: the *Worn* tab becomes **Today**, with an outfit suggestion from your own
   clothes for today's weather (Open-Meteo, by location or city), the occasion, and what you wore
   lately. Keep a piece and shuffle around it, swap one piece, wear it (logged) or save it as an

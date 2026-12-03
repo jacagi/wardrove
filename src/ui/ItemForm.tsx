@@ -1,6 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { TagInput } from './TagInput';
 import { TypeInput } from './TypeInput';
+import { loadCurrency, parsePrice } from '../lib/money';
+import { localDate } from '../lib/wears';
 import { typesInUse } from '../lib/vocab';
 import { tagsByUse } from '../lib/tags';
 import { useApp } from './hooks';
@@ -238,6 +240,21 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
         </Field>
       </div>
 
+      <div className="row2">
+        <Field label={`Price (${loadCurrency()})`} input>
+          <PriceInput value={item.price} onChange={(price) => set('price', price)} />
+        </Field>
+        <Field label="Bought" input>
+          <input
+            className="input"
+            type="month"
+            value={item.bought}
+            max={localDate().slice(0, 7)}
+            onChange={(e) => set('bought', e.target.value)}
+          />
+        </Field>
+      </div>
+
       <Field label="Tags">
         <TagInput
           vocabulary
@@ -322,5 +339,27 @@ export function ItemForm({ item, onChange }: { item: Item; onChange: Change }) {
         <span>Favourite</span>
       </label>
     </div>
+  );
+}
+
+/**
+ * A price you can type the way you write it ("39,95"). Saved as you type (so
+ * moving straight to another field never loses it), tidied when you leave.
+ */
+function PriceInput({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(value ? String(value) : '');
+  return (
+    <input
+      className="input"
+      inputMode="decimal"
+      placeholder="optional"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = parsePrice(e.target.value);
+        if (n !== value) onChange(n);
+      }}
+      onBlur={() => setText(value ? String(value) : '')}
+    />
   );
 }

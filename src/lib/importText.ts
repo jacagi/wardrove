@@ -12,6 +12,7 @@ import {
   normalizeItem,
   type Item,
 } from './types';
+import { parsePrice } from './money';
 import { FORMALITY_GUIDE, WARMTH_GUIDE, cleanSuggestion, tagGuide, typeGuide } from './vocab';
 
 export interface ImportedItem {
@@ -118,6 +119,7 @@ export function parseImport(text: string): ImportedItem[] {
       formality: Number(r.formality) || undefined,
       warmth: Number(r.warmth) || undefined,
       link: typeof r.link === 'string' ? r.link : typeof r.url === 'string' ? r.url : '',
+      price: parsePrice(r.price),
     });
     if (!item) continue;
     const { id: _id, photo: _p, thumb: _t, extraPhotos: _e, createdAt: _c, updatedAt: _u, ...fields } = item;
@@ -158,6 +160,7 @@ For every product link, product photo or screenshot I send you, reply with ONLY 
   "warmth": 1-5 (scale below),
   "tags": ["2-4 tags from the list below"],
   "notes": "",
+  "price": the price on the product page as a number, e.g. 39.95 (0 if unknown),
   "link": "the product page URL, or empty"
 }]}
 \`\`\`

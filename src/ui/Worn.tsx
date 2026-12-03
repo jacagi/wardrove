@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { sortByLayer, type Item, type Outfit, type Wear } from '../lib/types';
 import { addDays, ago, localDate, monthGrid, wearStats, wearsByDate, wornLine } from '../lib/wears';
 import { app } from '../state/app';
+import { formatMoney } from '../lib/money';
 import { ItemPicker } from './ItemPicker';
 import { ItemImage } from './ItemThumb';
 import { OutfitPicker } from './Luggage';
@@ -34,7 +35,13 @@ function formatDay(date: string) {
  * "Worn today" for one garment or outfit, with how often and when it was
  * last worn, another day, and Undo.
  */
-export function WornButton(props: { itemIds: string[]; outfitId?: string; label?: string }) {
+export function WornButton(props: {
+  itemIds: string[];
+  outfitId?: string;
+  label?: string;
+  /** What it cost (all units): shows the cost per wear. */
+  price?: number;
+}) {
   const { wears } = useApp();
   const today = localDate();
   const { notify, bar } = useUndo();
@@ -71,6 +78,12 @@ export function WornButton(props: { itemIds: string[]; outfitId?: string; label?
     <div className="worn-row">
       <div className="worn-text">
         <span className="worn-line">{wornLine(stat?.count ?? 0, stat?.last)}</span>
+        {props.price ? (
+          <span className="worn-cpw">
+            {formatMoney(props.price / Math.max(1, stat?.count ?? 0))} per wear
+            {stat?.count ? '' : ' so far'}
+          </span>
+        ) : null}
         {otherDay ? (
           <span className="worn-other">
             <input

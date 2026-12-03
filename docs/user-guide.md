@@ -16,7 +16,7 @@ How to use the app, by task. Setup is in the [README](../README.md#quick-start).
 - [4. Outfits](#4-outfits)
 - [5. Luggage](#5-luggage) · [Plan the trip day by day](#plan-the-trip-day-by-day)
 - [6. Today and the wear log](#6-today-and-the-wear-log)
-  - [What to wear today](#what-to-wear-today) · [Wear log](#wear-log)
+  - [What to wear today](#what-to-wear-today) · [Wear log](#wear-log) · [Stats and cost per wear](#stats-and-cost-per-wear)
 - [7. Virtual try-on](#7-virtual-try-on)
 - [8. Settings](#8-settings)
 - [9. Privacy and costs](#9-privacy-and-costs)
@@ -369,6 +369,28 @@ Keep track of what you actually wear, with one tap and no selfies.
 Several looks on the same day count as one wear per garment. The log is saved in `wears.json` in
 your data repo.
 
+### Stats and cost per wear
+
+Add what you paid under **Price** on a garment (and optionally the month you **Bought** it). Its
+page then shows the **cost per wear**: the price divided by the days you've worn it ("€8 per wear";
+for something never worn, the full price "so far"). For several identical units the price is per
+unit, and the cost per wear uses all of them.
+
+The **Stats** button (chart icon, top right of the main screens) shows, for *This month*,
+*3 months*, *This year* or *All time*:
+
+- **Overview**: garments and pieces, the wardrobe's value (and how many have no price), days logged,
+  and the share of your clothes you actually wore.
+- **Most worn**: the top five, with how many days.
+- **Never worn**: how many, what they cost you, and a link to see them in the wardrobe.
+- **Cost per wear**: best value and the pieces costing the most per wear (all time).
+- **By category**: how much of each category you wore in the period.
+- **Main colours** of your wardrobe.
+- **Gaps**: missing basics, like smart shoes, a warm coat or a rain jacket, or many tops for few
+  bottoms.
+
+The currency is set in **Settings → Prices** (it only changes how prices are shown).
+
 ## 7. Virtual try-on
 
 See a garment or a whole outfit on you before wearing it. It uses your own keys for two services
@@ -399,6 +421,7 @@ uploaded to fal.ai expire after one hour.
 - **Sync**: the pill at the top shows *Synced*, *Saving N…* or *N not synced* (offline or an error). Changes are queued on the
   phone and pushed to GitHub in the background, several at a time in one commit; nothing is lost
   offline. Settings shows the last commit.
+- **Prices**: the currency for prices and cost per wear (per device).
 - **Appearance** (per device): theme (Automatic / Light / Dark), accent colour (Forest, Navy,
   Terracotta, Plum, Rose, Graphite) and grid size (Comfortable, 2 columns, or Compact, 3 columns).
 - **Camera**: switch the smart camera on or off.

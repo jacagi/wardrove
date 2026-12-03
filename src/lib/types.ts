@@ -146,6 +146,10 @@ export interface Item {
   notes: string;
   /** Product page where it was bought (optional). */
   link: string;
+  /** What one unit cost (in the currency set in Settings); 0 = not known. */
+  price: number;
+  /** When it was bought, YYYY-MM (optional). */
+  bought: string;
   favorite: boolean;
   status: ItemStatus;
   condition: Condition;
@@ -247,6 +251,8 @@ export function blankItem(id: string, now = new Date().toISOString()): Item {
     tags: [],
     notes: '',
     link: '',
+    price: 0,
+    bought: '',
     favorite: false,
     status: 'active',
     condition: 'good',
@@ -295,6 +301,8 @@ export function normalizeItem(raw: unknown): Item | null {
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string') : [],
     notes: str(r.notes),
     link: str(r.link),
+    price: typeof r.price === 'number' && Number.isFinite(r.price) && r.price > 0 ? Math.round(r.price * 100) / 100 : 0,
+    bought: typeof r.bought === 'string' && /^\d{4}-\d{2}$/.test(r.bought) ? r.bought : '',
     favorite: r.favorite === true,
     status: r.status === 'archived' ? 'archived' : 'active',
     condition: oneOf(r.condition, CONDITIONS, 'good'),
